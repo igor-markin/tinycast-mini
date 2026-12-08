@@ -13,12 +13,12 @@ enum BackupArchive {
             switch self {
             case .cannotWrite: return String(localized: "Couldn't write the backup file.")
             case .cannotRead:
-                return String(localized: "This file isn't a Tinycast backup, or it's damaged.")
+                return String(localized: "This file isn't a Tinycast Mini backup, or it's damaged.")
             }
         }
     }
 
-    /// No `UID`/`GID` to restore a foreign owner, no `IDX` to dangle; `MTM` feeds the note sort.
+    /// No `UID`/`GID` to restore a foreign owner, no `IDX` to dangle; `MTM` keeps modification times.
     private static var keySet: ArchiveHeader.FieldKeySet? {
         ArchiveHeader.FieldKeySet("TYP,PAT,DAT,MOD,MTM")
     }

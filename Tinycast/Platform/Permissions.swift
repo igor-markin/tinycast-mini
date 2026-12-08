@@ -1,6 +1,5 @@
-import AVFoundation
 import AppKit
-import EventKit
+import CoreGraphics
 import IOKit.hidsystem
 // `@preconcurrency` downgrades AX diagnostics: the option key is a constant C global.
 @preconcurrency import ApplicationServices
@@ -31,6 +30,34 @@ enum Permissions {
         IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
     }
 
+    /// Asks macOS for Input Monitoring once: the first call shows the system prompt and adds
+    /// Tinycast Mini to the list in Privacy & Security; later calls only report the answer.
+    @discardableResult
+    static func requestInputMonitoring() -> Bool {
+        CGPreflightListenEventAccess() || CGRequestListenEventAccess()
+    }
+
+    @MainActor
+    static func openInputMonitoringSettings() {
+        guard
+            let url = URL(
+                string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")
+        else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    /// Posting a synthetic key such as ⌘V is its own grant, which macOS files under Accessibility.
+    static func canPostEvents() -> Bool {
+        CGPreflightPostEventAccess()
+    }
+
+    /// The documented way in for posting keys: preflight first, and ask only when it says no,
+    /// so a granted app never sees a prompt and a denied one is not asked on every paste.
+    @discardableResult
+    static func ensurePostEvents() -> Bool {
+        CGPreflightPostEventAccess() || CGRequestPostEventAccess()
+    }
+
     /// Full Disk Access has no prompt and no API; opening a file it guards is the only probe.
     static func hasFullDiskAccess() -> Bool {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
@@ -52,59 +79,6 @@ enum Permissions {
         guard
             let url = URL(
                 string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")
-        else { return }
-        NSWorkspace.shared.open(url)
-    }
-
-    static func calendarAccess() -> CalendarAccess {
-        switch EKEventStore.authorizationStatus(for: .event) {
-        case .fullAccess: return .granted
-        case .notDetermined: return .notDetermined
-        // Write-only is the same as nothing here: Tinycast only ever reads.
-        default: return .denied
-        }
-    }
-
-    /// The store is built and dropped here: a grant is process-wide, so nothing travels.
-    nonisolated static func requestCalendarAccess() async -> Bool {
-        (try? await EKEventStore().requestFullAccessToEvents()) ?? false
-    }
-
-    static func cameraAccess() -> CameraAccess {
-        switch AVCaptureDevice.authorizationStatus(for: .video) {
-        case .authorized: return .granted
-        case .notDetermined: return .notDetermined
-        default: return .denied
-        }
-    }
-
-    /// The one camera prompt, raised from the gesture that asked for it.
-    nonisolated static func requestCameraAccess() async -> Bool {
-        await AVCaptureDevice.requestAccess(for: .video)
-    }
-
-    static func microphoneAccess() -> AVAuthorizationStatus {
-        AVCaptureDevice.authorizationStatus(for: .audio)
-    }
-
-    nonisolated static func requestMicrophoneAccess() async -> Bool {
-        await AVCaptureDevice.requestAccess(for: .audio)
-    }
-
-    @MainActor
-    static func openMicrophoneSettings() {
-        guard
-            let url = URL(
-                string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
-        else { return }
-        NSWorkspace.shared.open(url)
-    }
-
-    @MainActor
-    static func openCalendarSettings() {
-        guard
-            let url = URL(
-                string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")
         else { return }
         NSWorkspace.shared.open(url)
     }

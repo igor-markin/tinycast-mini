@@ -25,17 +25,11 @@ struct SettingsFileTests {
         #expect(
             SettingsFileKey.sections == [
                 "general", "appearance", "hyperKey", "calculator", "search", "applications",
-                "systemSettings", "systemActions", "commands", "quicklinks", "appleShortcuts", "ai",
-                "quickActions", "dictation", "fileSearch", "notes", "snippets", "navigation",
-                "windowManagement", "clipboard", "emoji", "calendar", "extensions"
+                "systemSettings", "commands", "fileSearch", "clipboard", "emoji"
             ])
     }
 
-    @Test(arguments: [
-        "snippets.enabled", "extensions.enabled", "calendar.enabled", "calendar.autoJoinMeetings",
-        "calendar.cameraPreview", "quickActions.enabled", "ai.mcpEnabled", "mcp.enabled",
-        "clipboard.textSearchEnabled", "dictation.enabled"
-    ])
+    @Test(arguments: ["clipboard.textSearchEnabled"])
     func capabilityGrantsHaveNoFileKey(_ path: String) {
         #expect(SettingsFileKey(rawValue: path) == nil)
     }
@@ -94,7 +88,6 @@ struct SettingsFileTests {
             {
               "general": {
                 "showInMenuBar": true,
-                "automaticallyCheckForUpdates": false,
                 "popToRootSeconds": 5,
                 "escapeKeyBehavior": "say \\"hi\\"\\\\ / é\\n\\t\\u0001",
                 "autoSwitchInputSource": null
@@ -105,12 +98,14 @@ struct SettingsFileTests {
                   "~/Applications"
                 ]
               },
+              "commands": {
+                "builtIn": {}
+              },
               "fileSearch": {
                 "ignorePatterns": []
               },
-              "windowManagement": {
-                "gap": -1.5,
-                "shortcuts": {}
+              "clipboard": {
+                "retentionDays": -1.5
               }
             }
 
@@ -140,12 +135,12 @@ struct SettingsFileTests {
     }
 
     @Test func malformedSectionsAndUnknownKeysDoNotDiscardAValidKey() throws {
-        let text = #"{"bogus": {}, "general": {"nope": 1, "showInMenuBar": false}, "notes": 3}"#
+        let text = #"{"bogus": {}, "general": {"nope": 1, "showInMenuBar": false}, "clipboard": 3}"#
         let parsed = try SettingsFileFormat.parse(Data(text.utf8))
         #expect(parsed.values[.showInMenuBar] == false)
         #expect(
             parsed.issues == [
-                .unknownSetting("bogus"), .unknownSetting("general.nope"), .notAnObject("notes")
+                .unknownSetting("bogus"), .notAnObject("clipboard"), .unknownSetting("general.nope")
             ])
     }
 
@@ -307,71 +302,24 @@ struct SettingsFileTests {
         #expect(contents.contains(#""popToRootSeconds": 15"#))
     }
 
-    @Test func notesDefaultToApplicationSupport() throws {
-        let scratch = try ScratchDirectory()
-        let folder = AppPaths.contentFolder(nil, named: "Notes", applicationSupport: scratch.url)
-        #expect(folder == scratch.url.appending(path: "Notes", directoryHint: .isDirectory))
-    }
-
-    @Test func contentFolderExpandsATilde() throws {
-        let scratch = try ScratchDirectory()
-        let home = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path
-        let folder = AppPaths.contentFolder(
-            "~/Dotfiles/notes", named: "Notes", applicationSupport: scratch.url)
-        #expect(folder.path == home + "/Dotfiles/notes")
-    }
-
-    @Test(arguments: ["notes", "~notes"])
-    func relativeFolderPathsAreRejected(_ path: String) {
-        #expect(!AppPaths.isFolderPath(path))
-    }
-
-    @Test func contentFolderFollowsASymlink() throws {
-        let scratch = try ScratchDirectory()
-        let target = scratch.url.appending(path: "dotfiles/snippets")
-        let link = scratch.url.appending(path: "Snippets")
-        try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
-        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: target)
-
-        let folder = AppPaths.contentFolder(link.path, named: "Snippets", applicationSupport: scratch.url)
-        #expect(folder.path == target.resolvingSymlinksInPath().path)
-    }
-
-    @Test func choosingTheDefaultFolderClearsTheOverride() throws {
-        let scratch = try ScratchDirectory()
-        let folder = AppPaths.contentFolder(nil, named: "Snippets", applicationSupport: scratch.url)
-        #expect(
-            AppPaths.contentFolderSetting(for: folder, named: "Snippets", applicationSupport: scratch.url)
-                == nil)
-    }
-
-    @Test func choosingAFolderUnderHomeStoresATildeRelativePath() throws {
-        let scratch = try ScratchDirectory()
-        let home = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path
-        let folder = URL(filePath: home + "/Dotfiles/snippets")
-        #expect(
-            AppPaths.contentFolderSetting(for: folder, named: "Snippets", applicationSupport: scratch.url)
-                == "~/Dotfiles/snippets")
-    }
-
     @Test(arguments: [
-        ("com.abueammar.tinycast", "tinycast"), ("com.abueammar.tinycast.dev", "tinycast-dev"),
-        ("com.abueammar.tinycast.beta", "tinycast-beta"), ("org.example.cast", "org.example.cast")
+        ("dev.markin.tinycast-mini", "tinycast-mini"),
+        ("dev.markin.tinycast-mini.dev", "tinycast-mini-dev"),
+        ("dev.markin.tinycast-mini.beta", "tinycast-mini-beta"), ("org.example.cast", "org.example.cast")
     ])
     func bundleIDsDetermineTheSettingsPath(_ bundleID: String, _ folder: String) {
         #expect(AppPaths.settingsFile(bundleID: bundleID).path.hasSuffix("/.config/\(folder)/settings.json"))
     }
 
     private static let values: [SettingsFileKey: SettingsFileJSON] = [
-        .windowShortcuts: .object([]),
+        .builtInCommands: .object([]),
         .autoSwitchInputSource: .null,
         .searchScopes: .array(["/Applications", "~/Applications"]),
         .showInMenuBar: true,
-        .automaticallyCheckForUpdates: false,
         .escapeKeyBehavior: "say \"hi\"\\ / é\n\t\u{01}",
         .fileSearchIgnorePatterns: .array([]),
         .popToRootTimeout: 5,
-        .windowGap: .number(-1.5)
+        .clipboardRetention: .number(-1.5)
     ]
 
     private enum Flavor: String, SettingsFileRawValue {

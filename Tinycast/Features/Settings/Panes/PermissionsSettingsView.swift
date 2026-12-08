@@ -1,4 +1,3 @@
-import AVFoundation
 import Combine
 import SwiftUI
 
@@ -7,8 +6,8 @@ struct PermissionsSettingsView: View {
     @Environment(MainAppLink.self) private var mainApp
     @State private var accessibilityTrusted = Permissions.isAccessibilityTrusted()
     @State private var fullDiskAccess = Permissions.hasFullDiskAccess()
-    @State private var calendarAccess = Permissions.calendarAccess()
-    @State private var microphoneAccess = Permissions.microphoneAccess()
+    @State private var inputMonitoring = Permissions.hasInputMonitoring()
+    @State private var postEvents = Permissions.canPostEvents()
     private let refreshTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -22,8 +21,12 @@ struct PermissionsSettingsView: View {
                             Text(accessibilityStatus.title)
                         }
                         .foregroundStyle(accessibilityStatus.tint)
-                        Button(accessibilityTrusted ? "Open…" : "Grant Access…") {
-                            Permissions.openAccessibilitySettings()
+                        Button(accessibilityTrusted && postEvents ? "Open…" : "Grant Access…") {
+                            // Asking first puts Tinycast Mini on the list, so there is a switch to turn on.
+                            if !(Permissions.ensureAccessibility() && Permissions.ensurePostEvents()) {
+                                Permissions.openAccessibilitySettings()
+                            }
+                            refresh()
                         }
                         .help("Opens Privacy & Security › Accessibility.")
                     }
@@ -33,13 +36,48 @@ struct PermissionsSettingsView: View {
                             symbol: "accessibility.fill", tint: SettingsTab.permissions.tint, scale: .feature)
                         VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                             SettingsRowTitle(.permissionsAccessibility, "Accessibility")
-                            Text("Allows pasting and window management.")
+                            Text(
+                                postEvents || !accessibilityTrusted
+                                    ? "Allows pasting into other apps."
+                                    : "Granted, but macOS has not yet allowed sending keystrokes.")
                                 .foregroundStyle(.secondary)
                         }
                     }
                 }
             } header: {
                 SettingsSectionHeader(.permissionsAccessibility)
+            }
+
+            Section {
+                LabeledContent {
+                    HStack(spacing: Theme.Spacing.lg) {
+                        HStack(spacing: Theme.Spacing.xs) {
+                            Image(systemName: inputMonitoringStatus.symbol)
+                                .accessibilityHidden(true)
+                            Text(inputMonitoringStatus.title)
+                        }
+                        .foregroundStyle(inputMonitoringStatus.tint)
+                        Button(inputMonitoring ? "Open…" : "Grant Access…") {
+                            // The request adds Tinycast Mini to the list; Settings opens when it is refused.
+                            if !Permissions.requestInputMonitoring() {
+                                Permissions.openInputMonitoringSettings()
+                            }
+                            refresh()
+                        }
+                        .help("Opens Privacy & Security › Input Monitoring.")
+                    }
+                } label: {
+                    HStack(spacing: Theme.Spacing.lg) {
+                        SettingsSymbolTile(symbol: "keyboard.fill", tint: .indigo, scale: .feature)
+                        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                            SettingsRowTitle(.permissionsInputMonitoring, "Input Monitoring")
+                            Text("Allows pasting into browsers and the Hyper Key.")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            } header: {
+                SettingsSectionHeader(.permissionsInputMonitoring)
             }
 
             Section {
@@ -69,88 +107,6 @@ struct PermissionsSettingsView: View {
             } header: {
                 SettingsSectionHeader(.permissionsFullDiskAccess)
             }
-
-            Section {
-                LabeledContent {
-                    HStack(spacing: Theme.Spacing.lg) {
-                        HStack(spacing: Theme.Spacing.xs) {
-                            Image(systemName: calendarStatus.symbol)
-                                .accessibilityHidden(true)
-                            Text(calendarStatus.title)
-                        }
-                        .foregroundStyle(calendarStatus.tint)
-                        Button(calendarNeedsPrompt ? "Grant Access…" : "Open…") {
-                            // Settings lists no app TCC was never asked about, so asking is the way in.
-                            if calendarNeedsPrompt {
-                                Task {
-                                    guard await core.calendarCoordinator.setCalendarEnabled(true) else {
-                                        return
-                                    }
-                                    core.calendarStore.start()
-                                    mainApp.send(.reloadCalendar)
-                                }
-                            } else {
-                                Permissions.openCalendarSettings()
-                            }
-                        }
-                        .help(
-                            calendarNeedsPrompt
-                                ? "Turns the calendar on, then asks macOS for access."
-                                : "Opens Privacy & Security › Calendars.")
-                    }
-                } label: {
-                    HStack(spacing: Theme.Spacing.lg) {
-                        SettingsSymbolTile(
-                            symbol: "calendar", tint: SettingsTab.calendar.tint, scale: .feature)
-                        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                            SettingsRowTitle(.permissionsCalendars, "Calendars")
-                            Text("Allows joining your next meeting.")
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            } header: {
-                SettingsSectionHeader(.permissionsCalendars)
-            }
-
-            Section {
-                LabeledContent {
-                    HStack(spacing: Theme.Spacing.lg) {
-                        HStack(spacing: Theme.Spacing.xs) {
-                            Image(systemName: microphoneStatus.symbol)
-                                .accessibilityHidden(true)
-                            Text(microphoneStatus.title)
-                        }
-                        .foregroundStyle(microphoneStatus.tint)
-                        Button(microphoneAccess == .notDetermined ? "Grant Access…" : "Open…") {
-                            if microphoneAccess == .notDetermined {
-                                Task {
-                                    _ = await Permissions.requestMicrophoneAccess()
-                                    refresh()
-                                }
-                            } else {
-                                Permissions.openMicrophoneSettings()
-                            }
-                        }
-                        .help(
-                            microphoneAccess == .notDetermined
-                                ? "Asks macOS for microphone access."
-                                : "Opens Privacy & Security › Microphone.")
-                    }
-                } label: {
-                    HStack(spacing: Theme.Spacing.lg) {
-                        SettingsSymbolTile(
-                            symbol: "mic.fill", tint: SettingsTab.dictation.tint, scale: .feature)
-                        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                            SettingsRowTitle(.permissionsMicrophone, "Microphone")
-                            Text("Allows dictating text.")
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            } header: {
-                SettingsSectionHeader(.permissionsMicrophone)
-            }
         }
         .formStyle(.grouped)
         .settingsScrollTarget(.permissions)
@@ -158,10 +114,12 @@ struct PermissionsSettingsView: View {
         .onReceive(refreshTimer) { _ in refresh() }
     }
 
-    private var calendarNeedsPrompt: Bool { calendarAccess == .notDetermined }
-
     private var accessibilityStatus: (title: String, symbol: String, tint: Color) {
-        grantStatus(accessibilityTrusted)
+        grantStatus(accessibilityTrusted && postEvents)
+    }
+
+    private var inputMonitoringStatus: (title: String, symbol: String, tint: Color) {
+        grantStatus(inputMonitoring)
     }
 
     private var fullDiskAccessStatus: (title: String, symbol: String, tint: Color) {
@@ -174,24 +132,6 @@ struct PermissionsSettingsView: View {
             : (String(localized: "Not granted"), "exclamationmark.triangle.fill", .orange)
     }
 
-    private var calendarStatus: (title: String, symbol: String, tint: Color) {
-        switch calendarAccess {
-        case .granted: return (String(localized: "Granted"), "checkmark.circle.fill", .green)
-        case .notDetermined:
-            return (String(localized: "Not asked yet"), "questionmark.circle.fill", .secondary)
-        case .denied: return (String(localized: "Not granted"), "exclamationmark.triangle.fill", .orange)
-        }
-    }
-
-    private var microphoneStatus: (title: String, symbol: String, tint: Color) {
-        switch microphoneAccess {
-        case .authorized: return (String(localized: "Granted"), "checkmark.circle.fill", .green)
-        case .notDetermined:
-            return (String(localized: "Not asked yet"), "questionmark.circle.fill", .secondary)
-        default: return (String(localized: "Not granted"), "exclamationmark.triangle.fill", .orange)
-        }
-    }
-
     private func refresh() {
         let trusted = Permissions.isAccessibilityTrusted()
         if trusted != accessibilityTrusted { accessibilityTrusted = trusted }
@@ -200,9 +140,9 @@ struct PermissionsSettingsView: View {
             fullDiskAccess = diskAccess
             mainApp.send(.refreshFileAccess)
         }
-        let access = Permissions.calendarAccess()
-        if access != calendarAccess { calendarAccess = access }
-        let microphone = Permissions.microphoneAccess()
-        if microphone != microphoneAccess { microphoneAccess = microphone }
+        let monitoring = Permissions.hasInputMonitoring()
+        if monitoring != inputMonitoring { inputMonitoring = monitoring }
+        let posting = Permissions.canPostEvents()
+        if posting != postEvents { postEvents = posting }
     }
 }

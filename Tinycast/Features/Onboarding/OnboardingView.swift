@@ -4,7 +4,6 @@ struct OnboardingView: View {
     private typealias Step = OnboardingModel.Step
 
     @Bindable var model: OnboardingModel
-    let runImport: () -> Void
     let finish: () -> Void
     let setMarkAnchor: (NSView) -> Void
     @Environment(AppSettings.self) private var settings
@@ -75,9 +74,6 @@ struct OnboardingView: View {
             welcome
         case .accessibility:
             OnboardingSetupPages.Pasting(trusted: accessibilityTrusted, compact: compact)
-        case .importData:
-            OnboardingSetupPages.Import(
-                model: model, compact: compact, contentHeight: contentHeight, scroll: scroll)
         case .ready:
             OnboardingShortcutView(session: model.shortcut)
         }
@@ -88,7 +84,7 @@ struct OnboardingView: View {
             BrandArtwork.Mark(height: Theme.Onboarding.markSize)
                 .background { MarkAnchor(register: setMarkAnchor) }
             VStack(spacing: Theme.Spacing.md) {
-                Text("Welcome to Tinycast")
+                Text("Welcome to Tinycast Mini")
                     .font(.system(size: Theme.Onboarding.titleSize, weight: .bold))
                     .accessibilityAddTraits(.isHeader)
                 Text("Everything on your Mac, one keystroke away.")
@@ -129,19 +125,13 @@ struct OnboardingView: View {
                 .accessibilityHidden(true)
                 HStack(spacing: Theme.Spacing.xl) {
                     if showsSkip {
-                        footerButton(String(localized: "Skip"), usesReturn: !showsPrimary, action: advance)
+                        footerButton(String(localized: "Skip"), action: advance)
                     }
-                    if model.importing {
-                        ProgressView().controlSize(.small)
-                    }
-                    if showsPrimary {
-                        footerButton(primaryTitle, usesReturn: true, action: primaryAction)
-                            .disabled(model.step == .importData && !model.didImport && !model.canImport)
-                    }
+                    footerButton(primaryTitle, usesReturn: true, action: primaryAction)
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .disabled(model.importing || model.shortcut.isConfirmed)
+            .disabled(model.shortcut.isConfirmed)
             .padding(Theme.Spacing.xxl)
         }
     }
@@ -164,14 +154,9 @@ struct OnboardingView: View {
         .keyboardShortcut(usesReturn ? .defaultAction : nil)
     }
 
-    private var showsPrimary: Bool {
-        model.step != .importData || model.isRaycastExport
-    }
-
     private var showsSkip: Bool {
         switch model.step {
         case .accessibility: !accessibilityTrusted
-        case .importData: !model.didImport
         case .welcome, .ready: false
         }
     }
@@ -179,8 +164,6 @@ struct OnboardingView: View {
     private var primaryTitle: String {
         switch model.step {
         case .accessibility where !accessibilityTrusted: String(localized: "Grant Access")
-        case .importData where model.importing: String(localized: "Importing…")
-        case .importData where !model.didImport: String(localized: "Import")
         case .ready: String(localized: "Get Started")
         default: String(localized: "Next", comment: "Button that advances to the next onboarding step")
         }
@@ -188,8 +171,11 @@ struct OnboardingView: View {
 
     private func primaryAction() {
         switch model.step {
-        case .accessibility where !accessibilityTrusted: Permissions.openAccessibilitySettings()
-        case .importData where !model.didImport: runImport()
+        case .accessibility where !accessibilityTrusted:
+            // Asking puts Tinycast Mini on the list; Settings opens only when macOS says no.
+            if !(Permissions.ensureAccessibility() && Permissions.ensurePostEvents()) {
+                Permissions.openAccessibilitySettings()
+            }
         case .ready: finish()
         default: advance()
         }

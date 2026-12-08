@@ -165,18 +165,11 @@ final class ClipboardCoordinator {
 
     /// Both the ⌃⇧X chord and the menu row land here, so neither can skip the confirmation.
     func deleteAllClips() async {
-        let message =
-            core.cloudSyncCoordinator.syncsClipboard
-            ? String(
-                localized: """
-                    Are you sure you want to delete all clipboard history entries on every Mac? \
-                    Pinned entries are kept.
-                    """)
-            : String(
-                localized: """
-                    Are you sure you want to delete all clipboard history entries? Pinned entries \
-                    are kept.
-                    """)
+        let message = String(
+            localized: """
+                Are you sure you want to delete all clipboard history entries? Pinned entries \
+                are kept.
+                """)
         guard
             await core.confirm(
                 title: String(localized: "Delete All Entries"), message: message,

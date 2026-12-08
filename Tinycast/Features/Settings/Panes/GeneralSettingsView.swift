@@ -33,10 +33,6 @@ struct GeneralSettingsView: View {
                     SettingsRowTitle(.generalGeneral, "Show in menu bar")
                     Text("Shortcuts still work when the menu bar icon is hidden.")
                 }
-                Toggle(isOn: $settings.automaticallyCheckForUpdates) {
-                    SettingsRowTitle(.generalGeneral, "Automatically check for updates")
-                    Text("You can still check for updates manually.")
-                }
                 Picker(selection: $settings.popToRootTimeout) {
                     ForEach(PopToRootTimeout.allCases) { timeout in
                         Text(timeout.title).tag(timeout)
@@ -69,7 +65,7 @@ struct GeneralSettingsView: View {
                     Button("Show Again") { mainApp.send(.showOnboarding) }
                 } label: {
                     SettingsRowTitle(.generalGeneral, "Welcome guide")
-                    Text("The steps Tinycast showed on first launch.")
+                    Text("The steps Tinycast Mini showed on first launch.")
                 }
             } header: {
                 SettingsSectionHeader(.generalGeneral)
@@ -169,7 +165,7 @@ struct GeneralSettingsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Tinycast will relearn your preferred results as you use the launcher.")
+            Text("Tinycast Mini will relearn your preferred results as you use the launcher.")
         }
         .onAppear(perform: refreshInputSources)
         .onReceive(

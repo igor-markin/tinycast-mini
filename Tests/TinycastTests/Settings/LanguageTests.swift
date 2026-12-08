@@ -61,45 +61,7 @@ struct LanguageTests {
         ContextualLabel(
             key: "system-settings-empty", source: "Nothing here yet.",
             overrides: ["fr": "Aucun réglage système à afficher."]),
-        ContextualLabel(
-            key: "system-actions-empty", source: "Nothing here yet.",
-            overrides: ["fr": "Aucune action système à afficher."]),
-        ContextualLabel(
-            key: "commands-empty", source: "Nothing here yet.",
-            overrides: ["fr": "Aucune commande à afficher."]),
-        ContextualLabel(
-            key: "apple-shortcuts-empty", source: "Nothing here yet.",
-            overrides: ["fr": "Aucun raccourci à afficher."]),
-        ContextualLabel(
-            key: "snippets-use-default-folder", source: "Use Default",
-            overrides: ["fr": "Utiliser le dossier par défaut"]),
-        ContextualLabel(
-            key: "notes-use-default-folder", source: "Use Default",
-            overrides: ["fr": "Utiliser le dossier par défaut"]),
-        ContextualLabel(key: "dictation-model-installed", source: "Installed", overrides: ["fr": "Installé"]),
-        ContextualLabel(
-            key: "dictation-language-auto", source: "Auto", overrides: ["fr": "Détection automatique"]),
-        ContextualLabel(
-            key: "ai-installed-tools", source: "Installed", overrides: ["fr": "Outils installés"]),
-        ContextualLabel(
-            key: "extensions-installed-section", source: "Installed",
-            overrides: ["fr": "Extensions installées"]),
-        ContextualLabel(
-            key: "extensions-install-section", source: "Install", overrides: ["fr": "Installation"]),
         ContextualLabel(key: "unit-category-time", source: "Time", overrides: ["fr": "Durée"]),
-        ContextualLabel(key: "window-position-center", source: "Center", overrides: ["fr": "Centre"]),
-        ContextualLabel(key: "ai-pinned-conversations", source: "Pinned", overrides: ["fr": "Épinglées"]),
-        ContextualLabel(key: "ai-system-prompt-on", source: "On", overrides: ["fr": "Activées"]),
-        ContextualLabel(key: "ai-system-prompt-off", source: "Off", overrides: ["fr": "Désactivées"]),
-        ContextualLabel(key: "ai-web-search-on", source: "On", overrides: ["fr": "Activée"]),
-        ContextualLabel(key: "ai-web-search-off", source: "Off", overrides: ["fr": "Désactivée"]),
-        ContextualLabel(key: "reasoning-effort-low", source: "Low", overrides: ["es": "Bajo", "pt": "Baixo"]),
-        ContextualLabel(
-            key: "reasoning-effort-medium", source: "Medium",
-            overrides: ["es": "Medio", "fr": "Moyen", "pt": "Médio"]),
-        ContextualLabel(
-            key: "reasoning-effort-high", source: "High",
-            overrides: ["es": "Alto", "fr": "Élevé", "pt": "Alto"]),
         ContextualLabel(
             key: "emoji-skin-tone-light", source: "Light",
             overrides: ["fr": "Claire", "ja": "明るい", "ko": "밝은 피부색", "ru": "Светлый"]),
@@ -179,13 +141,6 @@ struct LanguageTests {
         #expect(!text.contains("%@"))
     }
 
-    @Test(arguments: AppLanguage.allCases)
-    func theCameraPrivacyPromptLoads(_ language: AppLanguage) throws {
-        let prompt = try Self.strings(for: language)
-            .localizedString(forKey: "NSCameraUsageDescription", value: nil, table: "InfoPlist")
-        #expect(prompt.contains("Tinycast"))
-    }
-
     @Test(arguments: [AppLanguage.english, .french], rootSearchTerms)
     func rootSearchTerminologyIsPreserved(
         _ language: AppLanguage, _ term: (key: String, french: String)
@@ -206,16 +161,6 @@ struct LanguageTests {
     @Test(arguments: frenchLabels)
     func aFrenchLabelResolvesInItsContext(_ key: String, _ french: String) throws {
         #expect(try Self.strings(for: .french).localizedString(forKey: key, value: nil, table: nil) == french)
-    }
-
-    @Test(arguments: [(0, "message envoyé"), (1, "message envoyé"), (2, "messages envoyés")])
-    func theFrenchContextAnnouncementAgreesWithItsCount(_ count: Int, _ suffix: String) throws {
-        let fill = "50 %"
-        let announcement = String(
-            localized: "Context \(fill), \(count) of \(count) messages sent",
-            bundle: try Self.strings(for: .french),
-            locale: Locale(identifier: "fr"))
-        #expect(announcement.hasSuffix(suffix))
     }
 
     @Test(arguments: [

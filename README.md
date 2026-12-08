@@ -1,63 +1,64 @@
 <h1 align="center">
-  <a href="https://tinycast.dev"><img src="docs/images/icon.png" alt="Tinycast app icon" width="128" height="128"></a><br>
-  Tinycast
+  <img src="docs/images/icon.png" alt="Tinycast Mini app icon" width="128" height="128"><br>
+  Tinycast Mini
 </h1>
 
 <p align="center">
-  A native macOS launcher built for productivity. Fast, lightweight, and open source.
+  A lean fork of Tinycast: app launcher, clipboard history, file search and emoji.<br>
+  No telemetry, no cloud, no AI.
 </p>
 
-<p align="center">
-  <a href="https://tinycast.dev"><strong>Website</strong></a> ·
-  <a href="#install"><strong>Install</strong></a> ·
-  <a href="https://tinycast.dev/docs/"><strong>Docs</strong></a> ·
-  <a href="https://tinycast.dev/support"><strong>Support</strong></a>
-</p>
+Tinycast Mini is a personal fork of [Tinycast](https://github.com/abue-ammar/tinycast) by Abue Ammar.
+It keeps the native SwiftUI and AppKit launcher and removes everything else.
 
-<p align="center">
-  <a href="https://github.com/abue-ammar/tinycast/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/release/abue-ammar/tinycast.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;label=RELEASE&amp;logo=lu:Tag&amp;valueColor=60A5FA" /><img alt="Latest release" src="https://shieldcn.dev/github/release/abue-ammar/tinycast.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;label=RELEASE&amp;logo=lu:Tag&amp;valueColor=2563EB" /></picture></a>
-  <a href="https://github.com/abue-ammar/tinycast/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/downloads/abue-ammar/tinycast.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;label=DOWNLOADS&amp;logo=lu:CloudDownload&amp;valueColor=A78BFA" /><img alt="Total downloads" src="https://shieldcn.dev/github/downloads/abue-ammar/tinycast.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;label=DOWNLOADS&amp;logo=lu:CloudDownload&amp;valueColor=7C3AED" /></picture></a>
-  <a href="https://github.com/abue-ammar/tinycast/actions/workflows/release.yml"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/ci/abue-ammar/tinycast.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;workflow=release.yml&amp;label=BUILD&amp;logo=lu:Hammer&amp;valueColor=4ADE80" /><img alt="Release build status" src="https://shieldcn.dev/github/ci/abue-ammar/tinycast.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;workflow=release.yml&amp;label=BUILD&amp;logo=lu:Hammer&amp;valueColor=16A34A" /></picture></a>
-  <a href="https://discord.gg/v2Eeb4QQy3"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/DISCORD-JOIN.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=discord&amp;valueColor=A5B4FC" /><img alt="Join the Tinycast Discord" src="https://shieldcn.dev/badge/DISCORD-JOIN.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=discord&amp;valueColor=5865F2" /></picture></a>
-  <br>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/MACOS-26%2B.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=apple" /><img alt="macOS 26 or later" src="https://shieldcn.dev/badge/MACOS-26%2B.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=apple" /></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/SWIFT-6.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=swift&amp;valueColor=FB923C" /><img alt="Swift 6" src="https://shieldcn.dev/badge/SWIFT-6.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=swift&amp;valueColor=EA580C" /></picture>
-  <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/LICENSE-AGPL--3.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Scale" /><img alt="License: AGPL-3.0" src="https://shieldcn.dev/badge/LICENSE-AGPL--3.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Scale" /></picture></a>
-</p>
+## What is in it
 
-<p align="center">
-  <img src="docs/screenshot.jpg" alt="Tinycast command palette">
-</p>
+- **Launcher:** applications, System Settings panes and built-in commands, with aliases, favorites,
+  hotkeys, learned ranking and the Hyper Key.
+- **Clipboard history:** text, images and files, pinning, paste with Enter, paste sequentially.
+- **File search:** an on-disk index built out of process.
+- **Emoji picker** with frequent and pinned emoji.
+- **Calculator** in the search field: math, units, dates and time zones. Currency conversion works
+  only between amounts in the same currency, because the fork fetches no exchange rates.
+- **Uninstall** an application with its leftovers.
+- **Backup** of settings and shortcuts, clipboard history and learned ranking, plus an optional
+  `~/.config/tinycast-mini/settings.json`.
+- **Deeplinks** on the `tinycast-mini://` scheme.
 
-Built with SwiftUI and AppKit. No dependencies, no Electron, no telemetry. It runs your Raycast
-extensions, too.
+## What was removed
 
-[Explore all features →](https://tinycast.dev/#features)
+iCloud Sync, system actions, the Commands tab (camera, Define, calculator history, Open in Browser),
+quicklinks, Apple Shortcuts, fallback commands, snippets, window management, rooms and layouts,
+navigation, notes, the calendar and meeting join, dictation, AI chat and MCP, quick actions, Raycast
+extensions and Raycast import, update checks, support prompts, and the website.
 
-For anything private, feel free to email [hello@tinycast.dev](mailto:hello@tinycast.dev).
+## Network
 
-## Install
+The app makes no network requests of its own: no update checks, no exchange rates, no analytics. It
+opens links only when you click them.
 
-On an Apple silicon Mac with macOS 26 or newer:
+## Build
 
-```sh
-brew install --cask tinycast
-brew install --cask tinycast@beta
-```
+Requirements: macOS 26 or newer, Xcode, [XcodeGen](https://github.com/yonaskolb/XcodeGen) and
+SwiftLint (`brew install xcodegen swiftlint`).
 
-- **DMG:** notarized, download from [Releases](https://github.com/abue-ammar/tinycast/releases). Drag `Tinycast.app` to `/Applications`.
-- **Intel Mac:** install from [Homebrew tap](https://github.com/abue-ammar/homebrew-tinycast).
+1. Create the signing identity once: [docs/signing.md](docs/signing.md).
+2. Generate the project and build:
 
-## Support
+   ```sh
+   xcodegen generate
+   xcodebuild -project Tinycast.xcodeproj -scheme Tinycast -configuration Release \
+     -derivedDataPath build build
+   ```
 
-Tinycast is free and stays free. If it earns a place on your Mac, consider supporting its
-development. Thank you!
+3. Copy `build/Build/Products/Release/Tinycast Mini.app` to `/Applications`.
 
-<p align="center">
-  <a href="https://tinycast.dev/support"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/SUPPORT-CARD.svg?variant=outline&amp;size=lg&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:CircleDollarSign&amp;logoColor=A78BFA&amp;valueColor=A78BFA" /><img alt="Support by card payment" src="https://shieldcn.dev/badge/SUPPORT-CARD.svg?variant=outline&amp;size=lg&amp;font=geist-mono&amp;mode=light&amp;logo=lu:CircleDollarSign&amp;logoColor=7C3AED&amp;valueColor=7C3AED" /></picture></a>
-  <a href="https://tinycast.dev/support?method=crypto"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/SUPPORT-CRYPTO.svg?variant=outline&amp;size=lg&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Bitcoin&amp;logoColor=FBBF24&amp;valueColor=FBBF24" /><img alt="Support with crypto" src="https://shieldcn.dev/badge/SUPPORT-CRYPTO.svg?variant=outline&amp;size=lg&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Bitcoin&amp;logoColor=B45309&amp;valueColor=B45309" /></picture></a>
-</p>
+Run the tests with `xcodebuild -project Tinycast.xcodeproj -scheme Tinycast test`.
+
+On first launch, grant **Accessibility** (pasting into other apps) and, for the Hyper Key,
+**Input Monitoring** in Settings › Permissions.
 
 ## License
 
-Tinycast is licensed under the [AGPL-3.0 license](LICENSE).
+Tinycast Mini is licensed under the [AGPL-3.0 license](LICENSE), like the original Tinycast
+© 2026 Abue Ammar. See [NOTICE.md](NOTICE.md) for third-party notices.

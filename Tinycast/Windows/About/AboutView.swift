@@ -2,8 +2,6 @@ import AppKit
 import SwiftUI
 
 struct AboutView: View {
-    @Environment(MainAppLink.self) private var mainApp
-
     private static var version: String {
         let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "—"
@@ -11,7 +9,6 @@ struct AboutView: View {
     }
 
     private static let iconSize: CGFloat = 88
-    private static let tileSize: CGFloat = 30
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,9 +19,7 @@ struct AboutView: View {
                         .padding(.vertical, Theme.Spacing.lg)
                 }
                 .settingsAnchor(.aboutAbout)
-                updates
                 links
-                support
             }
             .formStyle(.grouped)
             .settingsScrollTarget(.about)
@@ -60,53 +55,11 @@ struct AboutView: View {
                     )
             }
 
-            Text("A native macOS launcher built for productivity. Fast, lightweight, and open source.")
+            Text("Launcher, clipboard history, file search and emoji. No telemetry, no cloud, no AI.")
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
-    }
-
-    private var updates: some View {
-        let updates = mainApp.status.updates
-        return Section {
-            HStack(spacing: Theme.Spacing.xl) {
-                tile("arrow.down.circle.fill", tint: Theme.Colors.progress)
-                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                    SettingsRowTitle(.aboutAbout, "Check for Updates")
-                        .font(.body.weight(.medium))
-                    updateStatus(updates)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: Theme.Spacing.lg)
-                Button("Check Now") { mainApp.send(.checkForUpdates) }
-                    .disabled(updates.isChecking)
-            }
-            .padding(.vertical, Theme.Spacing.xs)
-        }
-    }
-
-    private func updateStatus(_ updates: MainAppStatus.Updates) -> Text {
-        guard updates.updatesItself else {
-            return Text("This is a local build — rebuild it to move it forward.")
-        }
-        if updates.isChecking {
-            return Text("Checking for updates…")
-        }
-        if let version = updates.availableVersion {
-            return Text("Version \(version) is available")
-        }
-        guard let lastCheckedAt = updates.lastCheckedAt else {
-            return Text("Not checked yet")
-        }
-        return Text("Last checked \(.currentDate, format: Self.elapsed(since: lastCheckedAt))")
-    }
-
-    /// Minutes at the finest, so the line re-renders once a minute rather than every second.
-    private static func elapsed(since date: Date) -> SystemFormatStyle.DateReference {
-        .reference(to: date, allowedFields: [.day, .hour, .minute], maxFieldCount: 1)
     }
 
     private var links: some View {
@@ -119,41 +72,8 @@ struct AboutView: View {
         }
     }
 
-    private var support: some View {
-        Section {
-            HStack(spacing: Theme.Spacing.xl) {
-                tile("heart.fill", tint: Theme.Colors.brand)
-                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                    SettingsRowTitle(.aboutLinks, "Support")
-                        .font(.body.weight(.medium))
-                    Text("If it earns a place on your Mac, consider supporting its development.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: Theme.Spacing.lg)
-                Button("Support…") { mainApp.send(.showSupport) }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.Colors.brand)
-            }
-            .padding(.vertical, Theme.Spacing.xs)
-        }
-    }
-
-    /// Both tints are fixed hues, so an alpha on them holds up in both appearances.
-    private func tile(_ symbol: String, tint: Color) -> some View {
-        RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-            .fill(tint.opacity(0.16))
-            .frame(width: Self.tileSize, height: Self.tileSize)
-            .overlay(
-                Image(systemName: symbol)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(tint)
-            )
-    }
-
     private var footer: some View {
-        Text("© 2026 Abue Ammar · Released under AGPL-3.0")
+        Text("Based on Tinycast © 2026 Abue Ammar · Released under AGPL-3.0")
             .font(.caption2)
             .foregroundStyle(.tertiary)
     }
@@ -174,23 +94,13 @@ private struct AboutLink: Identifiable {
 
     static let all: [AboutLink] = [
         AboutLink(
-            id: "website", glyph: .symbol("globe"), title: String(localized: "Website"),
-            detail: "tinycast.dev",
-            url: URL(string: "https://tinycast.dev/")!),
+            id: "fork", glyph: .brand("BrandGitHub"), title: "Tinycast Mini",
+            detail: "github.com/igor-markin/tinycast-mini",
+            url: URL(string: "https://github.com/igor-markin/tinycast-mini")!),
         AboutLink(
-            id: "github", glyph: .brand("BrandGitHub"), title: "GitHub",
+            id: "original", glyph: .brand("BrandGitHub"), title: String(localized: "Original Tinycast"),
             detail: "github.com/abue-ammar/tinycast",
-            url: URL(string: "https://github.com/abue-ammar/tinycast")!),
-        AboutLink(
-            id: "discord", glyph: .brand("BrandDiscord"), title: "Discord",
-            detail: String(localized: "Join the Tinycast community"),
-            url: URL(string: "https://discord.gg/v2Eeb4QQy3")!),
-        AboutLink(
-            id: "x", glyph: .brand("BrandX"), title: "X", detail: "@abue_ammar",
-            url: URL(string: "https://x.com/abue_ammar")!),
-        AboutLink(
-            id: "email", glyph: .symbol("envelope"), title: String(localized: "Email"),
-            detail: "hello@tinycast.dev", url: URL(string: "mailto:hello@tinycast.dev")!)
+            url: URL(string: "https://github.com/abue-ammar/tinycast")!)
     ]
 }
 

@@ -6,7 +6,7 @@ struct CurrencyDef: Equatable, Sendable {
     let name: String
 }
 
-/// A rate snapshot in units per 1 `base`. `CurrencyRateStore` fetches; the engine never does.
+/// A rate snapshot in units per 1 `base`. The engine never fetches; this fork passes none.
 struct CurrencyRates: Codable, Equatable, Sendable {
     let base: String
     let rates: [String: Double]
@@ -175,7 +175,7 @@ enum CalcCurrency {
         ("XRP", "XRP", ["ripple"])
     ]
 
-    /// `CurrencyRateStore` builds its request from this, so the two lists cannot drift apart.
+    /// The crypto codes the parser recognizes.
     static let cryptoCodes: [String] = crypto.map(\.code)
 
     /// A fixed split of BTC, so it is priced off that rate and never fetched as a coin of its own.

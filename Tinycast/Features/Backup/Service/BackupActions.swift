@@ -8,20 +8,7 @@ extension UTType {
 
 @MainActor
 enum BackupActions {
-    struct RaycastOutcome {
-        var summary: SettingsBackup.ApplySummary
-        var clipboardImported: Int
-        var snippetsImported: Int
-        var snippetsNeedEnabling: Bool
-        /// Set when the snippet files couldn't be written; the rest of the import still applied.
-        var snippetsError: String?
-        var quicklinksImported: Int
-        /// Set when the library wouldn't open; the rest of the import still applied.
-        var quicklinksError: String?
-        var missingImages: Int
-    }
-
-    // MARK: - Tinycast native (own file panels; dialogs come from `AppCore`)
+    // MARK: - File panels (dialogs come from `AppCore`)
 
     /// The shared save panel; an accessory app must activate first or it opens behind.
     static func chooseSaveLocation(named base: String, type: UTType = .json) -> URL? {
@@ -35,8 +22,6 @@ enum BackupActions {
         return panel.url
     }
 
-    static func chooseJSONFile() -> URL? { chooseFile(ofType: .json) }
-
     static func chooseBackupFile() -> URL? { chooseFile(ofType: .tinycastBackup) }
 
     private static func chooseFile(ofType type: UTType) -> URL? {
@@ -48,7 +33,7 @@ enum BackupActions {
         return panel.url
     }
 
-    // MARK: - Tinycast backups
+    // MARK: - Backups
 
     /// Composes off-main, then seals — a clipboard history runs to gigabytes.
     static func exportBackup(
@@ -71,12 +56,12 @@ enum BackupActions {
                 try BackupArchive.open(file: file, into: staging.root)
                 let bundle = staging.bundle
                 let manifest = try bundle.readManifest()
-                let commands =
-                    manifest.categories.contains(.customCommands)
-                    ? SettingsBackup.read(.customCommands, from: bundle) : nil
+                let configuration =
+                    manifest.categories.contains(.configuration)
+                    ? SettingsBackup.read(.configuration, from: bundle) : nil
                 let preview = BackupPreview(
-                    id: id, manifest: manifest, customCommands: commands?.customCommands?.count ?? 0,
-                    globalShortcuts: commands?.hotkeys?.customCommands?.count ?? 0)
+                    id: id, manifest: manifest,
+                    globalShortcuts: configuration?.hotkeys?.count ?? 0)
                 return (staging, preview)
             } catch {
                 staging.discard()
@@ -86,7 +71,8 @@ enum BackupActions {
     }
 
     static func runExportCommand(core: AppCore) async {
-        guard let destination = chooseSaveLocation(named: "Tinycast", type: .tinycastBackup) else { return }
+        guard let destination = chooseSaveLocation(named: "Tinycast Mini", type: .tinycastBackup)
+        else { return }
         do {
             let result = try await exportBackup(core: core, categories: BackupCategory.all, to: destination)
             await present(
@@ -105,10 +91,6 @@ enum BackupActions {
         do {
             let (staging, preview) = try await openBackup(at: file)
             defer { staging.discard() }
-            guard
-                await confirmExecutableImport(
-                    core: core, commands: preview.customCommands, shortcuts: preview.globalShortcuts)
-            else { return }
             let summary = await BackupApplier.apply(
                 preview.manifest.categories, from: staging.bundle, to: core)
             await present(
@@ -121,89 +103,6 @@ enum BackupActions {
         }
     }
 
-    // MARK: - Raycast (the pane owns the passphrase field + inline status)
-
-    static func importRaycast(
-        core: AppCore, file: URL, passphrase: String, options: RaycastImportOptions = .all
-    ) async throws -> RaycastOutcome {
-        // Off-main in an autoreleasepool, so the large JSON tree drains at once.
-        let result = try await Task.detached(priority: .userInitiated) {
-            try autoreleasepool {
-                try RaycastImportReader.read(file: file, passphrase: passphrase).selecting(options)
-            }
-        }.value
-        // Reported, not thrown: it must not abort the rest of what was asked for.
-        var snippetsImported = 0
-        var snippetsError: String?
-        if !result.snippets.isEmpty {
-            do {
-                // Start the store first, so imported snippets reach the launcher at once.
-                if core.settings.snippetsEnabled {
-                    await core.snippetsStore.start()
-                }
-                snippetsImported =
-                    try await core.snippetsStore.importSnippets(result.snippets).count
-            } catch {
-                snippetsError = error.localizedDescription
-            }
-        }
-        var quicklinksImported = 0
-        var quicklinksError: String?
-        if !result.quicklinks.isEmpty {
-            if core.quicklinks.isAvailable {
-                quicklinksImported =
-                    core.quicklinkCoordinator.addImportedQuicklinks(result.quicklinks).count
-                // Opening a link grants no permission class, so landing a library turns the switch on.
-                if quicklinksImported > 0 { core.settings.quicklinksEnabled = true }
-            } else {
-                quicklinksError = QuicklinkError.storageUnavailable.errorDescription
-            }
-        }
-        var summary = SettingsBackup.ApplySummary()
-        result.backup.apply(to: core, into: &summary)
-        let imported =
-            result.clipboard.isEmpty
-            ? 0 : core.clipboardStore.importEntries(result.clipboard)
-        return RaycastOutcome(
-            summary: summary,
-            clipboardImported: imported,
-            snippetsImported: snippetsImported,
-            snippetsNeedEnabling: snippetsImported > 0 && !core.settings.snippetsEnabled,
-            snippetsError: snippetsError,
-            quicklinksImported: quicklinksImported,
-            quicklinksError: quicklinksError,
-            missingImages: result.missingImages)
-    }
-
-    /// Every Raycast channel (stable, beta, alpha, internal) shares this bundle-id prefix.
-    static let raycastBundleIDPrefix = "com.raycast"
-
-    static func isRaycastBundleID(_ id: String) -> Bool { id.hasPrefix(raycastBundleIDPrefix) }
-
-    /// Quit any running Raycast so its hotkeys stop clashing; background helpers stay.
-    static func quitRaycast() {
-        for app in NSWorkspace.shared.runningApplications
-        where app.bundleIdentifier.map(isRaycastBundleID) == true
-            && app.activationPolicy != .prohibited
-        {
-            app.terminate()
-        }
-    }
-
-    static func pickRaycastFile() -> URL? {
-        let panel = NSOpenPanel()
-        panel.allowsMultipleSelection = false
-        panel.canChooseDirectories = false
-        NSApp.activate(ignoringOtherApps: true)
-        return panel.runModal() == .OK ? panel.url : nil
-    }
-
-    /// Reads only the leading bytes, mapped, so a file is labelled before a passphrase is typed.
-    static func isRaycastExport(_ file: URL) -> Bool {
-        guard let raw = try? Data(contentsOf: file, options: .mappedIfSafe) else { return false }
-        return RaycastDecoder.isExport(raw)
-    }
-
     // MARK: - Helpers
 
     /// One sentence per category that actually moved, so an import is never silent.
@@ -214,16 +113,12 @@ enum BackupActions {
         }
         var imported: [String] = []
         if summary.clipboard > 0 { imported.append(String(localized: "\(summary.clipboard) clips")) }
-        if summary.snippets > 0 { imported.append(String(localized: "\(summary.snippets) snippets")) }
-        if summary.notes > 0 { imported.append(String(localized: "\(summary.notes) notes")) }
         if summary.learning > 0 {
             imported.append(String(localized: "\(summary.learning) learning records"))
         }
         if !imported.isEmpty {
             parts.append(String(localized: "Imported \(imported.formatted(.list(type: .and)))."))
         }
-        if summary.snippetsNeedEnabling { parts.append(snippetsNeedEnablingText) }
-        parts.append(contentsOf: summary.problems)
         return parts.isEmpty ? nothingImportedText : parts.joined(separator: " ")
     }
 
@@ -241,41 +136,6 @@ enum BackupActions {
 
     static let nothingImportedText = String(localized: "Nothing to import from this file.")
 
-    /// No import may grant keystroke listening, so say the switch an imported keyword needs is off.
-    private static let snippetsNeedEnablingText =
-        String(localized: "Turn on Snippets in Settings to use their keywords.")
-
-    /// Not everything an import applies settles in the running app, so say to relaunch.
-    private static let restartAfterImportText = String(localized: "Quit and reopen Tinycast to finish.")
-
-    static func raycastText(_ outcome: RaycastOutcome) -> String {
-        var parts: [String] = []
-        if let applied = appliedText(outcome.summary) { parts.append(applied) }
-        if outcome.clipboardImported > 0 {
-            parts.append(String(localized: "Imported \(outcome.clipboardImported) clipboard entries."))
-        }
-        if outcome.snippetsImported > 0 {
-            parts.append(String(localized: "Imported \(outcome.snippetsImported) snippets."))
-        }
-        if outcome.snippetsNeedEnabling { parts.append(snippetsNeedEnablingText) }
-        if let snippetsError = outcome.snippetsError {
-            parts.append(String(localized: "Couldn’t import snippets: \(snippetsError)"))
-        }
-        if outcome.quicklinksImported > 0 {
-            parts.append(String(localized: "Imported \(outcome.quicklinksImported) quicklinks."))
-        }
-        if let quicklinksError = outcome.quicklinksError {
-            parts.append(String(localized: "Couldn’t import quicklinks: \(quicklinksError)"))
-        }
-        var message = parts.isEmpty ? nothingImportedText : parts.joined(separator: " ")
-        if outcome.missingImages > 0 {
-            message +=
-                " " + String(localized: "\(outcome.missingImages) images were unavailable and skipped.")
-        }
-        if !parts.isEmpty { message += " \(restartAfterImportText)" }
-        return message
-    }
-
     /// nil when no settings applied, so a caller can compose one combined sentence.
     static func appliedText(_ s: SettingsBackup.ApplySummary) -> String? {
         var parts: [String] = []
@@ -286,15 +146,6 @@ enum BackupActions {
         if s.aliases > 0 { parts.append(String(localized: "\(s.aliases) aliases")) }
         if s.pinnedEmoji > 0 {
             parts.append(String(localized: "\(s.pinnedEmoji) pinned emoji and symbols"))
-        }
-        if s.customCommands > 0 {
-            parts.append(String(localized: "\(s.customCommands) custom commands"))
-        }
-        if s.quicklinks > 0 { parts.append(String(localized: "\(s.quicklinks) quicklinks")) }
-        if s.windowLayouts > 0 { parts.append(String(localized: "\(s.windowLayouts) window layouts")) }
-        if s.windowRooms > 0 { parts.append(String(localized: "\(s.windowRooms) rooms")) }
-        if s.customWindowSizes > 0 {
-            parts.append(String(localized: "\(s.customWindowSizes) custom window sizes"))
         }
         guard !parts.isEmpty else { return nil }
         return String(localized: "Applied \(parts.formatted(.list(type: .and))).")
@@ -335,23 +186,6 @@ enum BackupActions {
 
     static func revealSettingsFile() {
         AppLauncher.showInFinder(AppPaths.settingsFile())
-    }
-
-    static func confirmExecutableImport(
-        core: AppCore, commands: Int, shortcuts: Int
-    ) async
-        -> Bool
-    {
-        guard commands > 0 || shortcuts > 0 else { return true }
-        // Red glyph for a real warning, plain button: importing destroys nothing.
-        return await core.confirm(
-            title: String(localized: "Import executable commands?"),
-            message: String(
-                localized: """
-                    This backup contains \(commands) custom commands and \(shortcuts) global shortcuts. \
-                    Custom commands can run arbitrary shell code. Only import files you trust.
-                    """),
-            symbol: importSymbol, confirmTitle: String(localized: "Import"), confirmRole: .standard)
     }
 
     private static func dateStamp() -> String {

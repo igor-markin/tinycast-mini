@@ -205,7 +205,7 @@ final class ClipboardStore {
     @ObservationIgnored private var textSearchMatches: [ClipboardItem] = []
 
     var maxAge: TimeInterval = ClipboardRetention.threeMonths.maxAge
-    /// Set when `open` discarded an unreadable file; iCloud Sync clears it after merging again.
+    /// Set when `open` discarded an unreadable file and started an empty history.
     var wasRebuilt = false
 
     /// One-entry memo so repeated renders reuse the FTS result; cleared when `items` changes.
@@ -219,7 +219,7 @@ final class ClipboardStore {
     nonisolated private static let memoryWindow = 1000
     /// The most unpinned rows any one query answers with, ordinary and OCR-only alike.
     nonisolated private static let searchLimit = 200
-    /// Long enough to outlast a sync merge, which holds the write lock on its own connection.
+    /// Long enough to outlast an import, which holds the write lock on its own connection.
     nonisolated private static let busyTimeout: Int32 = 5_000
     /// Above every row, which is what keeps rowid order the history's recency.
     nonisolated private static let nextRowID = "(SELECT COALESCE(MAX(rowid), 0) + 1 FROM items)"
@@ -227,11 +227,6 @@ final class ClipboardStore {
     nonisolated private static let insertSQL = """
         INSERT INTO items(id, kind, text, image_path, created_at, source_app, pinned_at)
         VALUES(?,?,?,?,?,?,?)
-        """
-    nonisolated private static let upsertSQL = """
-        \(insertSQL)
-        ON CONFLICT(id) DO UPDATE SET
-          created_at = excluded.created_at, pinned_at = excluded.pinned_at
         """
 
     private static let schema = """
@@ -336,7 +331,7 @@ final class ClipboardStore {
 
     /// Application Support, not Caches: a history the OS may reclaim is not a history.
     private static var defaultDirectory: URL {
-        let bundleID = Bundle.main.bundleIdentifier ?? "com.abueammar.tinycast"
+        let bundleID = Bundle.main.bundleIdentifier ?? "dev.markin.tinycast-mini"
         return FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent(bundleID, isDirectory: true)
@@ -415,17 +410,6 @@ final class ClipboardStore {
             return
         }
         insert(item)
-    }
-
-    /// The ids that didn't land, so iCloud Sync tries them again.
-    func applySynced(
-        _ arrivals: [ClipboardItem], images: [String: Data], removing removed: Set<UUID>
-    ) async -> Set<UUID> {
-        guard isOpen else { return Set(arrivals.map(\.id)).union(removed) }
-        let failed = await Self.writeSynced(
-            arrivals, images: images, removing: removed, inDatabaseAt: dbURL, imagesDir: imagesDir)
-        if isOpen { load() }
-        return failed
     }
 
     /// Bulk-insert from an import: original timestamps, external image paths, deduped.
@@ -1051,111 +1035,6 @@ final class ClipboardStore {
         deleteStaleStmt = nil
         sqlite3_close_v2(db)
         db = nil
-    }
-
-    /// An image row lands only with its blob on disk, and a blob goes only once its delete commits.
-    @concurrent
-    private static func writeSynced(
-        _ arrivals: [ClipboardItem], images: [String: Data], removing removed: Set<UUID>,
-        inDatabaseAt url: URL, imagesDir: URL
-    ) async -> Set<UUID> {
-        var failed: Set<UUID> = []
-        var written: [String] = []
-        let arrivals = arrivals.filter { item in
-            guard let path = item.imagePath, let data = images[path] else { return true }
-            guard (try? data.write(to: URL(fileURLWithPath: path), options: .atomic)) != nil else {
-                failed.insert(item.id)
-                return false
-            }
-            written.append(path)
-            return true
-        }
-        guard
-            let orphaned = commitSynced(
-                arrivals, removing: removed, inDatabaseAt: url, imagesDir: imagesDir)
-        else {
-            for path in written { removeBlob(atPath: path) }
-            return failed.union(arrivals.map(\.id)).union(removed)
-        }
-        for path in orphaned { removeBlob(atPath: path) }
-        return failed
-    }
-
-    /// The owned blobs the removals freed, or nil once anything failed and the batch rolled back.
-    nonisolated private static func commitSynced(
-        _ arrivals: [ClipboardItem], removing removed: Set<UUID>, inDatabaseAt url: URL,
-        imagesDir: URL
-    ) -> [String]? {
-        var db: OpaquePointer?
-        guard sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK else {
-            sqlite3_close_v2(db)
-            return nil
-        }
-        defer { sqlite3_close_v2(db) }
-        sqlite3_busy_timeout(db, busyTimeout)
-        guard sqlite3_exec(db, "BEGIN IMMEDIATE", nil, nil, nil) == SQLITE_OK else { return nil }
-        guard let orphaned = deleteRows(removed, in: db, imagesDir: imagesDir),
-            upsertRows(arrivals, in: db),
-            arrivals.map(\.createdAt).min().map({ resequence(db, since: $0) }) ?? true,
-            sqlite3_exec(db, "COMMIT", nil, nil, nil) == SQLITE_OK
-        else {
-            sqlite3_exec(db, "ROLLBACK", nil, nil, nil)
-            return nil
-        }
-        return orphaned
-    }
-
-    nonisolated private static func deleteRows(
-        _ ids: Set<UUID>, in db: OpaquePointer?, imagesDir: URL
-    ) -> [String]? {
-        guard let stmt = prepare("DELETE FROM items WHERE id = ? RETURNING image_path", in: db) else {
-            return nil
-        }
-        defer { sqlite3_finalize(stmt) }
-        var orphaned: [String] = []
-        for id in ids {
-            sqlite3_bind_text(stmt, 1, id.uuidString, -1, SQLITE_TRANSIENT)
-            var result = sqlite3_step(stmt)
-            while result == SQLITE_ROW {
-                if let path = columnString(stmt, 0), owns(path, in: imagesDir) { orphaned.append(path) }
-                result = sqlite3_step(stmt)
-            }
-            sqlite3_reset(stmt)
-            guard result == SQLITE_DONE else { return nil }
-        }
-        return orphaned
-    }
-
-    nonisolated private static func upsertRows(_ items: [ClipboardItem], in db: OpaquePointer?) -> Bool {
-        guard let stmt = prepare(upsertSQL, in: db) else { return false }
-        defer { sqlite3_finalize(stmt) }
-        return items.allSatisfy { bindAndInsert(stmt, $0) }
-    }
-
-    nonisolated private static func resequence(_ db: OpaquePointer?, since date: Date) -> Bool {
-        guard
-            let select = prepare(
-                "SELECT id FROM items WHERE created_at >= ? ORDER BY created_at, rowid", in: db)
-        else { return false }
-        sqlite3_bind_double(select, 1, date.timeIntervalSince1970)
-        var ids: [String] = []
-        var result = sqlite3_step(select)
-        while result == SQLITE_ROW {
-            if let id = columnString(select, 0) { ids.append(id) }
-            result = sqlite3_step(select)
-        }
-        sqlite3_finalize(select)
-        guard result == SQLITE_DONE,
-            let move = prepare("UPDATE items SET rowid = \(nextRowID) WHERE id = ?", in: db)
-        else { return false }
-        defer { sqlite3_finalize(move) }
-        for id in ids {
-            sqlite3_bind_text(move, 1, id, -1, SQLITE_TRANSIENT)
-            let moved = sqlite3_step(move) == SQLITE_DONE
-            sqlite3_reset(move)
-            guard moved else { return false }
-        }
-        return true
     }
 
     /// A staged blob moves into `imagesDirectory`, making `owns` true so retention reclaims it.

@@ -4,48 +4,13 @@ import Testing
 @testable import Tinycast
 
 struct DeepLinkTests {
-    static let scheme = "tinycast"
-    static let snippetPath = "/Users/me/Snippets/Sign off ✍️.md"
+    static let scheme = "tinycast-mini"
 
-    enum StoredRow: CaseIterable, Sendable {
-        case customWindowSize, windowLayout, windowRoom, quickAction, customCommand, quicklink
-        case appleShortcut
-
-        var prefix: String {
-            switch self {
-            case .customWindowSize: CustomWindowSize.entryIDPrefix
-            case .windowLayout: WindowLayout.entryIDPrefix
-            case .windowRoom: Room.entryIDPrefix
-            case .quickAction: CustomQuickAction.entryIDPrefix
-            case .customCommand: CustomCommand.entryIDPrefix
-            case .quicklink: Quicklink.entryIDPrefix
-            case .appleShortcut: AppleShortcut.entryIDPrefix
-            }
-        }
-
-        func action(_ id: UUID) -> HotKeyAction {
-            switch self {
-            case .customWindowSize: .customWindowSize(id: id)
-            case .windowLayout: .windowLayout(id: id)
-            case .windowRoom: .windowRoom(id: id)
-            case .quickAction: .quickAction(id: id)
-            case .customCommand: .customCommand(id: id)
-            case .quicklink: .quicklink(id: id)
-            case .appleShortcut: .appleShortcut(id: id)
-            }
-        }
-    }
-
-    static let namedActions: [HotKeyAction] =
-        CommandID.allCases.compactMap(\.hotKeyAction)
-        + SystemAction.ID.allCases.map { .systemAction(id: $0) }
-        + WindowCommand.ID.allCases.map { .windowCommand(id: $0) }
-        + [.snippet(id: "/Users/me/Snippets/a.md")]
+    static let namedActions: [HotKeyAction] = CommandID.allCases.compactMap(\.hotKeyAction)
 
     static let unnamedActions: [HotKeyAction] = [
-        .togglePalette, .dictation, .app(bundleID: "com.apple.Safari"),
-        .settingsPane(bundleID: "com.apple.Wallpaper-Settings.extension"),
-        .extensionCommand(entryID: "extension:demo/search"), .command(.quit)
+        .togglePalette, .app(bundleID: "com.apple.Safari"),
+        .settingsPane(bundleID: "com.apple.Wallpaper-Settings.extension"), .command(.quit)
     ]
 
     // MARK: - Entry rows
@@ -57,33 +22,6 @@ struct DeepLinkTests {
         } else {
             #expect(DeepLink.url(forEntryID: command.rawValue, scheme: Self.scheme) == nil)
         }
-    }
-
-    @Test(arguments: SystemActionCatalog.all)
-    func aSystemActionRoundTrips(_ action: SystemAction) {
-        #expect(Self.roundTrip(action.entryID) == .systemAction(id: action.id))
-    }
-
-    @Test(arguments: WindowCommandCatalog.all)
-    func aWindowCommandRoundTrips(_ command: WindowCommand) {
-        #expect(Self.roundTrip(command.entryID) == .windowCommand(id: command.id))
-    }
-
-    @Test(arguments: StoredRow.allCases)
-    func aStoredRowRoundTripsByUUID(_ row: StoredRow) {
-        let id = UUID()
-        #expect(Self.roundTrip(row.prefix + id.uuidString.lowercased()) == row.action(id))
-    }
-
-    @Test(arguments: StoredRow.allCases)
-    func aStoredRowsActionNamesItsEntryID(_ row: StoredRow) {
-        let id = UUID()
-        #expect(row.action(id).entryID == row.prefix + id.uuidString.lowercased())
-    }
-
-    @Test func aSnippetsFilePathSurvivesPercentEncoding() {
-        #expect(
-            Self.roundTrip(StoredSnippet.entryIDPrefix + Self.snippetPath) == .snippet(id: Self.snippetPath))
     }
 
     @Test(arguments: namedActions)
@@ -99,22 +37,17 @@ struct DeepLinkTests {
     @Test func aCommandsLinkReadsAsItsEntryID() {
         #expect(
             DeepLink.url(forEntryID: "command:clipboard-history", scheme: Self.scheme)?.absoluteString
-                == "tinycast://command/clipboard-history")
+                == "tinycast-mini://command/clipboard-history")
     }
 
     @Test func aLinkIsBuiltInTheSchemeItIsGiven() {
         #expect(
-            DeepLink.url(forEntryID: "window-command:left-half", scheme: "tinycast-dev")?.absoluteString
-                == "tinycast-dev://window-command/left-half")
+            DeepLink.url(forEntryID: "command:search-files", scheme: "tinycast-mini-dev")?.absoluteString
+                == "tinycast-mini-dev://command/search-files")
     }
 
     @Test func schemeAndKindAreCaseInsensitive() {
-        #expect(Self.resolve("TINYCAST://Window-Command/left-half") == .windowCommand(id: .leftHalf))
-    }
-
-    @Test func anUppercaseUUIDStillResolves() {
-        let id = UUID()
-        #expect(Self.resolve("tinycast://quicklink/\(id.uuidString.uppercased())") == .quicklink(id: id))
+        #expect(Self.resolve("TINYCAST-MINI://Command/clipboard-history") == .command(.clipboardHistory))
     }
 
     // MARK: - Refusals
@@ -125,25 +58,25 @@ struct DeepLinkTests {
     }
 
     @Test(arguments: [
-        ("raycast://command/clipboard-history", "tinycast"),
-        ("tinycast-dev://command/clipboard-history", "tinycast"),
-        ("tinycast://command/clipboard-history", "tinycast-dev"),
-        ("tinycast://extensions/demo/search", "tinycast"),
-        ("tinycast://extensions/owner/demo/search?arguments=%7B%7D", "tinycast")
+        ("raycast://command/clipboard-history", "tinycast-mini"),
+        ("tinycast-mini-dev://command/clipboard-history", "tinycast-mini"),
+        ("tinycast-mini://command/clipboard-history", "tinycast-mini-dev"),
+        ("tinycast-mini://extensions/demo/search", "tinycast-mini"),
+        ("tinycast-mini://extensions/owner/demo/search?arguments=%7B%7D", "tinycast-mini")
     ])
     func aLinkThatIsNotThisBuildsBuiltInFallsThrough(_ link: String, _ scheme: String) {
         #expect(Self.parse(link, scheme: scheme) == nil)
     }
 
-    @Test(arguments: ["tinycast://command", "tinycast://command/", "tinycast://command/nope"])
+    @Test(arguments: ["tinycast-mini://command", "tinycast-mini://command/", "tinycast-mini://command/nope"])
     func aMissingOrUnknownCommandDoesNotResolve(_ link: String) {
         #expect(Self.resolve(link) == nil)
     }
 
     @Test(arguments: [
-        "tinycast://search/more", "tinycast://settings", "tinycast://settings/ai/providers",
-        "tinycast://note/a/b.md", "tinycast://note/.", "tinycast://note/..", "tinycast://note/%2E%2E",
-        "tinycast://chat/nope", "tinycast://window-size"
+        "tinycast-mini://search/more", "tinycast-mini://settings", "tinycast-mini://settings/ai/providers",
+        "tinycast-mini://note/a/b.md", "tinycast-mini://note/.", "tinycast-mini://note/..",
+        "tinycast-mini://note/%2E%2E", "tinycast-mini://chat/nope", "tinycast-mini://window-size"
     ])
     func aMalformedRouteIsRefused(_ link: String) {
         #expect(Self.parse(link) == nil)
@@ -152,36 +85,17 @@ struct DeepLinkTests {
     // MARK: - Routes
 
     @Test(arguments: [
-        ("tinycast://", DeepLink.launcher(fallbackText: nil)),
-        ("tinycast://search?fallbackText=2%2B2", .launcher(fallbackText: "2+2")),
-        ("tinycast://settings/Permissions", .settings(slug: "permissions")),
-        ("tinycast://command/clipboard-history", .entry(.command(.clipboardHistory), .none)),
+        ("tinycast-mini://", DeepLink.launcher(fallbackText: nil)),
+        ("tinycast-mini://search?fallbackText=2%2B2", .launcher(fallbackText: "2+2")),
+        ("tinycast-mini://settings/Permissions", .settings(slug: "permissions")),
+        ("tinycast-mini://command/clipboard-history", .entry(.command(.clipboardHistory), .none)),
         (
-            "tinycast://system-action/set-volume?fallbackText=40",
-            .entry(.systemAction(id: .setVolume), DeepLinkInput(fallbackText: "40"))
+            "tinycast-mini://command/search-files?fallbackText=40",
+            .entry(.command(.searchFiles), DeepLinkInput(fallbackText: "40"))
         )
     ])
     func aRouteParsesToItsDestination(_ link: String, _ expected: DeepLink) {
         #expect(Self.parse(link) == expected)
-    }
-
-    @Test func aNotesLinkReadsBackAsItsFileName() {
-        let note = "Groceries & plans?.md"
-        let url = DeepLink.url(forNote: note, scheme: Self.scheme)
-        #expect(url.flatMap { DeepLink(url: $0, scheme: Self.scheme) } == .note(name: note))
-    }
-
-    @Test func aChatsLinkReadsBackAsItsID() {
-        let chat = UUID()
-        let url = DeepLink.url(forChat: chat, scheme: Self.scheme)
-        #expect(url.flatMap { DeepLink(url: $0, scheme: Self.scheme) } == .chat(id: chat))
-    }
-
-    @Test func onlyALinkFromOutsideMayOpenAQuicklink() {
-        let quicklink = HotKeyAction.quicklink(id: UUID())
-        #expect(DeepLinkSource.outside.mayRun(quicklink))
-        #expect(!DeepLinkSource.tinycast.mayRun(quicklink))
-        #expect(DeepLinkSource.tinycast.mayRun(.command(.searchFiles)))
     }
 
     // MARK: - Input
@@ -306,46 +220,16 @@ struct DeepLinkTests {
         #expect(summary.hasSuffix("…"))
     }
 
-    // MARK: - Window size
-
-    @Test func aWindowSizeLinkCarriesItsSize() throws {
-        let json = #"{"width":"1200","height":"60%","anchor":"top-left","x":"10","y":"-20"}"#
-        let encoded = try #require(json.addingPercentEncoding(withAllowedCharacters: .alphanumerics))
-        let size = try #require(Self.windowSize(in: "tinycast://window-size?arguments=" + encoded))
-        #expect(size.width == .init(1200, .points))
-        #expect(size.height == .init(60, .percent))
-        #expect(size.anchor == .topLeft)
-        #expect(size.offset == .init(x: 10, y: -20))
-    }
-
-    @Test func anchorAndOffsetDefault() throws {
-        let size = try #require(CustomWindowSize(linkFields: Self.sizeFields))
-        #expect(size.anchor == .center)
-        #expect(size.offset == .zero)
-    }
-
-    @Test(arguments: [
-        ("width", "0"), ("width", "101%"), ("height", "big"), ("anchor", "middle"), ("x", "5000")
-    ])
-    func anOutOfRangeFieldIsRefusedNotClamped(_ field: String, _ value: String) {
-        var fields = Self.sizeFields
-        fields[field] = value
-        #expect(CustomWindowSize(linkFields: fields) == nil)
-    }
-
-    @Test func aSizeNeedsBothSides() {
-        #expect(CustomWindowSize(linkFields: ["width": "800"]) == nil)
-    }
-
     // MARK: - Consent
 
     @Test(arguments: [
         (HotKeyAction.command(.clipboardHistory), false),
-        (.command(.createQuicklink), false),
+        (.command(.settings), false),
+        (.togglePalette, false),
+        (.settingsPane(bundleID: "com.apple.Wallpaper-Settings.extension"), false),
         (.command(.pasteSequentially), true),
-        (.command(.openCamera), true),
-        (.windowCommand(id: .leftHalf), true),
-        (.customCommand(id: UUID()), true)
+        (.command(.quit), true),
+        (.app(bundleID: "com.apple.Safari"), true)
     ])
     func onlyAnActionThatReachesOutsideTinycastAsks(_ action: HotKeyAction, _ asks: Bool) {
         #expect(DeepLinkConsentPolicy.requiresConsent(action) == asks)
@@ -380,15 +264,14 @@ struct DeepLinkTests {
     }
 
     @Test func aPlainKeyIsTheRowAlone() throws {
-        let parts = try #require(DeepLinkConsentPolicy.parts(ofKey: "system-action:lock-screen"))
+        let parts = try #require(DeepLinkConsentPolicy.parts(ofKey: "command:search-files"))
         #expect(parts.input == .none)
     }
 
     // MARK: - Helpers
 
     private static let fieldNames = ["Branch", "Message", "Branch"]
-    private static let sizeFields = ["width": "800", "height": "600"]
-    private static let consentEntryID = "snippet:/Users/me/What?.md"
+    private static let consentEntryID = "/Users/me/Apps/What?.app"
     private static let downloads = DeepLinkInput(fallbackText: "~/Downloads/")
 
     private static func position(_ index: Int) -> String { "$\(index + 1)" }
@@ -403,15 +286,10 @@ struct DeepLinkTests {
     }
 
     private static func input(_ query: String) -> DeepLinkInput? {
-        guard case .entry(_, let input)? = parse("tinycast://command/clipboard-history?" + query) else {
+        guard case .entry(_, let input)? = parse("tinycast-mini://command/clipboard-history?" + query) else {
             return nil
         }
         return input
-    }
-
-    private static func windowSize(in link: String) -> CustomWindowSize? {
-        guard case .windowSize(let size)? = parse(link) else { return nil }
-        return size
     }
 
     private static func roundTrip(_ entryID: String) -> HotKeyAction? {

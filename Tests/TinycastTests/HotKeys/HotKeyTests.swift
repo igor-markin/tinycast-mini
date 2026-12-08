@@ -315,19 +315,9 @@ struct HotKeyTests {
 
     // MARK: Built-in commands
 
-    nonisolated private static let unbindable: Set<CommandID> = [.openInBrowser, .runShellCommand, .quit]
+    nonisolated private static let unbindable: Set<CommandID> = [.quit]
 
-    @Test func launcherSearchKeepsTheExplicitEnglishName() {
-        #expect(CommandID.createCustomCommand.englishName == "Create Custom Command")
-    }
-
-    @Test func microphoneMutePersistsUnderItsOwnKey() {
-        let microphone = HotKeyAction.systemAction(id: .toggleMicrophoneMute).defaultsKey
-        #expect(microphone == "hotkey.systemAction.toggle-microphone-mute")
-        #expect(microphone != HotKeyAction.systemAction(id: .toggleMute).defaultsKey)
-    }
-
-    @Test func onlyTheQueryDrivenPairAndQuitAreUnbindable() {
+    @Test func onlyQuitIsUnbindable() {
         #expect(Set(CommandID.allCases.filter { $0.hotKeyAction == nil }) == Self.unbindable)
     }
 
@@ -341,16 +331,6 @@ struct HotKeyTests {
 
     @Test func theLauncherToggleIsBindableWithoutACommandRow() {
         #expect(HotKeyAction.builtInActions.contains(.togglePalette))
-    }
-
-    @Test(arguments: BuiltInQuickAction.allCases)
-    func eachQuickActionsCommandCarriesItsTitle(_ action: BuiltInQuickAction) {
-        #expect(CommandID(action).name == action.title)
-    }
-
-    @Test func noTwoQuickActionsShareALauncherCommand() {
-        #expect(
-            Set(BuiltInQuickAction.allCases.map(CommandID.init)).count == BuiltInQuickAction.allCases.count)
     }
 
     @Test func noTwoBuiltInActionsShareADefaultsKey() {

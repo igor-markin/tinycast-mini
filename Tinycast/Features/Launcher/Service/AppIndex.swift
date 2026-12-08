@@ -5,17 +5,6 @@ struct AppEntry: Identifiable, Hashable, Sendable {
         case application
         case systemSettings
         case command
-        case quickAction
-        case customCommand
-        case snippet
-        case systemAction
-        case windowCommand
-        case windowLayout
-        case windowRoom
-        case quicklink
-        case appleShortcut
-        case extensionCommand
-        case meeting
 
         var descriptor: KindDescriptor {
             switch self {
@@ -34,63 +23,6 @@ struct AppEntry: Identifiable, Hashable, Sendable {
                     label: "Command", sectionTitle: "Commands",
                     openVerb: "Run Command", canHideFromSearch: true,
                     canRevealInFinder: false, canDragOut: false, isSymbolIcon: true, rankPriority: 3)
-            case .quickAction:
-                return KindDescriptor(
-                    label: "Quick Action", sectionTitle: "Quick Actions",
-                    openVerb: "Run Quick Action", canHideFromSearch: true,
-                    canRevealInFinder: false, canDragOut: false, isSymbolIcon: true, rankPriority: 3)
-            case .customCommand:
-                return KindDescriptor(
-                    label: "Custom Command", sectionTitle: "Custom Commands",
-                    openVerb: "Run Custom Command", canHideFromSearch: false,
-                    canRevealInFinder: false, canDragOut: false, isSymbolIcon: true, rankPriority: 3)
-            case .snippet:
-                return KindDescriptor(
-                    label: "Snippet", sectionTitle: "Snippets",
-                    openVerb: "Paste Snippet", canHideFromSearch: false,
-                    canRevealInFinder: true, canDragOut: false, isSymbolIcon: true, rankPriority: 3)
-            case .systemAction:
-                return KindDescriptor(
-                    label: "System Action", sectionTitle: "System Actions",
-                    openVerb: "Run System Action", canHideFromSearch: true,
-                    canRevealInFinder: false, canDragOut: false, isSymbolIcon: true, rankPriority: 3)
-            case .windowCommand:
-                return KindDescriptor(
-                    label: "Window Command", sectionTitle: "Window Management",
-                    openVerb: "Move Window", canHideFromSearch: true,
-                    canRevealInFinder: false, canDragOut: false, isSymbolIcon: true, rankPriority: 3)
-            case .windowLayout:
-                return KindDescriptor(
-                    label: "Window Layout", sectionTitle: "Window Layouts",
-                    openVerb: "Arrange Windows", canHideFromSearch: true,
-                    canRevealInFinder: false, canDragOut: false, isSymbolIcon: true, rankPriority: 3)
-            case .windowRoom:
-                return KindDescriptor(
-                    label: "Room", sectionTitle: "Rooms", openVerb: "Enter Room",
-                    canHideFromSearch: true, canRevealInFinder: false, canDragOut: false,
-                    isSymbolIcon: true, rankPriority: 3)
-            case .quicklink:
-                return KindDescriptor(
-                    label: "Quicklink", sectionTitle: "Quicklinks",
-                    openVerb: "Open Quicklink", canHideFromSearch: false,
-                    canRevealInFinder: false, canDragOut: false, isSymbolIcon: true, rankPriority: 2)
-            case .appleShortcut:
-                // File-backed so every row draws the Shortcuts app's own icon.
-                return KindDescriptor(
-                    label: "Apple Shortcut", sectionTitle: "Apple Shortcuts",
-                    openVerb: "Run Shortcut", canHideFromSearch: true,
-                    canRevealInFinder: false, canDragOut: false, isSymbolIcon: false, rankPriority: 3)
-            case .extensionCommand:
-                // The label is per-entry, the owning extension's title; this is the fallback.
-                return KindDescriptor(
-                    label: "Extension", sectionTitle: "Extensions",
-                    openVerb: "Run Command", canHideFromSearch: true,
-                    canRevealInFinder: false, canDragOut: false, isSymbolIcon: true, rankPriority: 3)
-            case .meeting:
-                return KindDescriptor(
-                    label: "Meeting", sectionTitle: "Meetings",
-                    openVerb: "Join Meeting", canHideFromSearch: false,
-                    canRevealInFinder: false, canDragOut: false, isSymbolIcon: true, rankPriority: 1)
             }
         }
     }
@@ -120,12 +52,8 @@ struct AppEntry: Identifiable, Hashable, Sendable {
     var settingsOwner: SettingsTab?
     /// Secondary label beside the name, for an entry whose name alone can't say what it acts on.
     var subtitle: String?
-    /// Background-refresh dot for a scheduled extension command; nil everywhere else.
-    var backgroundRefresh: ExtensionRefreshState?
     /// Ranked like the name: a translation, a rename, `CFBundleAlternateNames`.
     var alternateTitles: [String] = []
-    /// Per-item symbol, for the one kind whose glyph is the user's choice. Nil elsewhere.
-    var symbolName: String?
     /// Found by, never ranked by: a declared name, an extension's keywords.
     var keywords: [String] = []
     /// Moves when the bundle's icon changes on disk, retiring the cached bitmap. Applications only.
@@ -173,11 +101,8 @@ struct AppEntry: Identifiable, Hashable, Sendable {
             return bundleID.map { .app(bundleID: $0) }
         case .systemSettings:
             return bundleID.map { .settingsPane(bundleID: $0) }
-        case .command, .quickAction, .customCommand, .systemAction, .windowCommand, .windowLayout,
-            .windowRoom, .quicklink, .appleShortcut, .snippet:
+        case .command:
             return HotKeyAction(entryID: id)
-        case .extensionCommand, .meeting:
-            return nil
         }
     }
 
@@ -197,33 +122,8 @@ struct AppEntry: Identifiable, Hashable, Sendable {
         case .command:
             guard let command = CommandCatalog.command(for: self) else { return .symbol("questionmark") }
             return .tile(symbol: command.sfSymbol, tint: command.tint)
-        case .quickAction:
-            guard let command = CommandCatalog.command(for: self) else {
-                return .tile(
-                    symbol: symbolName ?? CustomQuickAction.sfSymbol, tint: SettingsTab.quickActions.tint)
-            }
-            return .tile(symbol: command.sfSymbol, tint: command.tint)
-        case .systemAction:
-            guard let action = SystemActionCatalog.action(forEntryID: id) else {
-                return .symbol("questionmark")
-            }
-            return .tile(symbol: action.sfSymbol, tint: action.tint)
-        case .windowCommand:
-            let symbol =
-                WindowCommandCatalog.command(forEntryID: id)?.sfSymbol ?? CustomWindowSize.sfSymbol
-            return .tile(symbol: symbol, tint: SettingsTab.windowManagement.tint)
-        case .windowLayout:
-            return .tile(
-                symbol: symbolName ?? WindowLayout.sfSymbol, tint: SettingsTab.windowManagement.tint)
-        case .windowRoom: return .tile(symbol: Room.sfSymbol, tint: SettingsTab.windowManagement.tint)
-        case .quicklink:
-            return .tile(symbol: symbolName ?? Quicklink.sfSymbol, tint: SettingsTab.quicklinks.tint)
-        case .snippet: return .tile(symbol: "text.quote", tint: SettingsTab.snippets.tint)
-        case .customCommand:
-            return .tile(symbol: symbolName ?? CustomCommand.sfSymbol, tint: SettingsTab.commands.tint)
-        case .meeting: return .tile(symbol: symbolName ?? "video.fill", tint: SettingsTab.calendar.tint)
-        case .application, .systemSettings, .appleShortcut, .extensionCommand:
-            return .symbol(symbolName ?? "questionmark")
+        case .application, .systemSettings:
+            return .symbol("questionmark")
         }
     }
 
@@ -235,67 +135,6 @@ struct AppEntry: Identifiable, Hashable, Sendable {
 
     /// Icon identity for a row's async load: re-skinning changes the glyph while `id` stays put.
     var iconKey: String { "\(id)|\(iconSource)" }
-}
-
-extension AppEntry {
-    init(_ layout: WindowLayout) {
-        self.init(
-            id: layout.entryID, name: layout.name,
-            url: URL(string: "tinycast://window-layout/" + layout.id.uuidString)!,
-            bundleID: nil, kind: .windowLayout, symbolName: layout.iconSymbol)
-    }
-
-    init(_ room: Room) {
-        self.init(
-            id: room.entryID, name: room.name,
-            url: URL(string: "tinycast://window-room/" + room.id.uuidString)!,
-            bundleID: nil, kind: .windowRoom)
-    }
-
-    init(_ command: WindowCommand) {
-        self.init(
-            id: command.entryID, name: command.name,
-            url: URL(string: "tinycast://window-command/" + command.id.rawValue)!,
-            bundleID: nil, kind: .windowCommand, alternateTitles: [command.englishName])
-    }
-
-    /// A custom size shares the window commands' kind and section, as custom Quick Actions do.
-    init(_ size: CustomWindowSize) {
-        self.init(
-            id: size.entryID, name: size.name,
-            url: URL(string: "tinycast://window-size/" + size.id.uuidString)!,
-            bundleID: nil, kind: .windowCommand)
-    }
-
-    init(_ action: CustomQuickAction) {
-        self.init(
-            id: action.entryID, name: action.name,
-            url: URL(string: "tinycast://quick-action/" + action.id.uuidString)!,
-            bundleID: nil, kind: .quickAction, symbolName: action.iconSymbol)
-    }
-
-    init(_ command: CustomCommand) {
-        self.init(
-            id: command.entryID, name: command.name,
-            url: URL(string: "tinycast://custom-command/" + command.id.uuidString)!,
-            bundleID: nil, kind: .customCommand, symbolName: command.iconSymbol)
-    }
-
-    init(_ quicklink: Quicklink) {
-        self.init(
-            id: quicklink.entryID, name: quicklink.name,
-            url: URL(string: "tinycast://quicklink/" + quicklink.id.uuidString)!,
-            bundleID: nil, kind: .quicklink,
-            symbolName: quicklink.iconSymbol
-                ?? QuicklinkDestination.detect(quicklink.link)?.defaultSymbol)
-    }
-
-    /// No bundle id: that would key every shortcut's alias and ranking to the Shortcuts app.
-    init(_ shortcut: AppleShortcut, applicationURL: URL) {
-        self.init(
-            id: shortcut.entryID, name: shortcut.name, url: applicationURL, bundleID: nil,
-            kind: .appleShortcut)
-    }
 }
 
 extension AppEntry.Kind {
@@ -340,13 +179,10 @@ final class AppIndex {
     private(set) var apps: [AppEntry] = []
     private var searchEntries: [AppEntry] = []
 
-    private var snippetEntries: [AppEntry] = []
-
     /// The launcher's rows in order, with the size of each leading section at their head.
     struct Results: Equatable {
         var entries: [AppEntry] = []
         var favoriteCount = 0
-        var meetingCount = 0
         var suggestionCount = 0
         var matchCount = 0
     }
@@ -375,30 +211,7 @@ final class AppIndex {
     @ObservationIgnored private var resultsMemo = Memo<ResultsKey, Results>()
     private var entriesRevision = 0
 
-    private static let systemActionEntries: [AppEntry] = SystemActionCatalog.all
-        .map { command in
-            AppEntry(
-                id: command.entryID, name: command.name,
-                url: URL(string: "tinycast://system-action/" + command.id.rawValue)!,
-                bundleID: nil, kind: .systemAction, alternateTitles: [command.englishName])
-        }
-        .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-
-    private static let allWindowCommandEntries: [AppEntry] = WindowCommandCatalog.all
-        .map(AppEntry.init)
-        .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-
     private var discoveredEntries: [AppEntry] = []
-    private var customCommandEntries: [AppEntry] = []
-    private var windowCommandEntries: [AppEntry] = []
-    private var customWindowSizeEntries: [AppEntry] = []
-    private var windowLayoutEntries: [AppEntry] = []
-    private var windowRoomEntries: [AppEntry] = []
-    private var quicklinkEntries: [AppEntry] = []
-    private var appleShortcutEntries: [AppEntry] = []
-    private var customQuickActionEntries: [AppEntry] = []
-    private var extensionEntries: [AppEntry] = []
-    private var meetingEntries: [AppEntry] = []
     /// The catalog's commands a disabled feature hides; the Commands slice is recomputed from it.
     private(set) var hiddenCommands: Set<CommandID> = []
     /// Kept out of launcher search by a "Show in launcher" switch, yet still runnable by shortcut.
@@ -426,10 +239,6 @@ final class AppIndex {
 
     private var commandEntries: [AppEntry] {
         visibleCatalogEntries.filter { $0.kind == .command }
-    }
-
-    private var quickActionEntries: [AppEntry] {
-        visibleCatalogEntries.filter { $0.kind == .quickAction } + customQuickActionEntries
     }
 
     private var visibleCatalogEntries: [AppEntry] {
@@ -463,105 +272,6 @@ final class AppIndex {
             listed ? unlistedCommands.subtracting(commands) : unlistedCommands.union(commands)
         guard updated != unlistedCommands else { return }
         unlistedCommands = updated
-        publishEntries()
-    }
-
-    /// Replaces the command slice without rescanning, so Settings edits land at once.
-    func setCustomCommands(_ commands: [CustomCommand]) {
-        let entries = commands.filter { $0.isEnabled && $0.showsInRootSearch }.map(AppEntry.init)
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        guard entries != customCommandEntries else { return }
-        customCommandEntries = entries
-        publishEntries()
-    }
-
-    /// Replaces the custom Quick Action slice, which shares its section with the shipped four.
-    func setCustomQuickActions(_ actions: [CustomQuickAction]) {
-        let entries = actions.sorted(by: CustomQuickAction.precedes).map(AppEntry.init)
-        guard entries != customQuickActionEntries else { return }
-        customQuickActionEntries = entries
-        publishEntries()
-    }
-
-    /// Replaces the quicklink slice; a toggle can't split its entries from their section.
-    func setQuicklinks(_ quicklinks: [Quicklink]) {
-        let entries =
-            quicklinks
-            .filter { $0.isEnabled && $0.showsInRootSearch }
-            .sorted(by: Quicklink.precedes)
-            .map(AppEntry.init)
-        guard entries != quicklinkEntries else { return }
-        quicklinkEntries = entries
-        publishEntries()
-    }
-
-    /// Discovered from the Shortcuts app, so it arrives already built and sorted.
-    func setAppleShortcuts(_ entries: [AppEntry]) {
-        guard entries != appleShortcutEntries else { return }
-        appleShortcutEntries = entries
-        publishEntries()
-    }
-
-    /// Events move on their own, so this comes from the store's change hook, not an edit.
-    func setMeetings(_ entries: [AppEntry]) {
-        guard entries != meetingEntries else { return }
-        meetingEntries = entries
-        publishEntries()
-    }
-
-    func setExtensionCommands(_ entries: [AppEntry]) {
-        guard entries != extensionEntries else { return }
-        extensionEntries = entries
-        publishEntries()
-    }
-
-    func setWindowCommandsVisible(_ visible: Bool) {
-        let entries = visible ? Self.allWindowCommandEntries : []
-        guard entries != windowCommandEntries else { return }
-        windowCommandEntries = entries
-        publishEntries()
-    }
-
-    /// Replaces the custom-size slice, which shares its section with the window commands.
-    func setCustomWindowSizes(_ sizes: [CustomWindowSize]) {
-        let entries = sizes.sorted(by: CustomWindowSize.precedes).map(AppEntry.init)
-        guard entries != customWindowSizeEntries else { return }
-        customWindowSizeEntries = entries
-        publishEntries()
-    }
-
-    /// Replaces the layout slice; a toggle can't split its entries from their section.
-    func setWindowLayouts(_ layouts: [WindowLayout]) {
-        let entries = layouts.sorted(by: WindowLayout.precedes).map(AppEntry.init)
-        guard entries != windowLayoutEntries else { return }
-        windowLayoutEntries = entries
-        publishEntries()
-    }
-
-    /// Replaces the room slice, which publishes between the layouts and the window commands.
-    func setWindowRooms(_ rooms: [Room]) {
-        let entries = rooms.sorted(by: Room.precedes).map(AppEntry.init)
-        guard entries != windowRoomEntries else { return }
-        windowRoomEntries = entries
-        publishEntries()
-    }
-
-    func updateSnippets(_ records: [StoredSnippet]) {
-        let entries =
-            records
-            .filter { $0.snippet.isEnabled }
-            .map { record in
-                AppEntry(
-                    id: record.entryID,
-                    name: record.snippet.name,
-                    url: record.fileURL,
-                    bundleID: nil,
-                    kind: .snippet,
-                    alternateTitles: [record.snippet.keyword].compactMap { $0 })
-            }
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        guard entries != snippetEntries else { return }
-        snippetEntries = entries
         publishEntries()
     }
 
@@ -699,13 +409,7 @@ final class AppIndex {
     private func publishEntries() {
         // Each slice arrives in its own display order; the slice order is the section order.
         let updated =
-            Self.named(meetingEntries) + discoveredEntries
-            + Self.named(
-                extensionEntries + quicklinkEntries + appleShortcutEntries + snippetEntries
-                    + Self.systemActionEntries + windowLayoutEntries + windowRoomEntries
-                    + windowCommandEntries
-                    + customWindowSizeEntries + customCommandEntries + quickActionEntries
-                    + commandEntries)
+            discoveredEntries + Self.named(commandEntries)
         guard updated != searchEntries else { return }
         searchEntries = updated
         apps = updated.filter(\.isPrimaryInstallation)
@@ -778,12 +482,9 @@ final class AppIndex {
                 showsSuggestions ? suggestions(from: split.rest, usage: usage, hotKeys: hotKeys) : []
             let shown = Set((split.favorites + suggested).map(\.id))
             let rest = byUsage(visible.filter { !shown.contains($0.id) }, usage: usage)
-            // Above Suggestions: a meeting is worth opening only until it ends.
-            let meetings = rest.filter { $0.kind == .meeting }
             return Results(
-                entries: split.favorites + meetings + suggested + rest.filter { $0.kind != .meeting },
-                favoriteCount: split.favorites.count, meetingCount: meetings.count,
-                suggestionCount: suggested.count)
+                entries: split.favorites + suggested + rest,
+                favoriteCount: split.favorites.count, suggestionCount: suggested.count)
         }
     }
 
@@ -811,29 +512,22 @@ final class AppIndex {
         while start < entries.endIndex {
             let kind = entries[start].kind
             let end = entries[start...].firstIndex { $0.kind != kind } ?? entries.endIndex
-            if kind == .meeting {
-                ordered.append(contentsOf: entries[start..<end])
-            } else {
-                ordered += LauncherOrder.byUsage(
-                    Array(entries[start..<end]), signals: { self.signals(for: $0, usage: usage) })
-            }
+            ordered += LauncherOrder.byUsage(
+                Array(entries[start..<end]), signals: { self.signals(for: $0, usage: usage) })
             start = end
         }
         return ordered
     }
 
-    /// Meetings keep their own card, AI is never pushed, and Tinycast opening itself goes nowhere.
+    /// Tinycast Mini opening itself goes nowhere.
     private func suggestions(
         from entries: [AppEntry], usage: LauncherRankingStore.Snapshot, hotKeys: HotKeyManager
     ) -> [AppEntry] {
         let eligible = entries.filter {
-            $0.kind != .meeting && $0.settingsOwner != .ai
-                && !($0.bundleID?.hasPrefix(Self.ownBundlePrefix) ?? false)
+            !($0.bundleID?.hasPrefix(Self.ownBundlePrefix) ?? false)
         }
         return LauncherSuggestions.select(from: eligible, now: usage.now) { entry in
-            // `hotKeyAction` is nil for an extension command, whose shortcut is keyed by entry ID.
-            let action: HotKeyAction? =
-                entry.kind == .extensionCommand ? .extensionCommand(entryID: entry.id) : entry.hotKeyAction
+            let action = entry.hotKeyAction
             return LauncherSuggestions.Traits(
                 signals: signals(for: entry, usage: usage), installedAt: entry.installedAt,
                 hasHotKey: action.flatMap(hotKeys.binding(for:)) != nil,
@@ -841,7 +535,7 @@ final class AppIndex {
         }
     }
 
-    private static let ownBundlePrefix = "com.abueammar.tinycast"
+    private static let ownBundlePrefix = "dev.markin.tinycast-mini"
 
     private func signals(
         for entry: AppEntry, usage: LauncherRankingStore.Snapshot

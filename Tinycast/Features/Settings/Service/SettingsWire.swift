@@ -6,7 +6,6 @@ enum SettingsWire {
         case show(UUID, SettingsRequest)
         case changed(SharedChange)
         case status(MainAppStatus)
-        case extensionProgress(UUID, ExtensionCallEvent)
         case reply(UUID, Reply)
         case readyToClose
     }
@@ -26,14 +25,10 @@ enum SettingsWire {
     }
 
     enum Call: Codable, Sendable {
-        case extensions(ExtensionCall)
-        case mcp(MCPSettingsCall)
         case backup(BackupSettingsCall)
     }
 
     enum Reply: Codable, Sendable {
-        case extensions(ExtensionCallResult)
-        case mcp(MCPServerStatus?)
         case backupPreview(BackupPreview)
         case backupMessage(String)
         case failure(String)
@@ -44,29 +39,19 @@ enum SettingsWire {
         let errorDescription: String?
 
         static var disconnected: Self {
-            Self(errorDescription: String(localized: "Lost the connection to Tinycast."))
+            Self(errorDescription: String(localized: "Lost the connection to Tinycast Mini."))
         }
     }
-}
-
-enum MCPSettingsCall: Codable, Sendable {
-    case signIn(MCPServer, MCPOAuth.Credentials)
-    case signOut(UUID)
-    case test(MCPServer, MCPSecretStore.Secrets)
-    case save(MCPServer, MCPSecretStore.Secrets)
-    case remove(UUID)
 }
 
 enum BackupSettingsCall: Codable, Sendable {
     case prepare(URL)
     case apply(UUID, Set<BackupCategory>)
     case export(URL, Set<BackupCategory>)
-    case importRaycast(URL, passphrase: String, options: RaycastImportOptions)
 }
 
 struct BackupPreview: Codable, Sendable {
     let id: UUID
     let manifest: BackupManifest
-    let customCommands: Int
     let globalShortcuts: Int
 }

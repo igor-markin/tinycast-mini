@@ -161,33 +161,6 @@ struct InterfaceSizeTests {
         #expect(typography.chipNSFont == Theme.Typography.chipNSFont)
     }
 
-    // MARK: Extension forms
-
-    /// Extensions duplicate the mechanism rather than importing it, so it is checked here too.
-    @Test func theExtensionFormBaseIsUnscaled() {
-        #expect(abs(ExtensionFormMetrics.base.scale - 1) < 0.001)
-    }
-
-    @Test(arguments: InterfaceSize.allCases)
-    func extensionControlsMatchTheNativeForm(_ size: InterfaceSize) {
-        let metrics = size.metrics
-        let form = ExtensionFormMetrics(scale: metrics.scale)
-        let labelWidth = (metrics.size.panelWidth * 0.16).rounded()
-        let nativeWidth =
-            metrics.size.panelWidth - labelWidth * 2 - metrics.spacing.xxxl * 4 - metrics.spacing.xxl * 2
-        #expect(abs(form.controlWidth - nativeWidth) < 0.001)
-        #expect(abs(form.controlHeight - metrics.size.dialogButtonHeight) < 0.001)
-        #expect(abs(form.textInset - metrics.spacing.xl) < 0.001)
-        #expect(abs(form.verticalInset - metrics.spacing.md) < 0.001)
-    }
-
-    @Test(arguments: InterfaceSize.allCases)
-    func aFormPopoverCapsOnAWholeRow(_ size: InterfaceSize) {
-        let form = ExtensionFormMetrics(scale: size.scale)
-        let rows = form.popoverVisibleRows * (form.popoverRowHeight + form.popoverRowSpacing)
-        #expect(form.popoverRowsMaxHeight == rows.rounded())
-    }
-
     // MARK: Fonts
 
     @Test(arguments: InterfaceSize.allCases, textStyles)

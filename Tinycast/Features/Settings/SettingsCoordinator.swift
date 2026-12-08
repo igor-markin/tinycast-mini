@@ -27,10 +27,8 @@ final class SettingsCoordinator {
     }
 
     /// A nil `tab` only reveals the window, so re-opening a minimised one keeps the pane it was on.
-    func showSettings(
-        tab: SettingsTab? = nil, revealing target: SettingsTarget? = nil, handoff: SettingsHandoff? = nil
-    ) {
-        show(SettingsRequest(tab: tab, target: target, handoff: handoff))
+    func showSettings(tab: SettingsTab? = nil, revealing target: SettingsTarget? = nil) {
+        show(SettingsRequest(tab: tab, target: target))
     }
 
     func show(_ request: SettingsRequest) {

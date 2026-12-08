@@ -12,7 +12,6 @@ struct SettingsApp: App {
             .commands {
                 CommandGroup(replacing: .appInfo) {
                     Button("About \(appName)") { AppCore.shared.settingsCoordinator.showAbout() }
-                    Button("Check for Updates…") { AppCore.shared.mainApp?.send(.checkForUpdates) }
                 }
                 CommandGroup(replacing: .appSettings) {
                     Button("Settings…") { AppCore.shared.settingsCoordinator.showSettings() }
@@ -57,9 +56,5 @@ final class SettingsAppDelegate: NSObject, NSApplicationDelegate {
             sender.reply(toApplicationShouldTerminate: true)
         }
         return deferred == true ? .terminateLater : .terminateNow
-    }
-
-    func applicationWillTerminate(_ notification: Notification) {
-        AppCore.shared.prepareSettingsForTermination()
     }
 }

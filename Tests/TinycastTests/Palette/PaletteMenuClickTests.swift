@@ -78,7 +78,7 @@ struct PaletteMenuClickTests {
 
     // MARK: Scrolling
 
-    @Test func scrollingKeepsTheMenuOfAnOrdinaryScreen() throws {
+    @Test func scrollingKeepsTheOpenMenu() throws {
         let palette = try PaletteFixture()
         palette.openMenu()
         palette.panel.sendEvent(try PaletteFixture.scroll())
@@ -86,18 +86,9 @@ struct PaletteMenuClickTests {
         #expect(palette.dismissals == 0)
     }
 
-    @Test func scrollingANativeFormDismissesItsMenuBeforeTheAnchorMoves() throws {
-        let palette = try PaletteFixture()
-        palette.openMenu()
-        palette.state.mode = .quicklinkEditor
-        palette.panel.sendEvent(try PaletteFixture.scroll())
-        #expect(!palette.state.menuOpen)
-        #expect(palette.dismissals == 1)
-    }
-
     // MARK: Cursor
 
-    @Test(arguments: [PaletteMode.launcher, .quicklinkEditor])
+    @Test(arguments: [PaletteMode.launcher, .emoji, .fileSearch])
     func editableTextTakesTheTextCursorOnEveryScreen(_ mode: PaletteMode) throws {
         let palette = try PaletteFixture()
         palette.addTextViews()

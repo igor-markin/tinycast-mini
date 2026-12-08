@@ -6,8 +6,8 @@ struct OnboardingFeatureCarousel: View {
     private static let symbols =
         (SettingsSection.features.tabs + SettingsSection.launcher.tabs).map(\.systemImage)
         + [
-            CommandID.calculatorHistory.sfSymbol, CommandID.openCamera.sfSymbol,
-            CommandID.define.sfSymbol, "keyboard", SettingsTab.backup.systemImage
+            "plus.forwardslash.minus", "eyedropper", "keyboard", "power",
+            SettingsTab.backup.systemImage
         ]
 
     var body: some View {
