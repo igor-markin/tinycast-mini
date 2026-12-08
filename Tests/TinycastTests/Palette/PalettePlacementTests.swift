@@ -234,39 +234,6 @@ struct PalettePlacementTests {
         #expect(abs(frame.maxY - (MenuPanel.parent.maxY - MenuPanel.headerExtent)) < 0.001)
     }
 
-    /// The control's frame is flipped, so the menu converts it into the parent's coordinates.
-    @Test func anInputMenuFollowsItsControlInEitherAlignment() {
-        let control = CGRect(x: 450, y: 100, width: 60, height: 34)
-        let trailing = MenuPanel.frame(.belowControl(control))
-        #expect(abs(trailing.maxX - (MenuPanel.parent.minX + control.maxX)) < 0.001)
-        #expect(abs(trailing.maxY - (MenuPanel.parent.maxY - control.maxY - MenuPanel.inset)) < 0.001)
-        let leading = MenuPanel.frame(.belowControl(control, trailing: false))
-        #expect(abs(leading.minX - (MenuPanel.parent.minX + control.minX)) < 0.001)
-        #expect(abs(leading.maxY - trailing.maxY) < 0.001)
-    }
-
-    @Test func aLowInputOpensBelowItsFieldInsideItsDisplay() {
-        let frame = MenuPanel.frame(.belowControl(MenuPanel.lowControl))
-        #expect(
-            abs(frame.maxY - (MenuPanel.parent.maxY - 454 - MenuPanel.inset)) < 0.001,
-            "even outside the palette")
-        #expect(abs(frame.minX - (MenuPanel.visible.minX + MenuPanel.inset)) < 0.001)
-    }
-
-    @Test func aLowInputOpensAboveToClearTheDock() {
-        let nearBottom = CGRect(x: 0, y: 0, width: 1440, height: 800)
-        let frame = MenuPanel.frame(.belowControl(MenuPanel.lowControl), visibleFrame: nearBottom)
-        #expect(abs(frame.minY - (MenuPanel.parent.maxY - 420 + MenuPanel.inset)) < 0.001)
-    }
-
-    @Test func aLeadingMenuClearsTheDisplaysRightEdge() {
-        let control = CGRect(x: 730, y: 100, width: 100, height: 34)
-        let frame = MenuPanel.frame(
-            .belowControl(control, trailing: false),
-            visibleFrame: CGRect(x: 0, y: 0, width: 1000, height: 800))
-        #expect(abs(frame.maxX - (1000 - MenuPanel.inset)) < 0.001)
-    }
-
     // MARK: The tokens these rules depend on
 
     /// Raise it past the bar's own height and no stored position is ever restorable again.
@@ -372,17 +339,15 @@ struct PalettePlacementTests {
 
     enum MenuPanel {
         static let parent = CGRect(x: 100, y: 200, width: 750, height: 475)
-        static let visible = CGRect(x: 0, y: -400, width: 1440, height: 1200)
         static let content = CGSize(width: 276, height: 240)
         static let inset = PalettePlacementTests.metrics.spacing.md
         static let headerExtent =
             PalettePlacementTests.metrics.size.headerPadding
             + PalettePlacementTests.metrics.size.headerHeight
-        static let lowControl = CGRect(x: 5, y: 420, width: 60, height: 34)
 
-        static func frame(_ corner: MenuPanelCorner, visibleFrame: CGRect = visible) -> CGRect {
+        static func frame(_ corner: MenuPanelCorner) -> CGRect {
             corner.frame(
-                contentSize: content, parentFrame: parent, visibleFrame: visibleFrame, inset: inset,
+                contentSize: content, parentFrame: parent, inset: inset,
                 headerExtent: headerExtent)
         }
     }

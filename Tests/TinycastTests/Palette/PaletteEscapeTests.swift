@@ -10,7 +10,6 @@ struct PaletteEscapeTests {
         let testDescription: String
         var menuOpen = false
         var menuQuery = ""
-        var argumentFocused = false
         var query = ""
         var mode: PaletteMode = .launcher
         var canGoBack = false
@@ -20,7 +19,7 @@ struct PaletteEscapeTests {
 
         var action: PaletteEscapeAction {
             PaletteEscapeAction.resolve(
-                menuOpen: menuOpen, menuQuery: menuQuery, argumentFocused: argumentFocused,
+                menuOpen: menuOpen, menuQuery: menuQuery,
                 query: query, mode: mode, canGoBack: canGoBack, behavior: behavior,
                 compactRootExpanded: compactRootExpanded)
         }
@@ -47,11 +46,7 @@ struct PaletteEscapeTests {
                 behavior: behavior, expected: .hidePalette),
             Press(
                 testDescription: "\(behavior): a menu outranks the collapse",
-                menuOpen: true, behavior: behavior, compactRootExpanded: true, expected: .closeMenu),
-            Press(
-                testDescription: "\(behavior): argument focus outranks the collapse",
-                argumentFocused: true, behavior: behavior, compactRootExpanded: true,
-                expected: .leaveArgumentField)
+                menuOpen: true, behavior: behavior, compactRootExpanded: true, expected: .closeMenu)
         ]
     }
 
@@ -125,22 +120,6 @@ struct PaletteEscapeTests {
             menuOpen: true, mode: .fileSearch, expected: .closeMenu)
     ])
     func aMenuOutranksTheScreenItIsDrawnOver(_ press: Press) {
-        #expect(press.action == press.expected)
-    }
-
-    /// An inline argument field is deeper than the query that found the command.
-    @Test(arguments: [
-        Press(
-            testDescription: "it hands focus back before the query that found it clears",
-            argumentFocused: true, query: "search", expected: .leaveArgumentField),
-        Press(
-            testDescription: "an empty query does not let it skip its own step",
-            argumentFocused: true, canGoBack: true, expected: .leaveArgumentField),
-        Press(
-            testDescription: "a menu still outranks it",
-            menuOpen: true, argumentFocused: true, query: "search", expected: .closeMenu)
-    ])
-    func anArgumentFieldIsAStepOfItsOwn(_ press: Press) {
         #expect(press.action == press.expected)
     }
 

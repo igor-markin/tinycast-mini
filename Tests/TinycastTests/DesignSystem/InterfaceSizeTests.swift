@@ -52,7 +52,6 @@ struct InterfaceSizeTests {
         Length("size.panelHeight", \.size.panelHeight, Theme.Size.panelHeight),
         Length("size.headerHeight", \.size.headerHeight, Theme.Size.headerHeight),
         Length("size.headerIconSlot", \.size.headerIconSlot, Theme.Size.headerIconSlot),
-        Length("size.searchFieldMinWidth", \.size.searchFieldMinWidth, Theme.Size.searchFieldMinWidth),
         Length("size.headerPadding", \.size.headerPadding, Theme.Size.headerPadding),
         Length("size.compactHeight", \.size.compactHeight, Theme.Size.compactHeight),
         Length("size.bottomBarHeight", \.size.bottomBarHeight, Theme.Size.bottomBarHeight),
@@ -65,7 +64,6 @@ struct InterfaceSizeTests {
         Length("size.heroKeyCap", \.size.heroKeyCap, Theme.Size.heroKeyCap),
         Length("size.menuButton", \.size.menuButton, Theme.Size.menuButton),
         Length("size.checkbox", \.size.checkbox, Theme.Size.checkbox),
-        Length("size.menuWidth", \.size.menuWidth, Theme.Size.menuWidth),
         Length("size.actionMenuWidth", \.size.actionMenuWidth, Theme.Size.actionMenuWidth),
         Length("size.formFieldFocusStroke", \.size.formFieldFocusStroke, Theme.Size.formFieldFocusStroke),
         Length(
@@ -116,10 +114,9 @@ struct InterfaceSizeTests {
         #expect(abs(InterfaceMetrics.standard[keyPath: length.path] - length.theme) < 0.001)
     }
 
-    @Test @MainActor func theDefaultTypographyIsThemeVerbatim() {
+    @Test func theDefaultTypographyIsThemeVerbatim() {
         let typography = InterfaceMetrics.standard.typography
         #expect(abs(typography.searchFieldSize - Theme.Typography.searchFieldSize) < 0.001)
-        #expect(typography.searchFieldNSFont == Theme.Typography.searchFieldNSFont)
     }
 
     // MARK: Fonts

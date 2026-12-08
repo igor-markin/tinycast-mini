@@ -16,7 +16,7 @@ final class PalettePanel: NSPanel, AnimatedPanel {
     var onCommandShortcut: ((NSEvent) -> Bool)?
     /// The palette's typing context, handed over each time a field takes focus.
     var onFieldEditorFocused: ((NSTextInputContext) -> Void)?
-    /// Inline argument fields use arrows at their text boundaries to continue their focus ring.
+    /// ←/→ pressed at the search field's text boundary, which step the compact bar's selection.
     var onHeaderFieldBoundaryArrow: ((HeaderFieldBoundary) -> Bool)?
     var onDismissMenu: (() -> Void)?
     private var dismissingMouseButton: Int?

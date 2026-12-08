@@ -37,7 +37,6 @@ struct AppearanceTests {
             testDescription: "textSecondary", color: colors.textSecondary, shipped: .white.opacity(0.60)),
         DarkLiteral(
             testDescription: "textTertiary", color: colors.textTertiary, shipped: .white.opacity(0.40)),
-        DarkLiteral(testDescription: "noteText", color: colors.noteText, shipped: .white.opacity(0.90)),
         DarkLiteral(testDescription: "cardFill", color: colors.cardFill, shipped: .white.opacity(0.05)),
         DarkLiteral(testDescription: "cardStroke", color: colors.cardStroke, shipped: .white.opacity(0.10)),
         DarkLiteral(testDescription: "dropGuide", color: colors.dropGuide, shipped: .white.opacity(0.35)),
@@ -60,7 +59,6 @@ struct AppearanceTests {
         Token(testDescription: "textPrimary", color: colors.textPrimary),
         Token(testDescription: "textSecondary", color: colors.textSecondary),
         Token(testDescription: "textTertiary", color: colors.textTertiary),
-        Token(testDescription: "noteText", color: colors.noteText),
         Token(testDescription: "cardFill", color: colors.cardFill),
         Token(testDescription: "cardStroke", color: colors.cardStroke),
         Token(testDescription: "dropGuide", color: colors.dropGuide),

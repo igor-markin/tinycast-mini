@@ -112,10 +112,10 @@ groups. See "Section headers" below.
 
 `panel 26` · `row 10` · `formField 10` · `card 10` · `dialog 20` · `dialogSymbol 16` · `menuPanel 16` · `menu 6` · `menuRow 10` · `barControl 8` · `thumbnail 6` · `keyCap 6` · `recorderKeyCap 4`
 
-`formField` dresses the native text fields and text areas (`FormTextInput`, `FormTextArea`); it does not change settings controls.
+`formField` dresses the native text areas (`FormTextArea`); it does not change settings controls.
 
-Native editor fields keep the same border ink at focus, thickened to 2pt. Single-line text is centred
-by the font's cap height and AppKit's rounded baseline; multiline editors keep their standard top inset.
+Native editor fields keep the same border ink at focus, thickened to 2pt. Multiline editors keep
+their standard top inset.
 Their input menus have a 200pt minimum width and expand to the triggering control's width. Capped
 form menus show 20pt more rows than other native menus; their chevrons use `MenuMotion.chevronAnimation`
 and follow the palette's open menu, without separate presentation state.
@@ -176,9 +176,6 @@ shortcut-recorder callout, and `menuRow` is deliberately equal to
 `dialogCompactWidth 290` ·
 `dialogWidth 420` · `dialogButtonHeight 34` · `dialogSymbol 28` · `dialogSymbolContainer 52` ·
 `hudMaxWidth 420` · `hudEdgeOffset 48`
-
-`segmentLabelInset 13` is what the system leaves either side of a segment's label once a segmented
-control has settled.
 
 `keyCap` sizes the palette's keycap chips; `recorderKeyCap` (both size and radius) is the intentionally-smaller Settings shortcut-recorder chip.
 
@@ -547,14 +544,6 @@ system-drawn and a pane reads exactly as macOS System Settings does.
   is unaffected.
 - **`.settingsEnabled(_:)`, never a bare `.disabled(_:)`.** It dims as well as disables, so a
   switched-off row reads as unavailable rather than merely unresponsive.
-- **A segmented control that opens in a panel is a `SteadySegmentedPicker`.** The system control
-  opens tight around its labels and widens the first time its selection changes, under the pointer,
-  and its own idea of its width shifts a few points with it. The wrapper pins each segment to its
-  label plus `segmentLabelInset` and reports its size from those widths. A segmented `Picker` that is
-  redrawn right after it appears settles before it is seen.
-- **A secret is a `RevealableSecureField`, never a bare `SecureField`.** One eye, one place, so every
-  secret offers the same way to check a pasted value before saving. It re-hides on its own once the
-  field is cleared, and its eye is disabled while it is empty.
 - **A `TextEditor` ignores `.disabled(_:)` on macOS**: its own and an ancestor's alike. The backing
   `NSTextView` keeps its caret, its keyboard and its selection, so a "disabled" prompt box still takes
   typing and still gives up its text to ⌘A ⌘C. Swap the editor for a `Text` when it must be read-only;

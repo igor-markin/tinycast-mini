@@ -274,7 +274,7 @@ Tinycast/
                     AppDisplayName,
                     NotificationToken, AppPaths, Signposts, HealthTicker, Memo, ActivationPolicy,
                     PipeFraming, ProcessLink, ProcessDisplayName, LaunchedExecutable, QuickLookPolicy,
-                    Images/, Compression/
+                    Images/
   Resources/        Localizable.xcstrings, InfoPlist.xcstrings, EmojiKeywords/
   Palette/          the palette shell: PalettePanel, PaletteWindowController, RootPaletteView,
                     the PaletteScreen protocol, PaletteCoordinator, PaletteState, PaletteMode

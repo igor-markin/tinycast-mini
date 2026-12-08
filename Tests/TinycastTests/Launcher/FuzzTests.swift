@@ -116,11 +116,6 @@ struct FuzzTests {
     }
 
     @Test(arguments: [
-        ("chat", [Entry("ChatGPT"), Entry("AI Chat", boosts: ["ai", "chat"])], "AI Chat"),
-        (
-            "chat", [Entry("ChatGPT", frecency: 300), Entry("AI Chat", frecency: 101, boosts: ["chat"])],
-            "ChatGPT"
-        ),
         ("notes", [Entry("Search Notes", frecency: 900, terms: ["notes"]), Entry("Notes")], "Notes"),
         ("not", [Entry("Not"), Entry("Notes", frecency: 200, terms: ["not"])], "Notes"),
         ("sa", [Entry("Safari"), Entry("Slack", frecency: 150, terms: ["sa"])], "Slack"),
@@ -136,7 +131,7 @@ struct FuzzTests {
             "Calendar"
         )
     ])
-    func boostsAndLearnedTermsCompeteWithTheName(_ query: String, _ entries: [Entry], _ first: String) throws
+    func learnedTermsCompeteWithTheName(_ query: String, _ entries: [Entry], _ first: String) throws
     {
         let winner = try #require(ranked(query, entries).first)
         #expect(winner == first)
@@ -212,7 +207,7 @@ struct FuzzTests {
         ("settings", "System Settings"), ("sett", "System Settings"), ("preferences", "System Settings"),
         ("ical", "Calendar"), ("address book", "Contacts"), ("work chat", "Slack"),
         ("vsc", "Visual Studio Code"),
-        ("code", "Visual Studio Code"), ("gc", "Google Chrome"), ("calcu", "Calculator"), ("ai", "AI Chat"),
+        ("code", "Visual Studio Code"), ("gc", "Google Chrome"), ("calcu", "Calculator"),
         ("notes", "Notes"), ("cafe", "Café Noir"), ("ｃａｆｅ", "Café Noir"), ("微信", "微信"), ("weixin", "微信"),
         ("wx", "微信"), ("wyyyl", "网易云音乐"), ("telegram", "Телеграм"), ("sig", "Signature Block"),
         ("brew", "Search"), ("window", "Switch Windows")
@@ -343,7 +338,7 @@ struct FuzzTests {
             Entry("Contacts", alternates: ["Address Book"], priority: 4),
             Entry("Visual Studio Code", keywords: ["Code"], priority: 4),
             Entry("Game Center", priority: 1), Entry("Sound", priority: 1),
-            Entry("Tinycast Settings"), Entry("Calculator History"), Entry("AI Chat", boosts: ["ai", "chat"]),
+            Entry("Tinycast Settings"), Entry("Calculator History"),
             Entry("Search Files"), Entry("Switch Windows"), Entry("Search Notes"), Entry("Show Notes"),
             Entry("Set Volume"),
             Entry("Search", subtitle: "Brew"), Entry("Upgrade", subtitle: "Brew"),
@@ -401,8 +396,7 @@ struct FuzzTests {
 
         init(
             _ name: String, alternates: [String] = [], subtitle: String? = nil, keywords: [String] = [],
-            alias: String? = nil, frecency: Double = 1, terms: [String] = [], priority: Int = 3,
-            boosts: Set<String> = []
+            alias: String? = nil, frecency: Double = 1, terms: [String] = [], priority: Int = 3
         ) {
             self.name = name
             var sources = EntryNaming.Sources(name: name)
@@ -413,7 +407,7 @@ struct FuzzTests {
             signals = LauncherOrder.Signals(
                 alias: alias.map { SearchText($0, transliterated: false) },
                 usage: LauncherUsage(frecency: frecency, searchTerms: terms), priority: priority,
-                title: name, boostedTerms: boosts)
+                title: name)
         }
     }
 

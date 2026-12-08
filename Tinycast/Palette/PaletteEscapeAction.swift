@@ -4,19 +4,16 @@ import Foundation
 enum PaletteEscapeAction: Equatable {
     case clearMenuQuery
     case closeMenu
-    case leaveArgumentField
     case clearQuery
     case goBack
     case collapsePalette
     case hidePalette
 
     static func resolve(
-        menuOpen: Bool, menuQuery: String, argumentFocused: Bool, query: String, mode: PaletteMode,
+        menuOpen: Bool, menuQuery: String, query: String, mode: PaletteMode,
         canGoBack: Bool, behavior: EscapeKeyBehavior, compactRootExpanded: Bool = false
     ) -> Self {
         if menuOpen { return menu(query: menuQuery) }
-        // An argument field is a step deeper than the query, so it is left before anything clears.
-        if argumentFocused { return .leaveArgumentField }
         // The bar is compact mode's resting state, so returning to it also empties the field.
         if compactRootExpanded { return .collapsePalette }
         if !query.isEmpty { return .clearQuery }

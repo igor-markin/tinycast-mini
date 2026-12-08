@@ -48,7 +48,7 @@ extension SettingsTab {
 }
 
 extension CommandID {
-    /// The pane that lists this command's controls; nil leaves it to Settings › Commands.
+    /// The pane that lists this command's controls; nil when no feature pane owns it.
     var owner: SettingsTab? { Self.owners[self] }
 
     nonisolated private static let owners: [CommandID: SettingsTab] =
