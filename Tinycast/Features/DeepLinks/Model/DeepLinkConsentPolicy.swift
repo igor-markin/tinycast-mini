@@ -9,7 +9,7 @@ enum DeepLinkConsentPolicy {
 
     /// The row alone, or the row with the exact input, so a grant never covers other input.
     static func key(entryID: String, input: DeepLinkInput) -> String {
-        // A snippet's ID is a path and may hold a `?`; encoded, the first `?` is always the split.
+        // An app's ID is a path and may hold a `?`; encoded, the first `?` is always the split.
         let row = entryID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? entryID
         let query = input.percentEncodedQueryItems.map { "\($0.name)=\($0.value ?? "")" }
         return query.isEmpty ? row : row + "?" + query.joined(separator: "&")
@@ -27,16 +27,14 @@ enum DeepLinkConsentPolicy {
         return (entryID, input)
     }
 
-    /// Opening a Tinycast screen is harmless; acting outside Tinycast is not.
+    /// Opening a Tinycast Mini screen is harmless; acting outside it is not.
     static func requiresConsent(_ action: HotKeyAction) -> Bool {
         switch action {
         case .command(let id):
             requiresConsent(id)
         case .togglePalette, .settingsPane:
             false
-        case .dictation, .app, .customCommand, .systemAction, .windowCommand, .windowLayout,
-            .windowRoom, .customWindowSize, .quicklink, .quickAction, .appleShortcut, .snippet,
-            .extensionCommand:
+        case .app:
             true
         }
     }
@@ -44,17 +42,10 @@ enum DeepLinkConsentPolicy {
     /// No `default`, so a new command has to be classed before it builds.
     private static func requiresConsent(_ id: CommandID) -> Bool {
         switch id {
-        case .fixGrammar, .rewrite, .translate, .summarize, .pasteSequentially, .openCamera,
-            .joinNextMeeting, .copyMeetingLink, .openInCalendar, .captureWindowLayout, .openInBrowser,
-            .runShellCommand, .switchToPreviousRoom, .tidyCurrentRoom, .quit:
+        case .pasteSequentially, .quit:
             true
-        case .quickAI, .aiChat, .calculatorHistory, .clipboardHistory, .searchEmoji, .searchFiles,
-            .searchMenuItems, .switchWindows, .switchWindowsBackwards, .createCustomCommand,
-            .searchCustomCommands, .define, .mySchedule, .createEvent, .showNotes, .createNote,
-            .searchNotes, .createWindowLayout, .switchRoom, .createRoom, .createQuicklink,
-            .searchQuicklinks, .importQuicklinks, .exportQuicklinks, .searchSnippets, .createSnippet,
-            .exportSettings, .importSettings, .importFromRaycast, .checkForUpdates, .settings, .about,
-            .support:
+        case .clipboardHistory, .searchEmoji, .searchFiles, .exportSettings, .importSettings,
+            .settings, .about:
             false
         }
     }
