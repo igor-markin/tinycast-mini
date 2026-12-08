@@ -150,35 +150,33 @@ shows anything that aligns.
 The first rule that separates two entries decides:
 
 1. An exact alias.
-2. A boosted term, unless the other entry is used more. No command carries one today.
-3. Past three characters, an exact title or alternate title.
-4. An exact past search term.
-5. An exact subtitle.
-6. An alias prefix.
-7. A past search term that starts with the query.
-8. A past search term of three or more characters that the query runs at most three past.
-9. The best score over the title, alternate titles and subtitle.
-10. Frecency.
-11. The title's own score.
-12. A title or alternate title that starts with the query, so `ap` puts App Store above AirPort
+2. Past three characters, an exact title or alternate title.
+3. An exact past search term.
+4. An exact subtitle.
+5. An alias prefix.
+6. A past search term that starts with the query.
+7. A past search term of three or more characters that the query runs at most three past.
+8. The best score over the title, alternate titles and subtitle.
+9. Frecency.
+10. The title's own score.
+11. A title or alternate title that starts with the query, so `ap` puts App Store above AirPort
     Utility, which reaches the same score by skipping to `Port`.
-13. Kind priority.
-14. The name, compared numerically.
+12. Kind priority.
+13. The name, compared numerically.
 
-Two entries that both meet rule 3 go by search-term strength, then frecency; both meeting rule 4 go by
-frecency; both meeting rule 5 go by frecency, then the title's own score. The tiebreak settles the rest
+Two entries that both meet rule 2 go by search-term strength, then frecency; both meeting rule 3 go by
+frecency; both meeting rule 4 go by frecency, then the title's own score. The tiebreak settles the rest
 (what the empty list sorts by too) and is frecency, then having an alias, then kind priority, then the
-name. Rule 5 applies at any length: rule 3 only protects an exact title past three characters.
+name. Rule 4 applies at any length: rule 2 only protects an exact title past three characters.
 
-### Kind priority and boosts
+### Kind priority
 
 - **Apps win the ties.** `KindDescriptor.rankPriority` puts applications (4) above commands (3) and
   System Settings panes (1), so a first-party app is never shadowed by the Tinycast command named after it.
-- **No command is boosted.** The mechanism stays (`CommandID.boostedTerms`, rule 2), but the set is empty.
 - **Two entries with the same alias** fall through to the next rule.
 
 `settings` is the case these were measured against. Apple declares `Settings` in System Settings'
-`CFBundleAlternateNames`, so it is an exact alternate title and wins rule 3; the command is named
+`CFBundleAlternateNames`, so it is an exact alternate title and wins rule 2; the command is named
 `Tinycast Mini Settings`, like About and Quit, so nothing ties it there.
 
 ## One fold, everywhere
@@ -260,8 +258,8 @@ different installation.
 
 ### Subtitles
 
-An application's subtitle is its version. A subtitle ranks like a title in rule 9, and an exact one is
-rule 5. The subtitle does not name the entry, so a title scoring the same wins rule 11.
+An application's subtitle is its version. A subtitle ranks like a title in rule 8, and an exact one is
+rule 4. The subtitle does not name the entry, so a title scoring the same wins rule 10.
 
 ### Category search
 
@@ -303,7 +301,7 @@ searchable with shorter queries and with **Show in launcher** off. See
 `AliasStore` (`Launcher/Service/`) keeps one user-chosen alias per entry, keyed by `preferenceKey`
 like favorites and learned ranking, so every entry kind (apps, System Settings panes, commands)
 can carry one. An alias is deliberate in a way no vendor field is, so an exact hit is rule 1 and a
-prefix hit rule 6. Only a hit **from its start** earns those rules; anywhere else the alias ranks as
+prefix hit rule 5. Only a hit **from its start** earns those rules; anywhere else the alias ranks as
 an alternate title by score, so `dark` finds an alias `toggle light / dark`, while `term` inside
 `iterm` never beats Terminal's own prefix. `AppIndex` reads the alias at rank time, keying its
 memos on the store's revision.

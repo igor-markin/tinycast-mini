@@ -46,20 +46,12 @@ final class PaletteState {
     var forceExpanded = false
     /// The paste target, mirrored on every show; `prepare` resets the screen, not this.
     var pasteTarget: PasteTarget?
-    /// Values typed into a row's inline argument fields, keyed by `argumentKey`.
-    var commandArguments: [String: String] = [:]
-    /// Set when the palette opens to fill one row's fields; the header focuses the first empty one.
-    var pendingArgumentEntryID: String?
-    /// The row a shortcut opened root search onto, listed alone while the query is its name.
-    var argumentEntryID: String?
     /// True once ⌘ has been *held*, which numbers the favorite rows. The panel is the only writer.
     private(set) var commandHeld = false
     /// A chord is a tap, so the numbering waits out the tap before it claims the trailing labels.
     @ObservationIgnored private var commandHoldTask: Task<Void, Never>?
     /// Set by a chord: the numbering stays hidden until ⌘ is let go.
     @ObservationIgnored private var commandChorded = false
-    /// True while a form field owns the keyboard, so the palette's own text keys stay out of it.
-    private(set) var isEditingField = false
     /// True while a control inside a screen has a list open, which owns the arrows and ↵ whole.
     private(set) var isControlListOpen = false
     /// Bumped when a press lands outside an open control list, which is how the list learns of it.
@@ -102,12 +94,11 @@ final class PaletteState {
         replace(mode: mode)
     }
 
-    func pop(preservingSelection: Bool = false) -> Bool {
+    func pop() -> Bool {
         guard let frame = backStack.popLast() else { return false }
         openScreen(frame.mode)
         query = frame.query
         selection = frame.selection
-        restoredSelection = preservingSelection ? frame.selection : nil
         // Not `resetToken`: landing the list again would throw away the selection restored here.
         followToken = UUID()
         return true
@@ -136,11 +127,7 @@ final class PaletteState {
         query = ""
         selection = 0
         isComposing = false
-        isEditingField = false
         isControlListOpen = false
-        commandArguments = [:]
-        pendingArgumentEntryID = nil
-        argumentEntryID = nil
         clipboardFilter = .all
         fileSearchFilter = .all
         emojiCategoryFilter = .all
@@ -154,11 +141,6 @@ final class PaletteState {
 
     /// Long enough that ⌘↵ or ⌘K never flashes the numbering, short enough to feel like a reveal.
     private static let commandHoldDelay = Duration.milliseconds(400)
-
-    /// U+0001 can't appear in an entry id or an argument name, so the halves stay unambiguous.
-    nonisolated static func argumentKey(_ entryID: String, _ name: String) -> String {
-        entryID + "\u{1}" + name
-    }
 
     func notePinChord() {
         pinChordToken = UUID()
@@ -209,11 +191,6 @@ final class PaletteState {
         commandHoldTask = nil
         commandChorded = true
         commandHeld = false
-    }
-
-    func noteEditingField(_ editing: Bool) {
-        guard editing != isEditingField else { return }
-        isEditingField = editing
     }
 
     /// Set by a control whose own list is up; the palette leaves every navigation key to it.

@@ -37,21 +37,25 @@ struct LanguageTests {
         Reading(testDescription: "an unshipped language", stored: ["it"], language: .english)
     ]
 
-    static let windows: [AppLanguage: (one: String, two: String)] = [
-        .english: ("1 window", "2 windows"), .german: ("1 Fenster", "2 Fenster"),
-        .spanish: ("1 ventana", "2 ventanas"), .french: ("1 fenêtre", "2 fenêtres"),
-        .japanese: ("1個のウインドウ", "2個のウインドウ"), .korean: ("윈도우 1개", "윈도우 2개"),
-        .portuguese: ("1 janela", "2 janelas"), .russian: ("1 окно", "2 окна"),
-        .chineseSimplified: ("1 个窗口", "2 个窗口")
+    static let clips: [AppLanguage: (one: String, two: String)] = [
+        .english: ("1 clip", "2 clips"), .german: ("1 Clip", "2 Clips"),
+        .spanish: ("1 recorte", "2 recortes"), .french: ("1 clip", "2 clips"),
+        .japanese: ("1件のクリップ", "2件のクリップ"), .korean: ("클립 1개", "클립 2개"),
+        .portuguese: ("1 clipe", "2 clipes"), .russian: ("1 фрагмент", "2 фрагмента"),
+        .chineseSimplified: ("1 条剪贴内容", "2 条剪贴内容")
     ]
 
     static let rootSearchTerms: [(key: String, french: String)] = [
         ("Pop to Root Search", "Revenir à la recherche principale"),
-        ("Pop to root", "Revenir à la recherche principale"),
         ("Close window and pop to root", "Fermer la fenêtre et revenir à la recherche principale"),
-        ("Hidden from root search", "Masqué de la recherche principale"),
-        ("Hide from Root Search", "Masquer de la recherche principale"),
-        ("Show in root search", "Afficher dans la recherche principale")
+        (
+            "Esc to go back or ⌘ Esc to go to root search",
+            "Échap pour revenir en arrière ou ⌘ Échap pour revenir à la recherche principale"
+        ),
+        (
+            "Esc to close or ⌘ Esc to go to root search",
+            "Échap pour fermer ou ⌘ Échap pour revenir à la recherche principale"
+        )
     ]
 
     static let contextualLabels = [
@@ -76,9 +80,8 @@ struct LanguageTests {
     ]
 
     static let frenchLabels = [
-        ("Medium", "Moyenne"), ("High", "Élevée"), ("Light", "Clair"), ("Dark", "Sombre"), ("Time", "Heure"),
-        ("Center", "Centrer"), ("Pinned", "Épinglés"), ("On", "Activé"), ("Off", "Désactivé"),
-        ("Untitled", "Sans titre")
+        ("Medium", "Moyenne"), ("High", "Élevée"), ("Light", "Clair"), ("Dark", "Sombre"),
+        ("Pinned", "Épinglés"), ("Off", "Désactivé")
     ]
 
     // MARK: Reading a stored list
@@ -120,24 +123,24 @@ struct LanguageTests {
 
     @Test(arguments: AppLanguage.allCases)
     func pluralFormsAreSelectedAtRuntime(_ language: AppLanguage) throws {
-        let (one, two) = try #require(Self.windows[language], "every language has plural forms to check")
+        let (one, two) = try #require(Self.clips[language], "every language has plural forms to check")
         let bundle = try Self.strings(for: language)
         let locale = Locale(identifier: language.rawValue)
         let (single, pair) = (1, 2)
-        #expect(String(localized: "\(single) windows", bundle: bundle, locale: locale) == one)
-        #expect(String(localized: "\(pair) windows", bundle: bundle, locale: locale) == two)
+        #expect(String(localized: "\(single) clips", bundle: bundle, locale: locale) == one)
+        #expect(String(localized: "\(pair) clips", bundle: bundle, locale: locale) == two)
     }
 
     @Test(arguments: AppLanguage.allCases)
     func mixedStringAndCountArgumentsSurviveTranslation(_ language: AppLanguage) throws {
         let bundle = try Self.strings(for: language)
-        let size = "5 MB"
-        let count = 2
+        let message = "Unknown key"
+        let count = 3
         let text = String(
-            localized: "Reclaims \(size) from \(count) items.", bundle: bundle,
+            localized: "settings.json: \(message) (+\(count) more)", bundle: bundle,
             locale: Locale(identifier: language.rawValue))
-        #expect(text.contains(size))
-        #expect(text.contains("2"))
+        #expect(text.contains(message))
+        #expect(text.contains("3"))
         #expect(!text.contains("%@"))
     }
 
@@ -163,28 +166,27 @@ struct LanguageTests {
         #expect(try Self.strings(for: .french).localizedString(forKey: key, value: nil, table: nil) == french)
     }
 
+    /// The plural follows the total, argument 2, not the selected count printed before it.
     @Test(arguments: [
-        (AppLanguage.english, "1 window · 2 displays", "2 windows · 1 display"),
-        (.russian, "1 окно · 2 дисплея", "2 окна · 1 дисплей")
+        (AppLanguage.english, 1, 2, "1 of 2 files selected · 5 MB"),
+        (.english, 2, 1, "2 of 1 file selected · 5 MB"),
+        (.russian, 1, 5, "Выбрано 1 из 5 файлов · 5 MB"),
+        (.russian, 5, 1, "Выбрано 5 из 1 файла · 5 MB")
     ])
-    func pluralSubstitutionsSelectEachArgumentIndependently(
-        _ language: AppLanguage, _ secondPlural: String, _ secondSingular: String
+    func pluralSubstitutionsFollowTheirOwnArgument(
+        _ language: AppLanguage, _ selected: Int, _ total: Int, _ expected: String
     ) throws {
-        let bundle = try Self.strings(for: language)
-        let locale = Locale(identifier: language.rawValue)
-        let (single, pair) = (1, 2)
-        #expect(
-            String(localized: "\(single) windows · \(pair) displays", bundle: bundle, locale: locale)
-                == secondPlural)
-        #expect(
-            String(localized: "\(pair) windows · \(single) displays", bundle: bundle, locale: locale)
-                == secondSingular)
+        let size = "5 MB"
+        let text = String(
+            localized: "\(selected) of \(total) files selected · \(size)",
+            bundle: try Self.strings(for: language), locale: Locale(identifier: language.rawValue))
+        #expect(text == expected)
     }
 
-    @Test(arguments: [(5, "5 окон"), (21, "21 окно")])
+    @Test(arguments: [(5, "5 фрагментов"), (21, "21 фрагмент")])
     func russianSelectsManyAndOneByItsOwnRules(_ count: Int, _ expected: String) throws {
         let text = String(
-            localized: "\(count) windows", bundle: try Self.strings(for: .russian),
+            localized: "\(count) clips", bundle: try Self.strings(for: .russian),
             locale: Locale(identifier: "ru"))
         #expect(text == expected)
     }

@@ -39,7 +39,7 @@ struct PaletteNavigationTests {
         #expect(state.query == "clipboard")
         #expect(state.selection == 3)
         #expect(!state.canGoBack, "the restored screen is the root again")
-        #expect(state.restoredSelection == nil, "only a preserving pop restores a row")
+        #expect(state.restoredSelection == nil, "a back step restores no row of its own")
 
         #expect(!state.pop(), "a root has nowhere left to go")
         #expect(state.mode == .launcher, "a refused back step leaves the screen untouched")
@@ -129,35 +129,8 @@ struct PaletteNavigationTests {
 
     // MARK: Preserved row
 
-    @Test func leavingAScreenWithItsRowPreservedRestoresTheBrowserAndReleasesTheKeyboard() {
-        let state = Self.searchingLauncher()
-        state.push(mode: .fileSearch)
-        state.query = "quarterly report"
-        state.selection = 2
-        state.push(mode: .emoji)
-        #expect(state.query.isEmpty, "the pushed screen does not inherit the browser query")
-        state.noteEditingField(true)
-
-        #expect(state.pop(preservingSelection: true))
-        #expect(state.mode == .fileSearch)
-        #expect(state.query == "quarterly report")
-        #expect(state.selection == 2)
-        #expect(state.restoredSelection == 2)
-        #expect(!state.isEditingField)
-
-        state.query = "new search"
-        #expect(state.restoredSelection == nil, "typing a new query releases the restored row")
-        #expect(state.pop())
-        #expect(state.mode == .launcher, "the browser still returns to the launcher search")
-        #expect(state.query == "clipboard")
-    }
-
     @Test func aFreshSummonReleasesTheRestoredSelection() {
-        let state = Self.searchingLauncher()
-        state.push(mode: .fileSearch)
-        state.selection = 2
-        state.push(mode: .emoji)
-        #expect(state.pop(preservingSelection: true))
+        let state = Self.preservedClipboard()
         #expect(state.restoredSelection == 2)
         state.prepare(mode: .fileSearch)
         #expect(state.restoredSelection == nil)
@@ -168,10 +141,7 @@ struct PaletteNavigationTests {
         state.push(mode: .fileSearch)
         state.query = "quarterly report"
         state.selection = 1
-        state.push(mode: .emoji)
-
-        #expect(state.pop(preservingSelection: true))
-        #expect(state.mode == .fileSearch)
+        state.preserveSelection()
         #expect(state.restoredSelection == 1)
 
         state.pushCarryingQuery(mode: .launcher)

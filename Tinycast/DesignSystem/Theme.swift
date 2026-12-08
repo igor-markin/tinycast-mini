@@ -63,8 +63,6 @@ enum Theme {
         static let headerHeight: CGFloat = 36
         /// Fixed slot for the header glyph, so the field starts at one x in every mode.
         static let headerIconSlot: CGFloat = 22
-        /// The narrowest a strip squeezes the search field to: the caret and a few characters.
-        static let searchFieldMinWidth: CGFloat = 60
         /// Room above the search row, constant so typing never shifts the bar.
         static let headerPadding: CGFloat = 10
         static let compactHeight: CGFloat = headerHeight + headerPadding * 2
@@ -108,10 +106,9 @@ enum Theme {
         /// Symmetric clearance between the emoji grid and both panel edges.
         static let emojiGridInset: CGFloat = 16
         static let emojiCell: CGFloat = 56
-        static let menuWidth: CGFloat = 276
         static let formFieldFocusStroke: CGFloat = 2
         static let actionMenuWidth: CGFloat = 320
-        /// The clipboard type filter's menu; `menuWidth` is far too wide for six short rows.
+        /// The clipboard type filter's menu, sized for six short rows.
         static let clipboardFilterMenuWidth: CGFloat = 200
         static let fileSearchFilterMenuWidth: CGFloat = 200
         /// Fits "Shapes & Punctuation", the longest category title.
@@ -151,8 +148,6 @@ enum Theme {
         static let emojiSkinToneGlyph: CGFloat = 13
         /// One density preview; five fit across the Emoji settings detail pane.
         static let emojiSettingsGridPreview: CGFloat = 72
-        /// What the system leaves either side of a segment's label once the control has settled.
-        static let segmentLabelInset: CGFloat = 13
         /// The confirmation HUD's width ceiling, and its distance above the screen bottom.
         static let hudMaxWidth: CGFloat = 420
         static let hudEdgeOffset: CGFloat = 48
@@ -220,12 +215,8 @@ enum Theme {
     }
 
     enum Typography {
-        /// One size, two frameworks: `TextTrailingDragHandle` measures what the field renders.
         static let searchFieldSize: CGFloat = 20
         static let searchField = Font.system(size: searchFieldSize, weight: .regular)
-        /// `NSFont` is not `Sendable`, hence the isolation; every reader is a view anyway.
-        @MainActor static let searchFieldNSFont = NSFont.systemFont(
-            ofSize: searchFieldSize, weight: .regular)
         static let headerIconSize: CGFloat = 18
         static let headerIcon = Font.system(size: headerIconSize, weight: .medium)
         static let rowTitle = Font.body
@@ -461,7 +452,6 @@ enum Theme {
         static let textSecondary = ramp(dark: 0.60, light: 0.60)
         static let textTertiary = ramp(dark: 0.40, light: 0.42)
         static let menuSymbol = ramp(dark: 0.70, light: 0.70)
-        static let noteText = ramp(dark: 0.90, light: 0.85)
         static let iconPlaceholder = ramp(dark: 0.06, light: 0.06)
         /// The Settings card: a faint surface whose border doubles as the row divider.
         static let cardFill = ramp(dark: 0.05, light: 0.04)
@@ -484,24 +474,6 @@ enum Theme {
         static let warning = Color.orange
         /// Progress tint: the message pill's spinner while the work behind it is still running.
         static let progress = Color.blue
-
-        enum Syntax {
-            static let keyword = pair(dark: 0xFC5FA3, light: 0xAD3DA4)
-            static let string = pair(dark: 0xFC6A5D, light: 0xD12F1B)
-            static let number = pair(dark: 0xD0BF69, light: 0x272AD8)
-            static let comment = pair(dark: 0x7F8C98, light: 0x5D6C79)
-            static let type = pair(dark: 0x5DD8FF, light: 0x1F7A85)
-            static let function = pair(dark: 0x67B7A4, light: 0x2B6A72)
-            static let constant = pair(dark: 0xD0A8FF, light: 0x6C36A9)
-            static let attribute = pair(dark: 0xFD8F3F, light: 0x78492A)
-            static let property = pair(dark: 0x6BBCDD, light: 0x0F68A0)
-            static let inserted = pair(dark: 0x67D97E, light: 0x1F7F3A)
-            static let deleted = pair(dark: 0xFC6A5D, light: 0xC0301F)
-
-            private static func pair(dark: UInt32, light: UInt32) -> Color {
-                adaptive(dark: rgb(dark), light: rgb(light))
-            }
-        }
     }
 
     enum IconTile {

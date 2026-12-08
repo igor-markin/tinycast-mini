@@ -364,7 +364,7 @@ entry's ⌘K stays the actions it always was, since converting a colour is not s
 for while browsing what you copied. **There is no submenu** either, the palette's menu being one
 level deep, so each row states its value through `PopoverMenuItem.detail`, never `shortcut`, which
 renders one keycap per character. The rows carry `PopoverMenuIcon.blank`, a run of rows under one
-repeated eyedropper saying nothing, and the menu keeps the standard `menuWidth`: every notation
+repeated eyedropper saying nothing, and the menu keeps the standard `actionMenuWidth`: every notation
 fits it, and a menu that widened for its content would jump as rows changed.
 
 `ColorSwatch` is the one place a colour is drawn (row thumbnail, preview and card alike) over a

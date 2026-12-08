@@ -58,7 +58,6 @@ struct InterfaceMetrics: Equatable, Sendable {
         var panelHeight: CGFloat { scaledPoints(Theme.Size.panelHeight, scale) }
         var headerHeight: CGFloat { scaledPoints(Theme.Size.headerHeight, scale) }
         var headerIconSlot: CGFloat { scaledPoints(Theme.Size.headerIconSlot, scale) }
-        var searchFieldMinWidth: CGFloat { scaledPoints(Theme.Size.searchFieldMinWidth, scale) }
         var headerPadding: CGFloat { scaledPoints(Theme.Size.headerPadding, scale) }
         /// Derived, not scaled: the compact bar must stay exactly the header in symmetric slack.
         var compactHeight: CGFloat { headerHeight + headerPadding * 2 }
@@ -73,7 +72,6 @@ struct InterfaceMetrics: Equatable, Sendable {
         var menuButton: CGFloat { scaledPoints(Theme.Size.menuButton, scale) }
         var checkbox: CGFloat { scaledPoints(Theme.Size.checkbox, scale) }
 
-        var menuWidth: CGFloat { scaledPoints(Theme.Size.menuWidth, scale) }
         var formFieldFocusStroke: CGFloat { scaledPoints(Theme.Size.formFieldFocusStroke, scale) }
         var actionMenuWidth: CGFloat { scaledPoints(Theme.Size.actionMenuWidth, scale) }
         var clipboardFilterMenuWidth: CGFloat { scaledPoints(Theme.Size.clipboardFilterMenuWidth, scale) }
@@ -118,12 +116,6 @@ struct InterfaceMetrics: Equatable, Sendable {
             scale == 1
                 ? Theme.Typography.searchField
                 : .system(size: searchFieldSize, weight: .regular)
-        }
-        /// Isolated because `Theme`'s twin is, not because resolving a font needs main.
-        @MainActor var searchFieldNSFont: NSFont {
-            scale == 1
-                ? Theme.Typography.searchFieldNSFont
-                : NSFont.systemFont(ofSize: searchFieldSize, weight: .regular)
         }
         var headerIcon: Font {
             scale == 1
