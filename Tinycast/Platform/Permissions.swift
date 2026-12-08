@@ -46,7 +46,8 @@ enum Permissions {
         NSWorkspace.shared.open(url)
     }
 
-    /// Posting a synthetic key such as ⌘V is its own grant, which macOS files under Accessibility.
+    /// Posting a synthetic key such as ⌘V is its own grant: macOS 27.3 files it under
+    /// System & App Protection Override (“Control your entire Mac”), not under Accessibility.
     static func canPostEvents() -> Bool {
         CGPreflightPostEventAccess()
     }

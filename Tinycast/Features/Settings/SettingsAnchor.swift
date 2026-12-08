@@ -48,6 +48,8 @@ extension SettingsAnchor {
     static let permissionsAccessibility = Self(tab: .permissions, title: "Accessibility")
     static let permissionsFullDiskAccess = Self(tab: .permissions, title: "Full Disk Access")
     static let permissionsInputMonitoring = Self(tab: .permissions, title: "Input Monitoring")
+    static let permissionsProtectionOverride = Self(
+        tab: .permissions, title: "System & App Protection Override")
 
     static let backupExport = Self(tab: .backup, title: "Export")
     static let backupImport = Self(tab: .backup, title: "Import")

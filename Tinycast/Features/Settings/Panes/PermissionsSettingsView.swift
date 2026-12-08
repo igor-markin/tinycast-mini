@@ -21,9 +21,9 @@ struct PermissionsSettingsView: View {
                             Text(accessibilityStatus.title)
                         }
                         .foregroundStyle(accessibilityStatus.tint)
-                        Button(accessibilityTrusted && postEvents ? "Open…" : "Grant Access…") {
+                        Button(accessibilityTrusted ? "Open…" : "Grant Access…") {
                             // Asking first puts Tinycast Mini on the list, so there is a switch to turn on.
-                            if !(Permissions.ensureAccessibility() && Permissions.ensurePostEvents()) {
+                            if !Permissions.ensureAccessibility() {
                                 Permissions.openAccessibilitySettings()
                             }
                             refresh()
@@ -36,16 +36,49 @@ struct PermissionsSettingsView: View {
                             symbol: "accessibility.fill", tint: SettingsTab.permissions.tint, scale: .feature)
                         VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                             SettingsRowTitle(.permissionsAccessibility, "Accessibility")
-                            Text(
-                                postEvents || !accessibilityTrusted
-                                    ? "Allows pasting into other apps."
-                                    : "Granted, but macOS has not yet allowed sending keystrokes.")
+                            Text("Allows Tinycast Mini to work with the app you paste into.")
                                 .foregroundStyle(.secondary)
                         }
                     }
                 }
             } header: {
                 SettingsSectionHeader(.permissionsAccessibility)
+            }
+
+            Section {
+                LabeledContent {
+                    HStack(spacing: Theme.Spacing.lg) {
+                        HStack(spacing: Theme.Spacing.xs) {
+                            Image(systemName: protectionOverrideStatus.symbol)
+                                .accessibilityHidden(true)
+                            Text(protectionOverrideStatus.title)
+                        }
+                        .foregroundStyle(protectionOverrideStatus.tint)
+                        if !postEvents {
+                            Button("Grant Access…") {
+                                // macOS 27.3 files posting keys here, apart from Accessibility; the
+                                // request is the documented way in and shows the system's own prompt.
+                                Permissions.ensurePostEvents()
+                                refresh()
+                            }
+                            .help("Shows the macOS prompt for System & App Protection Override.")
+                        }
+                    }
+                } label: {
+                    HStack(spacing: Theme.Spacing.lg) {
+                        SettingsSymbolTile(symbol: "command", tint: .purple, scale: .feature)
+                        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                            SettingsRowTitle(
+                                .permissionsProtectionOverride, "System & App Protection Override")
+                            Text(
+                                "Allows sending ⌘V, so Enter pastes. macOS lists it as “Control your entire Mac”."
+                            )
+                            .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            } header: {
+                SettingsSectionHeader(.permissionsProtectionOverride)
             }
 
             Section {
@@ -115,7 +148,11 @@ struct PermissionsSettingsView: View {
     }
 
     private var accessibilityStatus: (title: String, symbol: String, tint: Color) {
-        grantStatus(accessibilityTrusted && postEvents)
+        grantStatus(accessibilityTrusted)
+    }
+
+    private var protectionOverrideStatus: (title: String, symbol: String, tint: Color) {
+        grantStatus(postEvents)
     }
 
     private var inputMonitoringStatus: (title: String, symbol: String, tint: Color) {
