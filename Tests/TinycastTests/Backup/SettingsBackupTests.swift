@@ -19,11 +19,7 @@ struct SettingsBackupTests {
         ("fileSearchScopes", .fileSearchScopes),
         ("fileSearchIgnorePatterns", .fileSearchIgnorePatterns),
         ("fileSearchRemovedDefaultPatterns", .fileSearchRemovedDefaultPatterns),
-        ("notesEnabled", .notesEnabled),
         ("compactBarCommands", .compactBarCommands),
-        ("notesRendersMarkdown", .notesRendersMarkdown),
-        ("notesShowsFormattingBar", .notesShowsFormattingBar),
-        ("notesShowsInMenuBar", .notesShowsInMenuBar),
         ("clipboardEnabled", .clipboardEnabled),
         ("emojiGridColumns", .emojiGridColumns)
     ])
@@ -32,8 +28,7 @@ struct SettingsBackupTests {
     }
 
     @Test(arguments: [
-        AppSettingsKey.snippetsEnabled, .extensionsEnabled, .calendarEnabled, .autoJoinMeetings,
-        .cameraPreview, .quickActionsEnabled, .allowedDeepLinks
+        AppSettingsKey.clipboardTextSearchEnabled, .allowedDeepLinks, .settingsFileEnabled
     ])
     func capabilityGrantsStayOutOfBackups(_ key: AppSettingsKey) {
         #expect(SettingsBackupCoverage.deliberatelyExcluded[key.rawValue] != nil)
@@ -51,5 +46,14 @@ struct SettingsBackupTests {
         let external = Set(SettingsBackupCoverage.externallySourced.keys)
         #expect(external.isDisjoint(with: SettingsBackupCoverage.mirrored.keys))
         #expect(external.isDisjoint(with: AppSettingsKey.allCases.map(\.rawValue)))
+    }
+
+    @Test func hotkeyBackupCountsEveryBindingItCarries() {
+        var hotkeys = SettingsBackup.HotkeyBackup()
+        #expect(hotkeys.count == 0)
+        hotkeys.togglePalette = .globe
+        hotkeys.commands = ["a": .globe, "b": .doubleGlobe]
+        hotkeys.apps = ["com.example.app": .globe]
+        #expect(hotkeys.count == 4)
     }
 }

@@ -4,13 +4,6 @@ import SwiftUI
 struct BackupSettingsView: View {
     @Environment(AppCore.self) private var core
     @Environment(MainAppLink.self) private var mainApp
-    private var runningApps: RunningAppsMonitor { core.runningApps }
-    @State private var raycastFile: URL?
-    @State private var passphrase = ""
-    @State private var importing = false
-    @State private var status: Status?
-    @State private var selection: RaycastImportOptions = .all
-    @State private var isRaycastExport = false
     @State private var exportSelection = BackupCategory.all
     @State private var importSelection: Set<BackupCategory> = []
     @State private var exporting = false
@@ -25,10 +18,6 @@ struct BackupSettingsView: View {
         case failure(String)
     }
 
-    private var raycastRunning: Bool {
-        runningApps.runningBundleIDs.contains(where: BackupActions.isRaycastBundleID)
-    }
-
     /// Turning it on may ask first, so the switch follows the setting rather than the click.
     private var settingsFileSync: Binding<Bool> {
         Binding(
@@ -40,15 +29,6 @@ struct BackupSettingsView: View {
                     mainApp.send(.setSettingsFile(change))
                 }
             })
-    }
-
-    private var raycastFileSubtitle: String {
-        guard let name = raycastFile?.lastPathComponent else {
-            return String(localized: "A .rayconfig file from Raycast 2.0 or later.")
-        }
-        return isRaycastExport
-            ? String(localized: "\(name) — Raycast export")
-            : String(localized: "\(name) — not a Raycast export")
     }
 
     var body: some View {
@@ -68,16 +48,6 @@ struct BackupSettingsView: View {
                 if let backupStatus { statusRow(backupStatus) }
             } header: {
                 SettingsSectionHeader(.backupExport)
-            }
-
-            Section {
-                ForEach(BackupExclusion.allCases, id: \.self) { exclusion in
-                    SettingsInfoRow(
-                        title: exclusion.title, symbol: exclusion.symbol, tint: exclusion.tint,
-                        detail: exclusion.detail)
-                }
-            } header: {
-                SettingsSectionHeader(.backupNotIncluded)
             }
 
             Section {
@@ -107,44 +77,6 @@ struct BackupSettingsView: View {
             }
 
             Section {
-                LabeledContent {
-                    Button("Choose…") { chooseRaycastFile() }
-                } label: {
-                    SettingsRowTitle(.backupImportFromRaycast, "Raycast Export")
-                    Text(raycastFileSubtitle)
-                }
-                LabeledContent {
-                    RevealableSecureField(
-                        title: String(localized: "Passphrase"), text: $passphrase,
-                        prompt: Text("Export password")
-                    )
-                    .labelsHidden()
-                    .textFieldStyle(.roundedBorder)
-                    // LabeledContent right-aligns its value text, caret and all; a field reads left.
-                    .multilineTextAlignment(.leading)
-                    .frame(width: 160)
-                    .onSubmit(runRaycastImport)
-                } label: {
-                    Text("Passphrase")
-                }
-                RaycastImportSelection(selection: $selection)
-                conflictNotice
-                LabeledContent {
-                    if importing {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Button("Import") { runRaycastImport() }
-                            .disabled(!isRaycastExport || passphrase.isEmpty || selection.isEmpty)
-                    }
-                } label: {
-                    Text("Import")
-                }
-                if let status { statusRow(status) }
-            } header: {
-                SettingsSectionHeader(.backupImportFromRaycast)
-            }
-
-            Section {
                 Toggle(isOn: settingsFileSync) {
                     SettingsRowTitle(.backupSettingsFile, "Sync settings file")
                     Text(BackupActions.settingsFilePath)
@@ -171,27 +103,6 @@ struct BackupSettingsView: View {
     }
 
     @ViewBuilder
-    private var conflictNotice: some View {
-        if raycastRunning {
-            LabeledContent {
-                Button("Quit Raycast") { BackupActions.quitRaycast() }
-            } label: {
-                Label(
-                    "Raycast is running — quit it to avoid hotkey conflicts.",
-                    systemImage: "exclamationmark.triangle.fill"
-                )
-                .foregroundStyle(.orange)
-            }
-        } else {
-            Label(
-                "Unset matching Raycast shortcuts to avoid conflicts.",
-                systemImage: "info.circle"
-            )
-            .foregroundStyle(.secondary)
-        }
-    }
-
-    @ViewBuilder
     private func statusRow(_ status: Status) -> some View {
         switch status {
         case .success(let message):
@@ -205,7 +116,7 @@ struct BackupSettingsView: View {
 
     private var backupFileSubtitle: String {
         guard let name = backupFile?.lastPathComponent else {
-            return String(localized: "A .tinycast file exported from Tinycast.")
+            return String(localized: "A .tinycast file exported from Tinycast Mini.")
         }
         if preparingBackup != nil { return name }
         return preview == nil ? String(localized: "\(name) — couldn't be read") : name
@@ -220,7 +131,8 @@ struct BackupSettingsView: View {
 
     private func runExport() {
         guard !exporting,
-            let destination = BackupActions.chooseSaveLocation(named: "Tinycast", type: .tinycastBackup)
+            let destination = BackupActions.chooseSaveLocation(
+                named: "Tinycast Mini", type: .tinycastBackup)
         else { return }
         exporting = true
         backupStatus = nil
@@ -265,12 +177,6 @@ struct BackupSettingsView: View {
                 backupFile = nil
                 importingBackup = false
             }
-            if categories.contains(.customCommands) {
-                guard
-                    await BackupActions.confirmExecutableImport(
-                        core: core, commands: preview.customCommands, shortcuts: preview.globalShortcuts)
-                else { return }
-            }
             do {
                 let message = try await mainApp.runBackup(.apply(preview.id, categories))
                 backupStatus = .success(message)
@@ -284,32 +190,5 @@ struct BackupSettingsView: View {
     private func discardPreview() {
         if let preview { mainApp.send(.discardBackup(preview.id)) }
         preview = nil
-    }
-
-    private func chooseRaycastFile() {
-        guard let url = BackupActions.pickRaycastFile() else { return }
-        raycastFile = url
-        isRaycastExport = BackupActions.isRaycastExport(url)
-        status = nil
-    }
-
-    private func runRaycastImport() {
-        guard let file = raycastFile, isRaycastExport, !passphrase.isEmpty, !selection.isEmpty,
-            !importing
-        else { return }
-        importing = true
-        status = nil
-        Task {
-            defer { importing = false }
-            do {
-                let message = try await mainApp.runBackup(
-                    .importRaycast(file, passphrase: passphrase, options: selection))
-                status = .success(message)
-                passphrase = ""
-            } catch is CancellationError {
-            } catch {
-                status = .failure(error.localizedDescription)
-            }
-        }
     }
 }

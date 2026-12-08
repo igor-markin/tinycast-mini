@@ -50,7 +50,6 @@ extension SettingsAnchor {
     static let permissionsInputMonitoring = Self(tab: .permissions, title: "Input Monitoring")
 
     static let backupExport = Self(tab: .backup, title: "Export")
-    static let backupNotIncluded = Self(tab: .backup, title: "Not Included")
     static let backupImport = Self(tab: .backup, title: "Import")
     static let backupSettingsFile = Self(tab: .backup, title: "Settings File")
 

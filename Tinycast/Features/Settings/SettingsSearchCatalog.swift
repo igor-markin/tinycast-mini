@@ -302,9 +302,6 @@ enum SettingsSearchCatalog {
             .backupExport, "Export Backup",
             keywords: ["save", "tinycast file", "archive"]),
         .init(
-            group: .backupNotIncluded, "Not Included",
-            keywords: ["excluded", "passwords"]),
-        .init(
             .backupImport, "Backup File",
             keywords: ["restore", "choose", "tinycast file"]),
         .init(

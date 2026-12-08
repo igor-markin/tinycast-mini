@@ -60,7 +60,7 @@ final class OnboardingCoordinator {
             size.height = min(size.height, bounds.height - Theme.Onboarding.inset * 2)
         }
         let controller = AppWindowController(
-            title: String(localized: "Welcome to Tinycast"), contentSize: size, activation: nil,
+            title: String(localized: "Welcome to Tinycast Mini"), contentSize: size, activation: nil,
             onClose: { [weak self] in self?.wizardDidClose() })
         let chrome = Chrome()
         let model = OnboardingModel(
@@ -73,9 +73,6 @@ final class OnboardingCoordinator {
         controller.show(chrome: chrome, orderFront: false) {
             OnboardingView(
                 model: model,
-                runImport: { [weak self] in
-                    if let self { model.run(core: core) }
-                },
                 finish: { [weak self] in self?.finishOnboarding(model) },
                 setMarkAnchor: { [weak chrome] in chrome?.markAnchor = $0 }
             )

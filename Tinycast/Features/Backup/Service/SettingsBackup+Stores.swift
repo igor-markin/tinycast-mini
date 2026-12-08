@@ -18,7 +18,6 @@ extension SettingsBackup {
             emojiSkinTone: s.emojiSkinTone.rawValue,
             emojiGridColumns: s.emojiGridColumns.rawValue,
             showInMenuBar: s.showInMenuBar,
-            automaticallyCheckForUpdates: s.automaticallyCheckForUpdates,
             popToRootSeconds: s.popToRootTimeout.rawValue,
             escapeKeyBehavior: s.escapeKeyBehavior.rawValue,
             appearance: s.appearance.rawValue,
@@ -39,45 +38,7 @@ extension SettingsBackup {
             fileSearchIgnorePatterns: s.fileSearchIgnorePatterns,
             fileSearchRemovedDefaultPatterns: s.fileSearchRemovedDefaultPatterns,
             fileSearchShowInLauncher: s.fileSearchShowInLauncher,
-            fileSearchIncludesHiddenFiles: s.fileSearchIncludesHiddenFiles,
-            notesEnabled: s.notesEnabled,
-            notesRendersMarkdown: s.notesRendersMarkdown,
-            notesShowsFormattingBar: s.notesShowsFormattingBar,
-            notesShowsInMenuBar: s.notesShowsInMenuBar,
-            customCommandsEnabled: s.customCommandsEnabled,
-            customCommandsShowInLauncher: s.customCommandsShowInLauncher,
-            snippetsShowInLauncher: s.snippetsShowInLauncher,
-            snippetDefaultAction: s.snippetDefaultAction.rawValue,
-            navigationEnabled: s.navigationEnabled,
-            menuSearchDisabledApps: s.menuSearchDisabledApps,
-            menuSearchShowsAppleMenu: s.menuSearchShowsAppleMenu,
-            windowManagementEnabled: s.windowManagementEnabled,
-            windowManagementShowInLauncher: s.windowManagementShowInLauncher,
-            windowGap: s.windowGap,
-            windowCycle: s.windowCycle.rawValue,
-            windowWrapsDisplays: s.windowWrapsDisplays,
-            windowKeepsProportions: s.windowKeepsProportions,
-            windowLayoutsShowInLauncher: s.windowLayoutsShowInLauncher,
-            windowRoomsShowInLauncher: s.windowRoomsShowInLauncher,
-            quicklinksEnabled: s.quicklinksEnabled,
-            quicklinksShowInLauncher: s.quicklinksShowInLauncher,
-            extensionsShowInLauncher: s.extensionsShowInLauncher,
-            quicklinkOpensNewWindow: s.quicklinkOpensNewWindow,
-            quicklinkPassesSelectedText: s.quicklinkPassesSelectedText,
-            quicklinkConfirmsBeforeDelete: s.quicklinkConfirmsBeforeDelete,
-            appleShortcutsEnabled: s.appleShortcutsEnabled,
-            calendarShowInLauncher: s.calendarShowInLauncher,
-            calendarLauncherLimit: s.calendarLauncherLimit.rawValue,
-            calendarSpan: s.calendarSpan.rawValue,
-            joinWindowMinutes: s.joinWindowMinutes.rawValue,
-            autoJoinConfirms: s.autoJoinConfirms,
-            autoJoinNamedProvidersOnly: s.autoJoinNamedProvidersOnly,
-            menuBarEvents: s.menuBarEvents.rawValue,
-            calendarMenuBarDisplay: s.calendarMenuBarDisplay.rawValue,
-            menuBarLinkedEventsOnly: s.menuBarLinkedEventsOnly,
-            calendarMenuBarHidesWhenEmpty: s.calendarMenuBarHidesWhenEmpty,
-            hideCurrentEvent: s.hideCurrentEvent.rawValue,
-            supportReminders: s.supportRemindersEnabled)
+            fileSearchIncludesHiddenFiles: s.fileSearchIncludesHiddenFiles)
 
         let hk = core.hotKeys
         var hotkeys = HotkeyBackup()
@@ -94,41 +55,8 @@ extension SettingsBackup {
             uniqueKeysWithValues: hk.boundPaneBundleIDs.compactMap { id in
                 hk.binding(for: .settingsPane(bundleID: id)).map { (id, $0) }
             })
-        hotkeys.customCommands = Dictionary(
-            uniqueKeysWithValues: hk.boundCustomCommandIDs.compactMap { id in
-                hk.binding(for: .customCommand(id: id)).map { (id.uuidString.lowercased(), $0) }
-            })
-        hotkeys.systemActions = Dictionary(
-            uniqueKeysWithValues: SystemAction.ID.allCases.compactMap { id in
-                hk.binding(for: .systemAction(id: id)).map { (id.rawValue, $0) }
-            })
-        hotkeys.windowCommands = Dictionary(
-            uniqueKeysWithValues: WindowCommand.ID.allCases.compactMap { id in
-                hk.binding(for: .windowCommand(id: id)).map { (id.rawValue, $0) }
-            })
-        hotkeys.quicklinks = Dictionary(
-            uniqueKeysWithValues: hk.boundQuicklinkIDs.compactMap { id in
-                hk.binding(for: .quicklink(id: id)).map { (id.uuidString.lowercased(), $0) }
-            })
-        hotkeys.windowLayouts = Dictionary(
-            uniqueKeysWithValues: hk.boundWindowLayoutIDs.compactMap { id in
-                hk.binding(for: .windowLayout(id: id)).map { (id.uuidString.lowercased(), $0) }
-            })
-        hotkeys.windowRooms = Dictionary(
-            uniqueKeysWithValues: hk.boundWindowRoomIDs.compactMap { id in
-                hk.binding(for: .windowRoom(id: id)).map { (id.uuidString.lowercased(), $0) }
-            })
-        hotkeys.customWindowSizes = Dictionary(
-            uniqueKeysWithValues: hk.boundCustomWindowSizeIDs.compactMap { id in
-                hk.binding(for: .customWindowSize(id: id)).map { (id.uuidString.lowercased(), $0) }
-            })
         backup.hotkeys = hotkeys
 
-        backup.customCommands = core.customCommands.commands
-        backup.quicklinks = core.quicklinks.quicklinks
-        backup.windowLayouts = core.windowLayouts.layouts
-        backup.windowRooms = core.rooms.rooms
-        backup.customWindowSizes = core.customWindowSizes.sizes
         backup.favoriteApps = core.favorites.keys
         backup.hiddenLauncherItems = Array(core.visibility.hiddenItemKeys)
         backup.hiddenLauncherKinds = Array(core.visibility.disabledKinds)
@@ -139,25 +67,6 @@ extension SettingsBackup {
 
     func apply(to core: AppCore, into summary: inout ApplySummary) {
         if let s = settings { summary.settingsFields += applySettings(s, to: core) }
-        if let customCommands {
-            summary.customCommands += core.customCommandCoordinator.replaceCustomCommands(customCommands)
-        }
-        // Before the hotkeys, so a restored binding has its quicklink to attach to.
-        if let quicklinks {
-            summary.quicklinks += core.quicklinkCoordinator.replaceQuicklinks(quicklinks)
-        }
-        // Before the hotkeys too, for the same reason: a binding needs its layout to attach to.
-        if let windowLayouts {
-            summary.windowLayouts +=
-                core.windowLayoutCoordinator.replaceWindowLayouts(windowLayouts)
-        }
-        if let windowRooms {
-            summary.windowRooms += core.roomCoordinator.replaceRooms(windowRooms)
-        }
-        if let customWindowSizes {
-            summary.customWindowSizes +=
-                core.customWindowSizeCoordinator.replaceCustomWindowSizes(customWindowSizes)
-        }
         if let hotkeys { summary.hotkeys += applyHotkeys(hotkeys, to: core) }
         if let favoriteApps {
             core.favorites.replace(keys: favoriteApps)
@@ -229,10 +138,6 @@ extension SettingsBackup {
         }
         if let show = s.showInMenuBar {
             settings.showInMenuBar = show
-            count += 1
-        }
-        if let automaticallyCheck = s.automaticallyCheckForUpdates {
-            settings.automaticallyCheckForUpdates = automaticallyCheck
             count += 1
         }
         if let secs = s.popToRootSeconds, let timeout = PopToRootTimeout(rawValue: secs) {
@@ -322,160 +227,6 @@ extension SettingsBackup {
             settings.fileSearchIncludesHiddenFiles = flag
             count += 1
         }
-        if let flag = s.notesEnabled {
-            settings.notesEnabled = flag
-            count += 1
-        }
-        if let flag = s.notesRendersMarkdown {
-            settings.notesRendersMarkdown = flag
-            count += 1
-        }
-        if let flag = s.notesShowsFormattingBar {
-            settings.notesShowsFormattingBar = flag
-            count += 1
-        }
-        if let flag = s.notesShowsInMenuBar {
-            settings.notesShowsInMenuBar = flag
-            count += 1
-        }
-        if let flag = s.customCommandsEnabled {
-            settings.customCommandsEnabled = flag
-            count += 1
-        }
-        if let flag = s.customCommandsShowInLauncher {
-            settings.customCommandsShowInLauncher = flag
-            count += 1
-        }
-        if let flag = s.snippetsShowInLauncher {
-            settings.snippetsShowInLauncher = flag
-            count += 1
-        }
-        if let raw = s.snippetDefaultAction, let action = SnippetDefaultAction(rawValue: raw) {
-            settings.snippetDefaultAction = action
-            count += 1
-        }
-        if let flag = s.navigationEnabled {
-            settings.navigationEnabled = flag
-            count += 1
-        }
-        if let apps = s.menuSearchDisabledApps {
-            settings.menuSearchDisabledApps = apps
-            count += 1
-        }
-        if let flag = s.menuSearchShowsAppleMenu {
-            settings.menuSearchShowsAppleMenu = flag
-            count += 1
-        }
-        if let flag = s.windowManagementEnabled {
-            settings.windowManagementEnabled = flag
-            count += 1
-        }
-        if let flag = s.windowManagementShowInLauncher {
-            settings.windowManagementShowInLauncher = flag
-            count += 1
-        }
-        if let gap = s.windowGap {
-            settings.windowGap = gap
-            count += 1
-        }
-        if let raw = s.windowCycle, let cycle = WindowCycle(rawValue: raw) {
-            settings.windowCycle = cycle
-            count += 1
-        }
-        if let flag = s.windowWrapsDisplays {
-            settings.windowWrapsDisplays = flag
-            count += 1
-        }
-        if let flag = s.windowKeepsProportions {
-            settings.windowKeepsProportions = flag
-            count += 1
-        }
-        if let flag = s.windowLayoutsShowInLauncher {
-            settings.windowLayoutsShowInLauncher = flag
-            count += 1
-        }
-        if let flag = s.windowRoomsShowInLauncher {
-            settings.windowRoomsShowInLauncher = flag
-            count += 1
-        }
-        if let flag = s.quicklinksEnabled {
-            settings.quicklinksEnabled = flag
-            count += 1
-        }
-        if let flag = s.extensionsShowInLauncher {
-            settings.extensionsShowInLauncher = flag
-            count += 1
-        }
-        if let flag = s.quicklinksShowInLauncher {
-            settings.quicklinksShowInLauncher = flag
-            count += 1
-        }
-        if let flag = s.appleShortcutsEnabled {
-            settings.appleShortcutsEnabled = flag
-            count += 1
-        }
-        if let flag = s.quicklinkOpensNewWindow {
-            settings.quicklinkOpensNewWindow = flag
-            count += 1
-        }
-        if let flag = s.quicklinkPassesSelectedText {
-            settings.quicklinkPassesSelectedText = flag
-            count += 1
-        }
-        if let flag = s.quicklinkConfirmsBeforeDelete {
-            settings.quicklinkConfirmsBeforeDelete = flag
-            count += 1
-        }
-        if let flag = s.calendarShowInLauncher {
-            settings.calendarShowInLauncher = flag
-            count += 1
-        }
-        if let raw = s.calendarLauncherLimit, let limit = CalendarLauncherLimit(rawValue: raw) {
-            settings.calendarLauncherLimit = limit
-            count += 1
-        }
-        if let raw = s.calendarSpan, let span = MeetingSpan(rawValue: raw) {
-            settings.calendarSpan = span
-            count += 1
-        }
-        if let raw = s.joinWindowMinutes, let window = JoinWindow(rawValue: raw) {
-            settings.joinWindowMinutes = window
-            count += 1
-        }
-        if let flag = s.autoJoinConfirms {
-            settings.autoJoinConfirms = flag
-            count += 1
-        }
-        if let flag = s.autoJoinNamedProvidersOnly {
-            settings.autoJoinNamedProvidersOnly = flag
-            count += 1
-        }
-        if let raw = s.menuBarEvents, let lead = MenuBarEvents(rawValue: raw) {
-            settings.menuBarEvents = lead
-            count += 1
-        }
-        if let raw = s.calendarMenuBarDisplay,
-            let display = CalendarMenuBarDisplay(rawValue: raw)
-        {
-            settings.calendarMenuBarDisplay = display
-            count += 1
-        }
-        if let flag = s.menuBarLinkedEventsOnly {
-            settings.menuBarLinkedEventsOnly = flag
-            count += 1
-        }
-        if let flag = s.calendarMenuBarHidesWhenEmpty {
-            settings.calendarMenuBarHidesWhenEmpty = flag
-            count += 1
-        }
-        if let raw = s.hideCurrentEvent, let hide = HideCurrentEvent(rawValue: raw) {
-            settings.hideCurrentEvent = hide
-            count += 1
-        }
-        if let flag = s.supportReminders {
-            settings.supportRemindersEnabled = flag
-            count += 1
-        }
         return count
     }
 
@@ -495,40 +246,6 @@ extension SettingsBackup {
         }
         for (id, b) in hotkeys.apps ?? [:] { apply(b, .app(bundleID: id)) }
         for (id, b) in hotkeys.panes ?? [:] { apply(b, .settingsPane(bundleID: id)) }
-        for (rawID, b) in hotkeys.customCommands ?? [:] {
-            guard let id = UUID(uuidString: rawID), core.customCommands.command(id: id) != nil else {
-                continue
-            }
-            apply(b, .customCommand(id: id))
-        }
-        for (rawID, b) in hotkeys.systemActions ?? [:] {
-            guard let id = SystemAction.ID(rawValue: rawID) else { continue }
-            apply(b, .systemAction(id: id))
-        }
-        for (rawID, b) in hotkeys.windowCommands ?? [:] {
-            guard let id = WindowCommand.ID(rawValue: rawID) else { continue }
-            apply(b, .windowCommand(id: id))
-        }
-        for (rawID, b) in hotkeys.windowLayouts ?? [:] {
-            guard let id = UUID(uuidString: rawID), core.windowLayouts.layout(id: id) != nil
-            else { continue }
-            apply(b, .windowLayout(id: id))
-        }
-        for (rawID, b) in hotkeys.windowRooms ?? [:] {
-            guard let id = UUID(uuidString: rawID), core.rooms.room(id: id) != nil else { continue }
-            apply(b, .windowRoom(id: id))
-        }
-        for (rawID, b) in hotkeys.customWindowSizes ?? [:] {
-            guard let id = UUID(uuidString: rawID), core.customWindowSizes.size(id: id) != nil
-            else { continue }
-            apply(b, .customWindowSize(id: id))
-        }
-        for (rawID, b) in hotkeys.quicklinks ?? [:] {
-            guard let id = UUID(uuidString: rawID), core.quicklinks.quicklink(id: id) != nil else {
-                continue
-            }
-            apply(b, .quicklink(id: id))
-        }
         return count
     }
 }

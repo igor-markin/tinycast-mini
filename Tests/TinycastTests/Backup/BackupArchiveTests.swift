@@ -20,12 +20,11 @@ struct BackupArchiveTests {
         try bundle.prepare(BackupCategory.all)
         let png = Data((0..<200_000).map { UInt8($0 % 251) })
         try bundle.write(png, to: bundle.clipboardImagesDirectory.appending(path: "a.png"))
-        _ = try bundle.writeDocument(
-            title: "Café — notes/with:separators", extension: "md",
-            contents: "héllo\nwörld", in: bundle.notesDirectory)
-        try bundle.write(Data(), to: bundle.snippetsDirectory.appending(path: "empty.md"))
+        let learning = Data("héllo\nwörld".utf8)
+        try bundle.write(learning, to: bundle.learningURL(.ranking))
+        try bundle.write(Data(), to: bundle.learningURL(.emoji))
         let manifest = BackupManifest(
-            appVersion: "1.2.3", createdAt: date, counts: ["clipboard": 1, "notes": 1])
+            appVersion: "1.2.3", createdAt: date, counts: ["clipboard": 1, "learning": 2])
         try bundle.writeManifest(manifest)
 
         let archive = root.appending(path: "out.tinycast")
@@ -35,21 +34,24 @@ struct BackupArchiveTests {
 
         let image = reopened.clipboardImagesDirectory.appending(path: "a.png")
         #expect(try Data(contentsOf: image) == png)
-        let note = try #require(reopened.documents(in: reopened.notesDirectory, extension: "md").first)
-        #expect(note.contents == "héllo\nwörld")
-        #expect(!note.name.contains("/"))
-        let snippet = try #require(reopened.documents(in: reopened.snippetsDirectory, extension: "md").first)
-        #expect(snippet.contents.isEmpty)
+        #expect(try Data(contentsOf: reopened.learningURL(.ranking)) == learning)
+        #expect(try Data(contentsOf: reopened.learningURL(.emoji)).isEmpty)
 
         let decoded = try reopened.readManifest()
         #expect(decoded == manifest)
-        #expect(decoded.categories == [.clipboard, .notes])
+        #expect(decoded.categories == [.clipboard, .learning])
         #expect(decoded.count(.clipboard) == 1)
-        #expect(decoded.count(.snippets) == 0)
+        #expect(decoded.count(.configuration) == 0)
 
         let attributes = try FileManager.default.attributesOfItem(atPath: image.path)
         let owner = try #require(attributes[.ownerAccountID] as? NSNumber)
         #expect(owner.uint32Value == getuid())
+    }
+
+    @Test func aManifestIgnoresCountsForCategoriesThisAppDoesNotKnow() {
+        let manifest = BackupManifest(
+            appVersion: "1", createdAt: date, counts: ["clipboard": 2, "unknownCategory": 5])
+        #expect(manifest.categories == [.clipboard])
     }
 
     @Test func clipboardJSONLinesPreserveNewlinesAndTimestampsWithoutSplittingItems() throws {
@@ -158,7 +160,7 @@ struct BackupArchiveTests {
         let archive = try archiveWithOneEntry(named: "linked.tinycast") { encoder in
             let header = ArchiveHeader()
             header.append(.uint(key: ArchiveHeader.FieldKey("TYP"), value: UInt64(UInt8(ascii: "L"))))
-            header.append(.string(key: ArchiveHeader.FieldKey("PAT"), value: "notes"))
+            header.append(.string(key: ArchiveHeader.FieldKey("PAT"), value: "clipboard"))
             header.append(.string(key: ArchiveHeader.FieldKey("LNK"), value: root.path))
             header.append(.uint(key: ArchiveHeader.FieldKey("MOD"), value: 0o777))
             try encoder.writeHeader(header)
@@ -200,17 +202,21 @@ struct BackupArchiveTests {
     }
 
     @Test(arguments: SettingsBackup.sliceCategories)
-    func readingACategoryIgnoresFieldsFiledUnderTheWrongCategory(_ category: BackupCategory) throws {
+    func readingACategoryIgnoresFieldsItDoesNotOwn(_ category: BackupCategory) throws {
         let full = populatedBackup()
+        var object = try #require(
+            JSONSerialization.jsonObject(with: full.encoded()) as? [String: Any])
+        object["futureField"] = [String]()
         let bundle = BackupBundle(root: root.appending(path: "slices", directoryHint: .isDirectory))
         try FileManager.default.createDirectory(at: bundle.root, withIntermediateDirectories: true)
-        try bundle.write(full.encoded(), to: bundle.location(of: category))
+        try bundle.write(
+            JSONSerialization.data(withJSONObject: object), to: bundle.location(of: category))
 
         let read = try #require(SettingsBackup.read(category, from: bundle))
         let expected = try #require(full.slice(for: category))
-        #expect(try encodedFields(in: read) == encodedFields(in: expected))
-        let carriesCommands = read.customCommands != nil || read.hotkeys?.customCommands != nil
-        #expect(carriesCommands == (category == .customCommands))
+        let fields = try encodedFields(in: read)
+        #expect(fields == encodedFields(in: expected))
+        #expect(!fields.contains("futureField"))
     }
 
     @Test func discardingStagingRemovesItsTreeAndCanBeRepeated() throws {
@@ -241,14 +247,7 @@ struct BackupArchiveTests {
         var backup = SettingsBackup()
         backup.settings = SettingsBackup.SettingsData()
         backup.hotkeys = SettingsBackup.HotkeyBackup(
-            togglePalette: .globe, commands: [:], apps: [:], panes: [:],
-            customCommands: [UUID().uuidString: .doubleGlobe], systemActions: [:], windowCommands: [:],
-            quicklinks: [:], windowLayouts: [:], windowRooms: [:], customWindowSizes: [:])
-        backup.customCommands = [CustomCommand(name: "Crafted", command: "echo crafted")]
-        backup.quicklinks = []
-        backup.windowLayouts = []
-        backup.windowRooms = []
-        backup.customWindowSizes = []
+            togglePalette: .globe, commands: [:], apps: [:], panes: [:])
         backup.favoriteApps = []
         backup.hiddenLauncherItems = []
         backup.hiddenLauncherKinds = []

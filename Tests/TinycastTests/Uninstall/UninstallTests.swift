@@ -5,7 +5,7 @@ import Testing
 
 struct UninstallTests {
     static let home = "/Users/tester"
-    static let ownBundleID = "com.abueammar.tinycast"
+    static let ownBundleID = "dev.markin.tinycast-mini"
     static let ownBundleURL = URL(fileURLWithPath: "/Applications/Tinycast.app")
     static let recentDocuments =
         "Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments"
@@ -222,14 +222,14 @@ struct UninstallTests {
 
     @Test func tinycastRefusesItsOwnUninstallByBundleID() {
         let target = Self.target(
-            "/Applications/Somewhere Else.app", bundleID: "com.abueammar.tinycast", name: "Tinycast")
+            "/Applications/Somewhere Else.app", bundleID: "dev.markin.tinycast-mini", name: "Tinycast")
         #expect(Self.make(target) == nil)
     }
 
     @Test func theDevChannelRefusesItselfToo() {
         let devURL = URL(fileURLWithPath: "/Applications/Tinycast Dev.app")
         #expect(
-            Self.make(Self.devTarget, ownBundleID: "com.abueammar.tinycast.dev", ownBundleURL: devURL) == nil)
+            Self.make(Self.devTarget, ownBundleID: "dev.markin.tinycast-mini.dev", ownBundleURL: devURL) == nil)
     }
 
     @Test func aStableBuildCanUninstallADevBuild() {
@@ -532,7 +532,7 @@ struct UninstallTests {
     // MARK: - Fixtures
 
     private static let devTarget = target(
-        "/Applications/Tinycast Dev.app", bundleID: "com.abueammar.tinycast.dev", name: "Tinycast Dev")
+        "/Applications/Tinycast Dev.app", bundleID: "dev.markin.tinycast-mini.dev", name: "Tinycast Dev")
     private static let planTarget = target(
         "/Applications/Test App.app", bundleID: "com.foo.Bar", name: "Test App")
 

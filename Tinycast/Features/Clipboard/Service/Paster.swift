@@ -1,8 +1,11 @@
 import AppKit
 import Carbon.HIToolbox
+import OSLog
 
 enum Paster {
-    /// Stamped on Tinycast's own synthetic keystrokes so the snippet keyword tap can skip them.
+    private static let logger = Logger(subsystem: "com.tinycast", category: "Paste")
+
+    /// Stamped on Tinycast Mini's own synthetic keystrokes so its own taps can tell them apart.
     static let tinycastEventTag: Int64 = 0x54494E59
 
     /// Covers the gap between `activate()` returning and the target app accepting a keystroke.
@@ -158,9 +161,14 @@ enum Paster {
         postCommand(key: CGKeyCode(kVK_ANSI_C), toPid: pid)
     }
 
+    /// Accessibility lets Tinycast Mini act on other apps; posting keys is a grant of its own,
+    /// asked for by its documented call before the first ⌘V rather than assumed from the first.
     @MainActor
     private static func postCommand(key: CGKeyCode, toPid pid: pid_t?) {
-        guard Permissions.ensureAccessibility() else { return }
+        guard Permissions.ensureAccessibility(), Permissions.ensurePostEvents() else {
+            logger.error("Paste skipped: macOS has not allowed Tinycast Mini to send keystrokes")
+            return
+        }
         let source = CGEventSource(stateID: .combinedSessionState)
 
         guard let down = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: true),

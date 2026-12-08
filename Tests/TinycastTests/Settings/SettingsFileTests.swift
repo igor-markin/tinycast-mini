@@ -307,56 +307,10 @@ struct SettingsFileTests {
         #expect(contents.contains(#""popToRootSeconds": 15"#))
     }
 
-    @Test func notesDefaultToApplicationSupport() throws {
-        let scratch = try ScratchDirectory()
-        let folder = AppPaths.contentFolder(nil, named: "Notes", applicationSupport: scratch.url)
-        #expect(folder == scratch.url.appending(path: "Notes", directoryHint: .isDirectory))
-    }
-
-    @Test func contentFolderExpandsATilde() throws {
-        let scratch = try ScratchDirectory()
-        let home = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path
-        let folder = AppPaths.contentFolder(
-            "~/Dotfiles/notes", named: "Notes", applicationSupport: scratch.url)
-        #expect(folder.path == home + "/Dotfiles/notes")
-    }
-
-    @Test(arguments: ["notes", "~notes"])
-    func relativeFolderPathsAreRejected(_ path: String) {
-        #expect(!AppPaths.isFolderPath(path))
-    }
-
-    @Test func contentFolderFollowsASymlink() throws {
-        let scratch = try ScratchDirectory()
-        let target = scratch.url.appending(path: "dotfiles/snippets")
-        let link = scratch.url.appending(path: "Snippets")
-        try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
-        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: target)
-
-        let folder = AppPaths.contentFolder(link.path, named: "Snippets", applicationSupport: scratch.url)
-        #expect(folder.path == target.resolvingSymlinksInPath().path)
-    }
-
-    @Test func choosingTheDefaultFolderClearsTheOverride() throws {
-        let scratch = try ScratchDirectory()
-        let folder = AppPaths.contentFolder(nil, named: "Snippets", applicationSupport: scratch.url)
-        #expect(
-            AppPaths.contentFolderSetting(for: folder, named: "Snippets", applicationSupport: scratch.url)
-                == nil)
-    }
-
-    @Test func choosingAFolderUnderHomeStoresATildeRelativePath() throws {
-        let scratch = try ScratchDirectory()
-        let home = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path
-        let folder = URL(filePath: home + "/Dotfiles/snippets")
-        #expect(
-            AppPaths.contentFolderSetting(for: folder, named: "Snippets", applicationSupport: scratch.url)
-                == "~/Dotfiles/snippets")
-    }
-
     @Test(arguments: [
-        ("com.abueammar.tinycast", "tinycast"), ("com.abueammar.tinycast.dev", "tinycast-dev"),
-        ("com.abueammar.tinycast.beta", "tinycast-beta"), ("org.example.cast", "org.example.cast")
+        ("dev.markin.tinycast-mini", "tinycast-mini"),
+        ("dev.markin.tinycast-mini.dev", "tinycast-mini-dev"),
+        ("dev.markin.tinycast-mini.beta", "tinycast-mini-beta"), ("org.example.cast", "org.example.cast")
     ])
     func bundleIDsDetermineTheSettingsPath(_ bundleID: String, _ folder: String) {
         #expect(AppPaths.settingsFile(bundleID: bundleID).path.hasSuffix("/.config/\(folder)/settings.json"))
