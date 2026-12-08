@@ -5,12 +5,11 @@ extension AppCore {
     var calcNumberFormat: CalcNumberFormat { regionNumberFormat.format(for: settings.calcNumberStyle) }
 }
 
-/// One-deep memo over `CalcEngine.evaluate`, keyed on the rate snapshot's `fetchedAt`.
+/// One-deep memo over `CalcEngine.evaluate`. No exchange rates: this fork makes no network calls.
 @MainActor
 enum CalcMemo {
     private struct Cache {
         let query: String
-        let stamp: Date?
         let region: String?
         let format: CalcNumberFormat
         let result: CalcResult?
@@ -19,16 +18,14 @@ enum CalcMemo {
     private static var cache: Cache?
 
     /// The answer stays canonical, so history keeps one spelling whatever the format becomes.
-    static func evaluate(_ query: String, rates: CurrencyRates?, format: CalcNumberFormat) -> CalcResult? {
+    static func evaluate(_ query: String, format: CalcNumberFormat) -> CalcResult? {
         let region = RegionCurrency.code
-        if let cache, cache.query == query, cache.stamp == rates?.fetchedAt, cache.region == region,
-            cache.format == format
-        {
+        if let cache, cache.query == query, cache.region == region, cache.format == format {
             return cache.result
         }
         let result = CalcEngine.evaluate(
-            query, now: Date(), calendar: .current, rates: rates, region: region, format: format)
-        cache = Cache(query: query, stamp: rates?.fetchedAt, region: region, format: format, result: result)
+            query, now: Date(), calendar: .current, rates: nil, region: region, format: format)
+        cache = Cache(query: query, region: region, format: format, result: result)
         return result
     }
 }
@@ -70,47 +67,8 @@ struct CalculatorCard: View {
         }
         .padding(.horizontal, metrics.spacing.xl)
         .padding(.vertical, metrics.spacing.xxxl)
-        .overlay(alignment: .bottomTrailing) {
-            if result.isCurrency { RatesFreshness() }
-        }
         .leadCard(selected: selected)
     }
-}
-
-private struct RatesFreshness: View {
-    @Environment(\.metrics) private var metrics
-    @Environment(CurrencyRateStore.self) private var currencyRates
-    @State private var hovered = false
-
-    var body: some View {
-        if let fetchedAt = currencyRates.rates?.fetchedAt {
-            HStack(spacing: metrics.spacing.xs) {
-                Text("Updated \(fetchedAt, formatter: Self.formatter)")
-                Button(
-                    "Refresh Exchange Rates", systemImage: "arrow.clockwise", action: currencyRates.refresh
-                )
-                .labelStyle(.iconOnly)
-                .buttonStyle(.plain)
-                .symbolEffect(.rotate, options: .repeat(.continuous), isActive: currencyRates.isRefreshing)
-                .foregroundStyle(hovered ? .secondary : .tertiary)
-                .onHover { hovered = $0 }
-                .help("Refresh Exchange Rates")
-            }
-            .font(metrics.typography.compactKeyCap)
-            .foregroundStyle(.tertiary)
-            .padding(.trailing, metrics.spacing.lg)
-            .padding(.bottom, metrics.spacing.md)
-        }
-    }
-
-    @MainActor private static let formatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        formatter.doesRelativeDateFormatting = true
-        formatter.formattingContext = .middleOfSentence
-        return formatter
-    }()
 }
 
 /// Dims the words that join an expression, so the values they join read first.

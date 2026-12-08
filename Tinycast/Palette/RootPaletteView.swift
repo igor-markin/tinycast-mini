@@ -7,25 +7,12 @@ struct RootPaletteView: View {
     @Environment(ClipboardStore.self) private var store
     @Environment(FavoritesStore.self) private var favorites
     @Environment(VisibilityStore.self) private var visibility
-    @Environment(CalculatorHistoryStore.self) private var calcHistory
-    /// Observed so the card re-evaluates when a snapshot lands or consent changes.
-    @Environment(CurrencyRateStore.self) private var currencyRates
     @Environment(EmojiIndex.self) private var emojiIndex
     @Environment(FrequentEmojiStore.self) private var frequentEmoji
     @Environment(FileSearchSession.self) private var fileSearch
-    @Environment(DictionarySession.self) private var dictionary
-    @Environment(MenuSearchSession.self) private var menuSearch
-    @Environment(WindowSwitchSession.self) private var windowSwitch
-    @Environment(CalendarStore.self) private var calendarStore
-    /// Observed so the join card's countdown redraws on the minute boundary.
-    @Environment(MeetingClock.self) private var meetingClock
     @Environment(UninstallSession.self) private var uninstall
-    @Environment(QuicklinkStore.self) private var quicklinks
-    @Environment(SnippetsStore.self) private var snippets
-    @Environment(ExtensionManager.self) private var extensions
     @Environment(AppSettings.self) private var settings
     @Environment(\.metrics) private var metrics
-    @Environment(\.openURL) private var openURL
     @FocusState private var searchFocused: Bool
     /// Kept apart from the search field's own focus. See docs/features/palette.md.
     @FocusState private var argumentFocused: String?
@@ -36,7 +23,6 @@ struct RootPaletteView: View {
     @State private var menuSelection = 0
     /// The argument field whose choices are up, so `menuContent` can rebuild the same menu.
     @State private var argumentOptionsField: String?
-    @State private var inputOptions: PopoverMenuContent?
     @State private var menuPanel = MenuPanelController()
     /// The palette's own window, reported by `WindowReader`; the menu hangs off its frame.
     @State private var hostWindow: NSWindow?
@@ -54,28 +40,12 @@ struct RootPaletteView: View {
         case .launcher:
             return LauncherScreen(
                 appIndex: appIndex, favorites: favorites, visibility: visibility,
-                currencyRates: currencyRates, core: core, vm: vm, running: selectionIsRunning,
-                meeting: core.calendarCoordinator.cardedMeeting, now: meetingClock.now,
-                openActions: openActions, openArgumentOptions: openArgumentOptions,
+                core: core, vm: vm, running: selectionIsRunning,
+                openActions: openActions,
                 scrollToFollow: { scroll = ScrollIntent(kind: .follow) })
         case .uninstall:
             return UninstallScreen(
                 session: uninstall, core: core, vm: vm, openActions: openActions)
-        case .quicklinks:
-            return QuicklinkListScreen(
-                store: quicklinks, core: core, vm: vm, openActions: openActions,
-                openArgumentOptions: openArgumentOptions)
-        case .quicklinkEditor:
-            return QuicklinkEditorScreen(
-                coordinator: core.quicklinkCoordinator, openMenuCorner: menuCorner,
-                openInputMenu: openInputOptions)
-        case .snippets:
-            return SnippetsScreen(
-                store: snippets, core: core, vm: vm, openActions: openActions)
-        case .snippetEditor:
-            return SnippetEditorScreen(
-                coordinator: core.snippetCoordinator, openMenuCorner: menuCorner,
-                openInputMenu: openInputOptions)
         case .emoji:
             return EmojiScreen(
                 index: emojiIndex, frequent: frequentEmoji, pinned: core.pinnedEmoji, core: core, vm: vm,
@@ -84,76 +54,11 @@ struct RootPaletteView: View {
         case .fileSearch:
             return FileSearchScreen(
                 session: fileSearch, core: core, vm: vm, openActions: openActions)
-        case .menuSearch:
-            return MenuSearchScreen(
-                session: menuSearch, core: core, vm: vm, openActions: openActions)
-        case .switchWindows:
-            return WindowSwitchScreen(session: windowSwitch, core: core)
-        case .rooms:
-            return RoomsScreen(coordinator: core.roomCoordinator, session: core.roomSession, vm: vm)
-        case .roomWindows:
-            return RoomPickerScreen(
-                coordinator: core.roomCoordinator, session: core.roomSession, vm: vm)
-        case .schedule:
-            return ScheduleScreen(
-                store: calendarStore, clock: meetingClock, core: core, vm: vm,
-                openActions: openActions)
-        case .eventEditor:
-            return EventEditorScreen(
-                coordinator: core.calendarCoordinator, openMenuCorner: menuCorner,
-                openInputMenu: openInputOptions)
-        case .customCommandEditor:
-            return CustomCommandEditorScreen(
-                coordinator: core.customCommandCoordinator, openMenuCorner: menuCorner,
-                openInputMenu: openInputOptions)
-        case .customCommands:
-            return CustomCommandListScreen(
-                store: core.customCommands, coordinator: core.customCommandCoordinator,
-                vm: vm, metrics: metrics, openActions: openActions)
-        case .meetingDetails:
-            return MeetingDetailsScreen(store: calendarStore, core: core)
         case .clipboard:
             return ClipboardScreen(
                 store: store, core: core, vm: vm, openActions: openActions,
                 scrollToFollow: { scroll = ScrollIntent(kind: .follow) })
-        case .ai:
-            return AIScreen(
-                vm: vm, metrics: metrics, chat: quickAI,
-                coordinator: core.quickAICoordinator, chatCoordinator: core.aiChatCoordinator,
-                openAttachments: toggleAIAttachments)
-        case .aiHistory:
-            return ChatHistoryScreen(
-                history: core.chatHistory, chat: quickAI, coordinator: core.quickAICoordinator,
-                vm: vm, openActions: openActions, metrics: metrics)
-        case .dictionary:
-            return DictionaryScreen(session: dictionary, core: core, vm: vm)
-        case .calculatorHistory:
-            return CalculatorHistoryScreen(
-                history: calcHistory, currencyRates: currencyRates, core: core, vm: vm,
-                openActions: openActions)
-        case .extensionCommand:
-            return ExtensionCommandScreen(
-                screen: extensionScreen, extensions: extensions, vm: vm, openActions: openActions)
         }
-    }
-
-    private var extensionScreen: ExtensionScreen {
-        guard vm.mode == .extensionCommand, case .rendered(let tree) = extensions.state else {
-            return .empty
-        }
-        return ExtensionScreen(tree: tree, query: vm.query)
-    }
-
-    private func handleFormReturn(_ press: KeyPress) -> KeyPress.Result {
-        guard !vm.isEditingField, !vm.isComposing else { return .ignored }
-        let modifiers = press.modifiers.intersection([.command, .control, .option, .shift])
-        guard modifiers == .command else { return .ignored }
-        activateSelection()
-        return .handled
-    }
-
-    private var isExtensionForm: Bool {
-        vm.mode == .extensionCommand && extensionScreen.kind == .form
     }
 
     /// Selection clamped into the results: one source for highlight, preview and activation.
@@ -205,15 +110,6 @@ struct RootPaletteView: View {
             })
     }
 
-    private var dictionaryScopeContent: PopoverMenuContent {
-        PopoverMenuContent(
-            items: DictionaryScope.allCases.map { scope in
-                PopoverMenuItem(title: scope.title, systemImage: scope.systemImage) {
-                    dictionary.select(scope)
-                }
-            })
-    }
-
     private var appMenuContent: PopoverMenuContent {
         let appName = Bundle.main.appDisplayName
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
@@ -222,26 +118,9 @@ struct RootPaletteView: View {
             header: title,
             items: [
                 PopoverMenuItem(
-                    title: String(localized: "Check for Updates"), systemImage: "arrow.down.circle"
-                ) {
-                    core.updateCoordinator.checkForUpdates()
-                },
-                PopoverMenuItem(
-                    title: String(localized: "Changelog"),
-                    systemImage: "clock.arrow.trianglehead.2.counterclockwise.rotate.90"
-                ) {
-                    if let url = URL(string: "https://tinycast.dev/changelog/") {
-                        openURL(url)
-                    }
-                },
-                PopoverMenuItem(
-                    title: String(localized: "About Tinycast"), systemImage: "info.circle",
-                    startsSection: true
+                    title: String(localized: "About \(appName)"), systemImage: "info.circle"
                 ) {
                     core.settingsCoordinator.showAbout()
-                },
-                PopoverMenuItem(title: String(localized: "Support Tinycast"), systemImage: "heart") {
-                    core.supportCoordinator.showSupport()
                 },
                 PopoverMenuItem(
                     title: String(localized: "Settings"), systemImage: "gearshape", shortcut: "⌘,"
@@ -281,41 +160,11 @@ struct RootPaletteView: View {
             return headerMenu(fileSearchFilterContent, width: metrics.size.fileSearchFilterMenuWidth)
         case .emojiCategory:
             return headerMenu(emojiCategoryContent, width: metrics.size.emojiCategoryMenuWidth)
-        case .dictionaryScope:
-            return headerMenu(dictionaryScopeContent, width: metrics.size.fileSearchFilterMenuWidth)
-        case .aiModel:
-            return headerMenu(
-                AIModelMenu.models(coordinator: core.aiChatCoordinator, chat: quickAI),
-                width: metrics.size.menuWidth)
-        case .aiReasoning:
-            return headerMenu(
-                AIModelMenu.reasoning(
-                    coordinator: core.aiChatCoordinator, chat: quickAI),
-                width: metrics.size.menuWidth)
-        case .aiAttachments:
-            guard !quickAI.pendingAttachments.isEmpty else { return nil }
-            return headerMenu(
-                AIModelMenu.attachments(
-                    coordinator: core.aiChatCoordinator, chat: quickAI),
-                width: metrics.size.menuWidth)
         case .argumentOptions:
             guard let field = argumentOptionsField,
                 let popover = headerAccessory?.optionsMenu(field)
             else { return nil }
             return headerMenu(popover, width: metrics.size.menuWidth)
-        case .inputOptions(let corner):
-            guard let inputOptions else { return nil }
-            let width: CGFloat =
-                switch corner {
-                case .belowControl(let frame, _): max(metrics.size.formMenuMinimumWidth, frame.width)
-                default: metrics.size.formMenuMinimumWidth
-                }
-            return headerMenu(
-                inputOptions, width: width, extraRowsHeight: metrics.size.formMenuExtraRowsHeight)
-        case .extensionAccessory:
-            return extensionCommandScreen?.searchAccessoryMenu(
-                searchQuery: ActionMenuSearchQuery(vm.menuQuery),
-                menuSelection: $menuSelection, onActivate: activateMenuItem)
         case nil: return nil
         }
     }
@@ -325,7 +174,6 @@ struct RootPaletteView: View {
         let screen = screen
         let count = screen.rows.count
         let sel = selection(count: count)
-        // An extension's Form has no rows to count, but ↵ still acts.
         let showActionGroup =
             (count > 0 || screen.actsWithoutRows)
             && screen.hasPrimaryAction(at: sel)
@@ -438,20 +286,7 @@ struct RootPaletteView: View {
                 land(restoringSelection: true)
                 if vm.mode == .fileSearch { fileSearch.search(vm.query, filter: vm.fileSearchFilter) }
                 if vm.mode == .launcher { core.fileSearchCoordinator.searchFromLauncher(vm.query) }
-                if vm.mode == .dictionary { dictionary.lookUp(vm.query) }
-                if vm.mode == .menuSearch { menuSearch.filter(vm.query) }
-                if vm.mode == .switchWindows { windowSwitch.filter(vm.query) }
-                // A command that took over the search text filters its own list.
-                if vm.mode == .extensionCommand, let handler = extensionScreen.searchTextHandler {
-                    extensions.dispatch(handler: handler, arguments: [vm.query])
-                }
             }
-            // Anything typed while the command was still starting predates its handler.
-            .onChange(of: extensionScreen.searchTextHandler) { previous, handler in
-                guard previous == nil, let handler, !vm.query.isEmpty else { return }
-                extensions.dispatch(handler: handler, arguments: [vm.query])
-            }
-            .modifier(ExtensionSelectionForwarder(screen: extensionScreen, selection: vm.selection))
             // A narrower list means the old index points at a different row, or at none.
             .onChange(of: vm.clipboardFilter) { land(restoringSelection: true) }
             // The filter is part of the query, so narrowing re-runs it rather than thinning rows.
@@ -475,20 +310,6 @@ struct RootPaletteView: View {
                     core.fileSearchCoordinator.searchFromLauncher(vm.query)
                 } else {
                     fileSearch.cancel()
-                }
-                if vm.mode == .dictionary {
-                    dictionary.refreshScopes()
-                    dictionary.lookUp(vm.query)
-                } else {
-                    dictionary.reset()
-                }
-                if vm.mode != .menuSearch { menuSearch.reset() }
-                if vm.mode != .switchWindows { windowSwitch.reset() }
-                if vm.mode != .meetingDetails { calendarStore.clearDetails() }
-                if vm.mode != .rooms, vm.mode != .roomWindows { core.roomCoordinator.screensDidClose() }
-                // Leaving the screen any other way than Escape still ends the command's session.
-                if vm.mode != .extensionCommand, extensions.running != nil {
-                    Task { await extensions.stop() }
                 }
             }
             // `prepare` may change nothing else, so this still lands the list as freshly opened.
@@ -597,8 +418,6 @@ struct RootPaletteView: View {
                     activateCompactSelection()
                     return .handled
                 }
-                if vm.mode.isNativeEditor { return .ignored }
-                if isExtensionForm { return handleFormReturn(press) }
                 let screen = screen
                 guard command || option else {
                     guard !vm.isComposing else { return .ignored }
@@ -637,8 +456,6 @@ struct RootPaletteView: View {
                     returnFocusToSearchField()
                 case .clearQuery:
                     vm.query = ""
-                case .exitExtensionScreen:
-                    core.extensionCoordinator.exitExtensionScreen()
                 case .goBack:
                     goBack()
                 case .collapsePalette:
@@ -660,10 +477,6 @@ struct RootPaletteView: View {
                 advanceTabFocus(backwards: press.modifiers.contains(.shift))
                 return .handled
             }
-            .modifier(
-                ExtensionShortcutKeys(
-                    screen: { menuOpen ? nil : screen as? ExtensionCommandScreen }, selection: sel)
-            )
             .onKeyPress(phases: .down) { press in
                 guard press.modifiers.contains(.command),
                     ASCIIKeyboardLayout.matches(press.key, character: "k")
@@ -750,7 +563,6 @@ struct RootPaletteView: View {
                 Task { @MainActor in focusPendingArgument() }
             }
             .onChange(of: argumentFocused) { _, field in vm.noteEditingField(field != nil) }
-            .onChange(of: quickAI.pendingAttachments.map(\.id)) { refreshAttachmentsMenu() }
     }
 
     private var compactCommands: [CommandID] {
@@ -814,10 +626,6 @@ struct RootPaletteView: View {
                 // Given room last: at the default priority it would split it with the field.
                 Spacer(minLength: 0).layoutPriority(-1)
             }
-            if tabOpensChat {
-                headerGutter(width: metrics.spacing.md)
-                quickAITabHint
-            }
             if !isCollapsed, vm.mode == .clipboard {
                 headerGutter(width: metrics.spacing.md)
                 ClipboardFilterButton(
@@ -841,38 +649,6 @@ struct RootPaletteView: View {
                     help: String(localized: "Filter by category  ⌘P"),
                     action: toggleEmojiCategory)
             }
-            if !isCollapsed, vm.mode == .dictionary, dictionary.hasThesaurus {
-                headerGutter(width: metrics.spacing.md)
-                HeaderMenuButton(
-                    title: dictionary.scope.title, systemImage: dictionary.scope.systemImage,
-                    isOpen: openMenu == .dictionaryScope,
-                    help: String(localized: "Dictionary or thesaurus  ⌘P"),
-                    action: toggleDictionaryScope)
-            }
-            if !isCollapsed, vm.mode == .ai {
-                headerGutter(width: metrics.spacing.md)
-                AIModelButton(
-                    title: core.aiChatCoordinator.selectedModelTitle(for: quickAI),
-                    icon: core.aiChatCoordinator.selectedModelIcon(for: quickAI),
-                    isOpen: openMenu == .aiModel,
-                    action: toggleAIModel)
-                if !core.aiChatCoordinator.reasoningEfforts(for: quickAI).isEmpty {
-                    headerGutter(width: metrics.spacing.md)
-                    AIReasoningButton(
-                        title: core.aiChatCoordinator.selectedReasoningTitle(for: quickAI),
-                        isOpen: openMenu == .aiReasoning,
-                        action: toggleAIReasoning)
-                }
-            }
-            if !isCollapsed, let command = extensionCommandScreen,
-                let accessory = command.searchAccessory
-            {
-                headerGutter(width: metrics.spacing.md)
-                command.searchAccessoryButton(
-                    accessory, isOpen: openMenu == .extensionAccessory,
-                    action: toggleExtensionSearchAccessory)
-            }
-            if isCollapsed { UpdatePill() }
             // The slack above and below, so the pill stays concentric with the capsule.
             headerGutter(width: isCollapsed ? metrics.size.headerPadding : metrics.spacing.md * 2)
         }
@@ -883,39 +659,11 @@ struct RootPaletteView: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// Mode-gated ahead of the cast, which would otherwise cost every other mode a list build.
-    private var extensionCommandScreen: ExtensionCommandScreen? {
-        guard vm.mode == .extensionCommand else { return nil }
-        return screen as? ExtensionCommandScreen
-    }
-
     /// Whichever screen offers one; the compact bar has no room for it.
     private var headerAccessory: PaletteHeaderAccessory? {
         guard !isCollapsed else { return nil }
         let screen = screen
         return screen.headerAccessory(at: selection(in: screen), focus: $argumentFocused)
-    }
-
-    /// Nothing else advertises Tab, so the launcher says where it goes.
-    private var quickAITabHint: some View {
-        BarButton(chrome: .rounded, action: cycleMode) {
-            HStack(spacing: metrics.spacing.sm) {
-                Text("Quick AI")
-                    .font(metrics.typography.bar)
-                    .foregroundStyle(Theme.Colors.textSecondary)
-                KeyCapChip(text: "⇥", style: .outline)
-                    .accessibilityHidden(true)
-            }
-        }
-        .help("Press Tab to ask Quick AI")
-    }
-
-    /// Resolved through `PaletteTabAction`, so the hint cannot promise the wrong destination.
-    private var tabOpensChat: Bool {
-        guard !isCollapsed, headerAccessory?.fieldNames.isEmpty ?? true else { return false }
-        return PaletteTabAction.resolve(
-            mode: vm.mode, aiEnabled: settings.aiEnabled,
-            clipboardEnabled: settings.clipboardEnabled) == .ask
     }
 
     private var hidesSearchField: Bool { !isCollapsed && screen.hidesSearchField }
@@ -959,10 +707,7 @@ struct RootPaletteView: View {
 
     private var searchPrompt: String {
         // Squeezed to the caret, the field has no room for a prompt; beside one it keeps it.
-        if headerAccessory?.placement == .afterQuery, vm.mode != .ai { return "" }
-        if vm.mode == .extensionCommand, let placeholder = extensionScreen.searchPlaceholder {
-            return placeholder
-        }
+        if headerAccessory?.placement == .afterQuery { return "" }
         return vm.mode.placeholder
     }
 
@@ -1020,11 +765,7 @@ struct RootPaletteView: View {
     ) -> some View {
         // Floating controls, no bar; the edge dissolve ghosts the rows passing beneath.
         HStack(spacing: 0) {
-            HStack(spacing: 0) {
-                appMenuButton
-                UpdatePill()
-            }
-            .modifier(ExtensionToastSlot(extensions: extensions, showing: vm.mode == .extensionCommand))
+            appMenuButton
             if showActionGroup {
                 actionGroup(
                     pillLabel: pillLabel, formPrimaryShortcut: formPrimaryShortcut,
@@ -1118,16 +859,10 @@ struct RootPaletteView: View {
     }
 
     private func performFilterAction() -> Bool {
-        switch PaletteFilterAction.resolve(
-            collapsed: isCollapsed, mode: vm.mode,
-            commandHasAccessory: extensionCommandScreen?.searchAccessory != nil)
-        {
-        case .extensionAccessory: toggleExtensionSearchAccessory()
+        switch PaletteFilterAction.resolve(collapsed: isCollapsed, mode: vm.mode) {
         case .clipboardFilter: toggleClipboardFilter()
         case .fileSearchFilter: toggleFileSearchFilter()
         case .emojiCategory: toggleEmojiCategory()
-        case .dictionaryScope: toggleDictionaryScope()
-        case .aiModel: toggleAIModel()
         case .ignored: return false
         }
         return true
@@ -1140,66 +875,6 @@ struct RootPaletteView: View {
         }
         let active = EmojiCategoryFilter.allCases.firstIndex(of: vm.emojiCategoryFilter) ?? 0
         open(.emojiCategory, highlighting: active)
-    }
-
-    private func toggleDictionaryScope() {
-        if openMenu == .dictionaryScope {
-            closeMenus()
-            return
-        }
-        guard dictionary.hasThesaurus else { return }
-        let active = DictionaryScope.allCases.firstIndex(of: dictionary.scope) ?? 0
-        open(.dictionaryScope, highlighting: active)
-    }
-
-    private func toggleExtensionSearchAccessory() {
-        if openMenu == .extensionAccessory {
-            closeMenus()
-            return
-        }
-        guard let accessory = extensionCommandScreen?.searchAccessory else { return }
-        let value = extensions.accessorySelection(accessory)
-        open(.extensionAccessory, highlighting: accessory.index(of: value))
-    }
-
-    private func toggleAIModel() {
-        if openMenu == .aiModel {
-            closeMenus()
-            return
-        }
-        let refreshTask = core.aiChatCoordinator.prepareModelSwitcher()
-        open(.aiModel, highlighting: aiModelHighlight)
-        Task { @MainActor in
-            await refreshTask.value
-            guard openMenu == .aiModel else { return }
-            menuSelection = aiModelHighlight
-            syncMenuPanel(presenting: false)
-        }
-    }
-
-    private var quickAI: AIChatState { core.aiChats.quickAI }
-
-    private var aiModelHighlight: Int {
-        AIModelMenu.modelHighlight(coordinator: core.aiChatCoordinator, chat: quickAI)
-    }
-
-    private func toggleAIAttachments() {
-        if openMenu == .aiAttachments {
-            closeMenus()
-            return
-        }
-        open(.aiAttachments, highlighting: 0)
-    }
-
-    private func toggleAIReasoning() {
-        if openMenu == .aiReasoning {
-            closeMenus()
-            return
-        }
-        open(
-            .aiReasoning,
-            highlighting: AIModelMenu.reasoningHighlight(
-                coordinator: core.aiChatCoordinator, chat: quickAI))
     }
 
     /// Every header menu states its own width, so resizing one never moves another.
@@ -1228,17 +903,9 @@ struct RootPaletteView: View {
         if menuOpen { searchFocused = !screen.hidesSearchField }
         openMenu = nil
         argumentOptionsField = nil
-        inputOptions = nil
         vm.menuQuery = ""
         // Stated here rather than mirrored later: the window delegate reads it during this turn.
         vm.menuOpen = false
-    }
-
-    private func openInputOptions(
-        _ content: PopoverMenuContent, corner: MenuPanelCorner, selection: Int
-    ) {
-        inputOptions = content
-        open(.inputOptions(corner), highlighting: selection)
     }
 
     private func menuQueryChanged() {
@@ -1270,11 +937,6 @@ struct RootPaletteView: View {
         let navigationModifiers = modifiers.intersection([.command, .control, .option, .shift])
         if event.charactersIgnoringModifiers == "\u{1B}" {
             escapeMenu()
-            return true
-        }
-        if vm.mode.isNativeEditor,
-            (hostWindow as? PalettePanel)?.onCommandShortcut?(event) == true
-        {
             return true
         }
         switch event.specialKey {
@@ -1360,26 +1022,12 @@ struct RootPaletteView: View {
         syncMenuPanel(presenting: false)
     }
 
-    /// A row is addressed by index, so a file staged or dropped under the open menu re-lays it.
-    private func refreshAttachmentsMenu() {
-        guard openMenu == .aiAttachments else { return }
-        guard let content = menuContent else {
-            closeMenus()
-            return
-        }
-        menuSelection = min(menuSelection, max(content.rowCount - 1, 0))
-        syncMenuPanel(presenting: false)
-    }
-
     private var menuCorner: MenuPanelCorner? {
         switch openMenu {
         case .app: .bottomLeading
         case .actions: .bottomTrailing
         case .argumentOptions: .belowHeaderTrailing
-        case .inputOptions(let corner): corner
-        case .clipboardFilter, .fileSearchFilter, .emojiCategory, .dictionaryScope, .aiModel,
-            .aiReasoning,
-            .aiAttachments, .extensionAccessory:
+        case .clipboardFilter, .fileSearchFilter, .emojiCategory:
             .belowHeaderTrailing
         case nil: nil
         }
@@ -1463,7 +1111,7 @@ struct RootPaletteView: View {
         // Close first: an action opening a window must find the palette key, or nothing hides it.
         closeMenus()
         // A mouse click on a row takes the caret with it; menus close back into the field.
-        if argumentFocused == nil, !vm.mode.isNativeEditor { searchFocused = true }
+        if argumentFocused == nil { searchFocused = true }
         content.activate(index)
     }
 
@@ -1475,16 +1123,11 @@ struct RootPaletteView: View {
 
     /// A ring hop leaves a step back — except the hop closing the ring on the launcher, its root.
     private func cycleMode() {
-        switch PaletteTabAction.resolve(
-            mode: vm.mode, aiEnabled: settings.aiEnabled,
-            clipboardEnabled: settings.clipboardEnabled)
-        {
+        switch PaletteTabAction.resolve(mode: vm.mode, clipboardEnabled: settings.clipboardEnabled) {
         case .carryQuery(.launcher):
             vm.mode = .launcher
             vm.resetNavigation()
         case .carryQuery(let mode): vm.pushCarryingQuery(mode: mode)
-        case .freshScreen(let mode): vm.push(mode: mode)
-        case .ask: core.quickAICoordinator.ask(vm.query)
         }
     }
 
@@ -1552,39 +1195,14 @@ struct RootPaletteView: View {
         open(.argumentOptions, highlighting: 0)
     }
 
-    /// An extension keeps its own stack, so it can have a step back the palette cannot see.
-    private var hasBackStep: Bool {
-        vm.canGoBack || (vm.mode == .extensionCommand && extensions.navigationDepth > 1)
-    }
-
     /// Never promises a step the click does not take: a root screen closes rather than backs.
     private var backHelp: String {
-        hasBackStep
+        vm.canGoBack
             ? String(localized: "Esc to go back or ⌘ Esc to go to root search")
             : String(localized: "Esc to close or ⌘ Esc to go to root search")
     }
 
     private func goBack() {
-        if vm.mode == .customCommandEditor {
-            core.customCommandCoordinator.cancelCustomCommandEditing()
-            return
-        }
-        if vm.mode == .eventEditor {
-            core.calendarCoordinator.cancelEventEditing()
-            return
-        }
-        if vm.mode == .quicklinkEditor {
-            core.quicklinkCoordinator.cancelQuicklinkEditing()
-            return
-        }
-        if vm.mode == .snippetEditor {
-            core.snippetCoordinator.cancelSnippetEditing()
-            return
-        }
-        if vm.mode == .extensionCommand {
-            core.extensionCoordinator.exitExtensionScreen()
-            return
-        }
         if !vm.pop() { core.paletteCoordinator.hidePalette() }
     }
 
@@ -1605,17 +1223,11 @@ struct RootPaletteView: View {
 /// The palette's in-window menus. One optional of these is the whole "only one is open" invariant.
 private enum OpenMenu: Equatable {
     case actions
-    case extensionAccessory
     case argumentOptions
-    case inputOptions(MenuPanelCorner)
     case app
     case clipboardFilter
     case fileSearchFilter
     case emojiCategory
-    case dictionaryScope
-    case aiModel
-    case aiReasoning
-    case aiAttachments
 }
 
 /// Reads visibility in its own body, so a summon never re-renders the palette's.

@@ -9,13 +9,9 @@ enum SharedChange: Codable, Sendable {
 
 /// Shared state kept outside `UserDefaults`, re-read whole when the other role changes it.
 enum SharedDomain: String, Codable, CaseIterable, Sendable {
-    case quicklinks
-    case chatPresets
-    case customQuickActions
     case launchAtLogin
     case launcherRanking
     case frequentEmoji
-    case calculatorHistory
 }
 
 /// Keeps two roles' copies of shared state in step: a change says what to re-read, never how.

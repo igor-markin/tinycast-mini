@@ -7,29 +7,19 @@ final class PaletteCoordinator {
     private let settings: AppSettings
     private let appIndex: AppIndex
     private let fileSearch: FileSearchSession
-    private let menuSearch: MenuSearchSession
-    private let windowSwitch: WindowSwitchSession
     private let windowController: PaletteWindowController
-    /// Features whose launcher rows are read from outside Tinycast re-read them on each open.
-    var onLauncherShown: (() -> Void)?
-    /// Screens that snapshot other apps re-read them on every open, a restored one included.
-    var onScreenOpening: ((PaletteMode) -> Void)?
 
     init(
         palette: PaletteState,
         settings: AppSettings,
         appIndex: AppIndex,
         fileSearch: FileSearchSession,
-        menuSearch: MenuSearchSession,
-        windowSwitch: WindowSwitchSession,
         windowController: PaletteWindowController
     ) {
         self.palette = palette
         self.settings = settings
         self.appIndex = appIndex
         self.fileSearch = fileSearch
-        self.menuSearch = menuSearch
-        self.windowSwitch = windowSwitch
         self.windowController = windowController
     }
 
@@ -95,16 +85,11 @@ final class PaletteCoordinator {
         if let query { palette.query = query }
         // A restored empty field has nothing to keep open, so compact mode summons the bar again.
         if !windowController.isVisible, queryIsBlank { palette.forceExpanded = false }
-        // Before the show: `targetApp` must still name the app in front, and no row may pop in.
-        onScreenOpening?(palette.mode)
         windowController.show()
         if palette.mode == .fileSearch { fileSearch.search(palette.query) }
-        if palette.mode == .menuSearch { menuSearch.filter(palette.query) }
-        if palette.mode == .switchWindows { windowSwitch.filter(palette.query) }
         // Re-scan on open so an app uninstalled since the last scan drops out of the launcher.
         if palette.mode == .launcher {
             Task { await appIndex.refresh() }
-            onLauncherShown?()
         }
     }
 
@@ -120,8 +105,6 @@ final class PaletteCoordinator {
     }
 
     func hidePalette(restoreFocus: Bool = true) {
-        menuSearch.reset()
-        windowSwitch.reset()
         windowController.hide(restoreFocus: restoreFocus)
     }
 

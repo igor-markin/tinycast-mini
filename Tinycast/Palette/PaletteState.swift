@@ -98,9 +98,7 @@ final class PaletteState {
     }
 
     func push(mode: PaletteMode) {
-        if !self.mode.isNativeEditor {
-            backStack.append(PaletteFrame(mode: self.mode, query: query, selection: selection))
-        }
+        backStack.append(PaletteFrame(mode: self.mode, query: query, selection: selection))
         replace(mode: mode)
     }
 
