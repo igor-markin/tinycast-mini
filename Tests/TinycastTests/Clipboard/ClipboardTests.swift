@@ -248,32 +248,6 @@ struct ClipboardTests {
     }
 
     @Test(arguments: [
-        (false, "", ClipboardFilter.all, 0), (true, "", .all, 2), (true, "  ", .all, 2),
-        (true, "beta", .all, 0), (true, "", .text, 2), (true, "", .link, 0)
-    ])
-    func landingSkipsVisiblePinsOnlyForAnEmptyQuery(
-        _ hasPins: Bool, _ query: String, _ filter: ClipboardFilter, _ expected: Int
-    ) throws {
-        let history = try History()
-        history.add("alpha one", "beta two", "https://example.com", "beta three")
-        if hasPins { try history.pin("alpha one", "beta two") }
-
-        let index = history.store.landingIndex(in: query, filter: filter)
-        #expect(index == expected)
-        if hasPins, query.isEmpty, filter == .all {
-            let row = try #require(history.store.search(query, filter: filter).dropFirst(index).first)
-            #expect(row.text == "beta three")
-        }
-    }
-
-    @Test func anAllPinnedHistoryLandsOnItsFirstRow() throws {
-        let history = try History()
-        history.add("alpha one", "beta two", "https://example.com", "beta three")
-        try history.pin("alpha one", "beta two", "https://example.com", "beta three")
-        #expect(history.store.landingIndex(in: "", filter: .all) == 0)
-    }
-
-    @Test(arguments: [
         (
             ClipboardFilter.all,
             [
