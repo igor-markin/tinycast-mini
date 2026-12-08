@@ -432,6 +432,44 @@ final class ClipboardStore {
         if item.isPinned { unpin(item) } else { pin(item) }
     }
 
+    /// The pin one place above (`up`) or below `item` in the Pinned section, if any.
+    private func pinnedNeighbor(of item: ClipboardItem, up: Bool) -> ClipboardItem? {
+        let pins = pinnedItems
+        guard let index = pins.firstIndex(where: { $0.id == item.id }) else { return nil }
+        let target = up ? index - 1 : index + 1
+        return pins.indices.contains(target) ? pins[target] : nil
+    }
+
+    func canMovePinned(_ item: ClipboardItem, up: Bool) -> Bool {
+        item.isPinned && pinnedNeighbor(of: item, up: up) != nil
+    }
+
+    /// Swaps pin stamps with the neighbouring pin, so the Pinned section's order is the user's.
+    func movePinned(_ item: ClipboardItem, up: Bool) {
+        guard let current = items.first(where: { $0.id == item.id }), let mine = current.pinnedAt,
+            let neighbor = pinnedNeighbor(of: current, up: up), let theirs = neighbor.pinnedAt,
+            let stmt = prepare("UPDATE items SET pinned_at = ?1 WHERE id = ?2")
+        else { return }
+        defer { sqlite3_finalize(stmt) }
+        // Equal stamps would not reorder, so the lower one is nudged apart.
+        let (newMine, newTheirs) = mine == theirs
+            ? (up ? (theirs.addingTimeInterval(-0.001), mine) : (theirs.addingTimeInterval(0.001), mine))
+            : (theirs, mine)
+        for (id, stamp) in [(current.id, newMine), (neighbor.id, newTheirs)] {
+            sqlite3_bind_double(stmt, 1, stamp.timeIntervalSince1970)
+            sqlite3_bind_text(stmt, 2, id.uuidString, -1, SQLITE_TRANSIENT)
+            sqlite3_step(stmt)
+            sqlite3_reset(stmt)
+            sqlite3_clear_bindings(stmt)
+        }
+        var updated = items
+        for (index, row) in updated.enumerated() {
+            if row.id == current.id { updated[index] = row.with(pinnedAt: newMine) }
+            if row.id == neighbor.id { updated[index] = row.with(pinnedAt: newTheirs) }
+        }
+        items = updated
+    }
+
     func updateText(_ text: String, of item: ClipboardItem) throws(UpdateError) -> ClipboardItem? {
         guard item.kind == .text else { return nil }
         guard text.count <= Self.maxTextLength else { throw .tooLong }

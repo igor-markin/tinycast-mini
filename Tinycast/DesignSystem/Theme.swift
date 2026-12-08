@@ -20,12 +20,6 @@ enum Theme {
         static let xxxl: CGFloat = 28
         /// Gap under a category header, shared by every palette list's `SectionHeader`.
         static let sectionHeaderBottom: CGFloat = 4
-        /// Clearance under the last message, so its actions row belongs to it, not to the footer.
-        static let chatTranscriptBottom: CGFloat = 28
-        /// A stream grows the transcript as the reader descends, so an exact-bottom test runs away.
-        static let chatFollowTailSlack: CGFloat = 44
-        /// Extra leading between a transcript's lines, so a long reply reads as paragraphs.
-        static let chatLine: CGFloat = 4
         /// Space above every header but the first, reading as the previous section's close.
         static let sectionSpacing: CGFloat = 12
         /// Emoji tiles need a little more separation so adjacent category grids stay distinct.
@@ -49,10 +43,7 @@ enum Theme {
         static let thumbnail: CGFloat = 6
         /// A shape small enough that `thumbnail` would round it into a circle.
         static let glyph: CGFloat = 2
-        /// A pill holding a square thumbnail; a full capsule fights the thumbnail's own corners.
-        static let attachmentChip: CGFloat = 8
         static let card: CGFloat = 10
-        static let codeBlock: CGFloat = 14
         static let keyCap: CGFloat = 6
         static let recorderKeyCap: CGFloat = 4
         static let tooltip: CGFloat = 8
@@ -90,14 +81,10 @@ enum Theme {
         static let dropGuideFadeThreshold: CGFloat = 36
         static let dropGuideFadeDistance: CGFloat = 180
         static let bottomBarHeight: CGFloat = 52
-        /// The unit a form's text area counts its minimum height in, so it scales with the interface.
-        static let textAreaUnit: CGFloat = 44
         static let barButtonHeight: CGFloat = 28
         static let rowIcon: CGFloat = 24
         static let resultRowIcon: CGFloat = 26
         static let colorDot: CGFloat = 8
-        static let calendarBarWidth: CGFloat = 3
-        static let calendarBarHeight: CGFloat = 18
         static let keyCap: CGFloat = 18
         static let recorderKeyCap: CGFloat = 16
         /// Fixed so the recorder can't resize as its binding changes.
@@ -114,11 +101,7 @@ enum Theme {
         static let compactKeyCap: CGFloat = 15
         static let heroKeyCap: CGFloat = 22
         static let menuButton: CGFloat = 36
-        /// Hit target for a chat message footer glyph; its caption symbol floats inside it.
-        static let chatMessageAction: CGFloat = 16
         static let hairline: CGFloat = 1
-        static let markdownListMarker: CGFloat = 20
-        static let markdownQuoteBar: CGFloat = 2
         /// The uninstall list's leading checkbox / lock glyph.
         static let checkbox: CGFloat = 16
         static let clipboardListWidth: CGFloat = 290
@@ -126,8 +109,6 @@ enum Theme {
         static let emojiGridInset: CGFloat = 16
         static let emojiCell: CGFloat = 56
         static let menuWidth: CGFloat = 276
-        static let formMenuMinimumWidth: CGFloat = 200
-        static let formMenuExtraRowsHeight: CGFloat = 20
         static let formFieldFocusStroke: CGFloat = 2
         static let actionMenuWidth: CGFloat = 320
         /// The clipboard type filter's menu; `menuWidth` is far too wide for six short rows.
@@ -152,14 +133,6 @@ enum Theme {
         static let menuBrandIcon: CGFloat = 14
         /// The same mark in a header bar button, matched to the callout symbol beside it.
         static let barBrandIcon: CGFloat = 12
-        /// A sent image in the transcript; a staged one is a small preview in a composer pill.
-        static let chatImageThumb: CGFloat = 96
-        static let chatAttachmentGlyph: CGFloat = 16
-        /// A staged file's preview in its pill, kept under the pill's height so it reads inside it.
-        static let chatAttachmentThumb: CGFloat = 18
-        static let chatAttachmentRemove: CGFloat = 14
-        /// Tighter than the gap inside the pill, so the thumbnail reads as filling it.
-        static let chatAttachmentInset: CGFloat = 3
         /// The clipboard preview's player; `VideoPlayer` expands unbounded without a height.
         static let clipboardMediaHeight: CGFloat = 260
         /// The preview pane is ~460pt wide, so 900px stays crisp at 2× without over-decoding.
@@ -174,8 +147,6 @@ enum Theme {
         static let settingsDetailMinimum: CGFloat = 420
         static let settingsRowIcon: CGFloat = 20
         static let settingsRowButton: CGFloat = 24
-        static let chatSourceBadge: CGFloat = 18
-        static let chatJumpToLatest: CGFloat = 30
         static let settingsControlHeight: CGFloat = 28
         static let emojiSkinToneGlyph: CGFloat = 13
         /// One density preview; five fit across the Emoji settings detail pane.
@@ -193,25 +164,6 @@ enum Theme {
         static let dialogButtonHeight: CGFloat = menuButton - 2
         static let dialogSymbol: CGFloat = 28
         static let dialogSymbolContainer: CGFloat = 52
-        /// Shared measurement for dialog accessories and the volume-HUD glyph.
-        static let dialogIcon: CGFloat = 32
-        /// Wider than a dialog: a Quick Action's result is prose to read, not a sentence to answer.
-        static let quickActionPanel: CGFloat = 520
-        /// Matched to the title's cap height; a row-sized glyph beside it reads as an error.
-        static let quickActionHeaderIcon: CGFloat = 14
-        /// The dissolve ramp below each bar's clear zone, measured against text behind the title.
-        static let quickActionScrollFade: CGFloat = 40
-        /// Past this the result scrolls, so a long summary cannot grow the panel off the screen.
-        static let quickActionPanelBody: CGFloat = 320
-        /// Keeps a two-word grammar fix from collapsing the panel to a slot.
-        static let quickActionPanelMinBody: CGFloat = 44
-        /// Transient volume HUD shown after any volume or mute command.
-        static let hudWidth: CGFloat = 200
-        static let hudHeight: CGFloat = 100
-        /// Read-only volume bar geometry used by the HUD.
-        static let volumeTrackHeight: CGFloat = 6
-        /// Fixed slot for the level readout, sized to the widest string it ever holds.
-        static let volumeReadout: CGFloat = 38
     }
 
     enum Duration {
@@ -286,19 +238,13 @@ enum Theme {
         /// Pair with the matching `Size` for `KeyCapChip.Scale`.
         static let compactKeyCap = Font.caption2
         static let heroKeyCap = Font.body
-        static let markdownHeading1 = Font.title2.weight(.semibold)
-        static let markdownHeading2 = Font.title3.weight(.semibold)
-        static let markdownHeading3 = Font.headline
         static let code = Font.system(.callout, design: .monospaced)
-        static let inlineCode = Font.body.monospaced()
         static let bar = Font.callout.weight(.medium)
         /// A staged chat attachment's name beside the search text; the NSFont measures the chip.
         static let chip = Font.callout
-        @MainActor static let chipNSFont = NSFont.preferredFont(forTextStyle: .callout)
         /// A dropdown control's trailing chevron, deliberately smaller than the label it follows.
         static let disclosure = Font.caption.weight(.semibold)
         static let menuRow = Font.body
-        static let menuShortcut = Font.callout
         static let menuIcon = Font.body
         static let menuSymbolSize: CGFloat = 14
         static let menuSymbolWeight = Font.Weight.medium

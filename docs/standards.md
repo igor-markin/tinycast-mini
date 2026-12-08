@@ -14,7 +14,7 @@ Tinycast supports macOS 26 and later, with macOS 27 strongly preferred. Swift 6+
 concurrency is required. Prefer the latest Swift patterns and modern Apple APIs, following
 [`AGENTS.md`](../AGENTS.md#posture-modern-first-always).
 
-Verify API and language-feature availability against the SDK and compiler used by the build and CI.
+Verify API and language-feature availability against the SDK and compiler used by the build.
 Use direct availability checks where macOS 27+ APIs require them to preserve macOS 26 support. Do not
 introduce compatibility layers, legacy workarounds, support below macOS 26 or speculative fallbacks.
 Migration code lives only in `Migrations/` and is deleted after one stable release; see
@@ -52,7 +52,7 @@ Full detail in [architecture.md](architecture.md); the rules a new feature has t
   coordinator) and `Settings/` (its panes). A small one stays flat. Split when the flat folder stops being
   scannable, not on principle.
 - **`Model/` may not import AppKit or SwiftUI.** Everything from the environment is injected: the clock,
-  the filesystem, the home directory, the rates table. This is the enforced rule below.
+  the filesystem, the home directory. This is the enforced rule below.
 - New long-lived state belongs on `AppCore`, wired in `load()` or `start()`. Do not create a second
   singleton.
 - A Settings pane lives with its feature. Only a pane no feature owns lives in `Settings/Panes/`.
@@ -61,7 +61,7 @@ Full detail in [architecture.md](architecture.md); the rules a new feature has t
 
 Feature work reaches the app through a **coordinator**, called by `AppCore` and by views via
 `@Environment`. Confirmation gates live in the coordinator, never in the runner, which is what lets
-`ShellCommandRunner` and `SystemActionRunner` stay testable without a UI while the "are you sure?" step
+`UninstallRunner` stay testable without a UI while the "are you sure?" step
 remains unbypassable.
 
 ## Naming
@@ -276,12 +276,10 @@ the catalog (Xcode's own build does the same in the IDE). The six privacy prompt
 - **A count is one interpolated string** (`"\(count) items"`) with plural variations in the catalog, never
   a `== 1 ?` branch.
 - **Not language, not in the catalog**: glyphs, separators and samples are `Text(verbatim:)`.
-- **Never localized**: anything from macOS, the user or an extension (app and pane names, user
-  content, everything a Raycast extension supplies or receives) and persisted formats, identifiers,
-  log text, prompts sent to a model, and what the calculator parses.
-- **Tinycast's own command names are translated and stay findable in English**: `CommandID`,
-  `SystemAction` and `WindowCommand` keep their English source as `englishName`, which the launcher
-  indexes as an alternate title.
+- **Never localized**: anything from macOS or the user (app and pane names, user
+  content) and persisted formats, identifiers, log text, and what the calculator parses.
+- **Tinycast's own command names are translated and stay findable in English**: `CommandID`
+  keeps its English source as `englishName`, which the launcher indexes as an alternate title.
 
 On a fresh installation, Tinycast selects the Mac's primary language if supported, otherwise English,
 and saves that choice before any localization lookup. It does not keep following the Mac's language.

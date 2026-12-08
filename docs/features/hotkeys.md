@@ -7,10 +7,9 @@
   `.doubleTap(DoubleTapModifier)`, sided `.modifier` / `.doubleModifier`, `.globe`, or `.doubleGlobe`.
 - `HotKeyCenter` wraps Carbon's `RegisterEventHotKey`. `HotKeyManager` takes a
   `HotKeyRegistering` so tests can check which shortcuts it would register.
-- Dictation alone also observes Carbon's key-release event for hold-to-talk.
 - `DoubleTapModifier` / `DoubleTapDetector`: the double-tap recognizer.
 - `ModifierKey` / `ModifierKeyDetector`: reported sides, lone presses, taps and holds.
-- `ModifierTapMonitor` owns the modifier-only tap and Dictation's hold and release callbacks.
+- `ModifierTapMonitor` owns the modifier-only tap.
   Its installer accepts a private Mach port for the dispatch suite.
 
 `HotKeyManager` owns them all: persistence, conflict lookup, and dispatch. Every action reads and
@@ -18,7 +17,7 @@ writes one `HotKeyBinding`, so all cases share persistence, conflict detection, 
 the keycap rendering; only the _engine_ differs.
 
 Carbon's dispatcher enters through an explicit `@MainActor` callback. Press and release handlers
-return `OSStatus` synchronously, preserving event order and hold-to-talk release handling.
+return `OSStatus` synchronously, preserving event order.
 
 Onboarding's last step listens instead of waiting for a click: `startListening(for:)` opens a
 `.live` capture that stays on while the window is key. It records combinations and double taps as
@@ -78,27 +77,11 @@ keeps a dropped search scope from deleting a working shortcut, and running on un
 covers LaunchServices still resolving an app for a few seconds after it is trashed.
 
 Shortcuts are also spelled as typeable chords (`ctrl+option+left`) in the opt-in
-[settings file](settings-file.md), all but those of content, extensions and Apple Shortcuts.
+[settings file](settings-file.md).
 `HotKeySpelling` is that grammar; `HotKeySettingsFile` applies through `setBinding`, so `UserDefaults`
 stays the one store either way.
 
-System Settings panes use `boundPaneBundleIDs`; custom commands, quicklinks, window layouts, rooms
-and custom window sizes use their stable UUIDs in `boundCustomCommandIDs`, `boundQuicklinkIDs`,
-`boundWindowLayoutIDs`, `boundWindowRoomIDs` and `boundCustomWindowSizeIDs`. Those five are the per-item case (unlike a fixed catalog, there is no `allCases` to walk), so each needs an index for `start()`
-to re-register from
-and to prune bindings whose record was deleted while Tinycast wasn't running. That prune is why
-`QuicklinkStore` loads at launch even when the feature is off
-(see [quicklinks.md](quicklinks.md#hotkeys)).
-Apple Shortcuts keep the same kind of index in `boundAppleShortcutIDs`, pruned not at launch but after
-the first successful read of the library, since a failed read looks exactly like deletion
-(see [apple-shortcuts.md](apple-shortcuts.md#sweeping-deleted-shortcuts)).
-
-Snippets index `StoredSnippet.ID`, the file's path, in `boundSnippetIDs`. The store runs only while
-the feature is on, so they are swept not at launch but on every snapshot, by
-`removeSnippetBindings`; a file that fails to parse still counts, since it is mid-edit rather than
-gone. A rename outside Tinycast or a new Snippets Folder therefore drops the shortcut, and none
-travels in a backup, where an imported snippet lands at a new path
-(see [snippets.md](snippets.md#shortcuts)).
+System Settings panes use `boundPaneBundleIDs`.
 
 `HotKeyBinding` takes the synthesised `Codable`, so a `.combo` writes
 `{"combo":{"_0":{"carbonKeyCode":N,"carbonModifiers":N}}}` and a `.doubleTap` writes
@@ -107,35 +90,21 @@ but the guarantee that every decode runs through the initializer that masks devi
 `SettingsBackup.HotkeyBackup` stores the same values, so the backup file carries this shape too; only
 export → import within one build is guaranteed to round-trip.
 
-Every built-in command is bindable: `CommandID.hotKeyAction` answers `.command(self)` by default, and
-names the three exceptions. Open in Browser and Run Shell Command are query-driven (their input is the
-typed text a chord has none of), and Quit is withheld so no chord can terminate the app outright. The
-list is a deny-list rather than an allow-list, so a new command still arrives bindable without an edit
-there. A binding therefore persists under `hotkey.<command raw value>`, as in
+Every built-in command but Quit is bindable: `CommandID.hotKeyAction` answers `.command(self)` by
+default, and Quit is withheld so no chord can terminate the app outright. The list is a deny-list
+rather than an allow-list, so a new command still arrives bindable without an edit there. A binding therefore persists under `hotkey.<command raw value>`, as in
 `hotkey.command:clipboard-history`, which is also what puts a recorder on the command's row and a
-keycap on every launcher row. That row is in exactly one pane: Settings ▸ Commands, or the feature's
-own pane when `SettingsTab.ownedCommands` names it. `hotkey.togglePalette` is the one fixed action with
+keycap on every launcher row. A feature's own pane lists its commands, as `SettingsTab.ownedCommands`
+names them. `hotkey.togglePalette` is the one fixed action with
 no command row. `HotKeyManager` names them all through `CommandID`, so a conflict callout spells an
 action exactly as its command row does.
 
-The chord registers regardless of the launcher row. Search Files and Notes both
-re-check their feature switches before opening; see [file-search.md](file-search.md#invocation) and
-[notes.md](notes.md#ownership-and-enablement). A hidden launcher row does not disable its shortcut, but
-disabling the feature does: whatever `AppCore.allowsHotKeyAction` refuses, `HotKeyManager.applyAllowance`
-unregisters from Carbon, so the key reaches other apps rather than being swallowed and ignored.
-Disabling one snippet, quicklink or custom command does the same for its own shortcut. Snippets load
-after `start()`, so their shortcuts register once the store's `snippets` arrive.
-`SettingsBackup.HotkeyBackup` carries them as one `commands` map keyed by
-`CommandID` raw value.
-
-System actions and window commands are the fixed-catalog case: they persist under
-`hotkey.systemAction.<raw-id>` and `hotkey.windowCommand.<raw-id>`
-and need **no** bound-ID index, because `start()` and `conflictOwner` can just iterate `allCases` and
-`register` no-ops on an unbound item. While Window Management is off a window-command shortcut is
-unregistered, and `WindowCommandCoordinator.runWindowCommand` re-checks the switch for every other route
-(see [window-management.md](window-management.md)); a system-action shortcut likewise goes through
-`SystemActionCoordinator.runSystemAction(id:)`, so the confirmation gate holds for a hotkey exactly as it does for the
-palette.
+The chord registers regardless of the launcher row. Search Files re-checks its feature switch before
+opening; see [file-search.md](file-search.md#invocation). A hidden launcher row does not disable its
+shortcut, but disabling the feature does: whatever `AppCore.allowsHotKeyAction` refuses,
+`HotKeyManager.applyAllowance` unregisters from Carbon, so the key reaches other apps rather than
+being swallowed and ignored. `SettingsBackup.HotkeyBackup` carries the bindings as one `commands` map
+keyed by `CommandID` raw value.
 
 ## Modifier-only shortcuts
 
@@ -157,12 +126,6 @@ track Globe from the physical `kVK_Function` keycode, not just the fn flag, beca
 It shares the double-tap's listen-only monitor, permission warning, lifecycle and pause while
 recording. macOS may perform its own Globe action too; set “Press fn/Globe key to” to “Do Nothing” in
 Keyboard settings if it conflicts. Globe+key chords use Carbon registration, like other combos.
-
-Dictation's hold-to-talk mode reserves its single physical modifier across both tap gestures. It
-starts after 250 ms held alone, so ordinary modifier+key chords do not briefly start recording. Another
-key, modifier or mouse click cancels a pending or active hold; Return and Escape belong to the dictation
-panel while listening. Release finishes the recording. Pausing, rebinding, disabling Dictation,
-session changes and tap teardown cancel any hold. Double-tap bindings require toggle mode.
 
 ## Double-tap modifiers
 
@@ -379,8 +342,7 @@ Carbon hotkeys still fire inside Secure Input, and both remedies are built on th
   (`KeyShortcut.secureInputEquivalent(of:)`), rebuilt with the bindings and dropped when Secure Input
   ends. The Carbon event's device flags select Right Control without querying mutable keyboard state.
   Left Control never triggers Hyper. An existing Tinycast Control binding shares the registration and
-  still runs from Left Control; Dictation receives the release for whichever action began the press.
-  Rebuilding or pausing registrations cancels an outstanding hold. Carbon reserves these Control
+  still runs from Left Control. Carbon reserves these Control
   combinations during Secure Input even when Left Control has no Tinycast binding.
 
 The tap still sees a modifier's `flagsChanged` inside Secure Input, but never the key pressed between

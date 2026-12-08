@@ -28,7 +28,7 @@ any `.application` entry; it opens the `.uninstall` palette sub-screen scoped to
 
 ## Layers
 
-Same split as `WindowManagement`: a pure half that decides, an impure half that touches the disk.
+A pure half that decides, an impure half that touches the disk.
 
 | File                                                 | Role                                                                                                                         |
 | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -69,8 +69,8 @@ Two further guards on that rule:
   product, so `allowsBundleIDPrefixMatch` requires three components. `com.adobe` still matches itself.
 - **An installed sibling owns its own artifacts.** If any _other_ installed app's bundle ID is a
   longer match for the same component, that app owns it. Without this, uninstalling
-  `com.abueammar.tinycast` would also trash `com.abueammar.tinycast.beta` and `…​.dev`, separate
-  products that merely share a namespace, which is exactly the channel-isolation invariant in reverse.
+  `dev.markin.tinycast-mini` would also trash `dev.markin.tinycast-mini.dev`, a separate
+  product that merely shares a namespace, which is exactly the channel-isolation invariant in reverse.
 
 **`groupContainer`**: strips a leading `group.` and/or a 10-character Team ID (uppercase
 alphanumerics only, which is what stops an arbitrary `something.com.foo.Bar` being read as a
@@ -229,7 +229,7 @@ of publishing a false zero.
 
 ## The screen
 
-A `PaletteMode` case like Clipboard and Calculator History, so the back chevron, Escape,
+A `PaletteMode` case like Clipboard and Emoji, so the back chevron, Escape,
 bare-backspace exit, arrow nav and the menu-open input freeze all come from the shared contract (see
 [palette.md](palette.md)). It does **not** join the Tab cycle. The search field filters candidates by
 name or location; there is no sort control, and the footer's leading corner keeps the standard menu

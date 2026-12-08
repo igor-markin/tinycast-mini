@@ -30,16 +30,10 @@
 - **An image capture keeps the generation from its pasteboard poll.** Clear History and store close
   retire it across conversion and file writing; a stale capture inserts nothing and leaves no blob.
 - A database that cannot be opened is deleted and recreated. That is sound because a history is
-  captured rather than authored, and there is no UI for an unavailable clipboard; `QuicklinkStore`
-  deliberately does the opposite. It is **not** a licence to treat the file as disposable: it lives in
-  Application Support precisely because nothing else can put it back. The rebuild sets `wasRebuilt`,
-  so iCloud Sync merges the empty history again instead of deleting it from every Mac.
-- **Rowid order is the history's recency, synced rows included.** `applySynced` writes another
-  Mac's entries on its own connection off the main actor, in one transaction, then moves every row
-  from the earliest arrival on to fresh rowids in time order. Re-indexing FTS is what that costs,
-  about 70 µs a row, which is why it never runs on the main actor; the main connection's busy
-  timeout outlasts it, so a capture waits rather than failing. Anything that fails rolls the batch
-  back and comes back as ids to retry, and a removed row's blob is deleted only after the commit.
+  captured rather than authored, and there is no UI for an unavailable clipboard. It is **not** a licence to treat the file as disposable: it lives in
+  Application Support precisely because nothing else can put it back. The rebuild sets `wasRebuilt`.
+- **Rowid order is the history's recency.** `promote` moves a row to a fresh rowid, so the newest
+  entry always has the highest one.
 - **A link or an address is derived from the text, never persisted.** `ClipboardItem.Kind` holds
   only what capture can tell apart on the pasteboard (`text`, `image`, `file`), so improving the
   _classifier_ stays a code change rather than a database migration plus a backfill, while a new
@@ -103,7 +97,6 @@ pasteboard and the poller skips anything carrying it.
 A ⌘C Tinycast sends to read a selection can't carry that marker, since the other app writes it.
 `pauseCapture()` and `resumeCapture()` bracket that borrow instead: the poller skips every tick in
 between, and the restore's baseline keeps the copy from being recorded once it resumes.
-`TextInjector` refuses a second borrow while one is in flight, so the pause is never nested.
 
 `stop()` is the off switch: it drops the timer and the fast-user-switching observers, and clears the
 `isCapturing` flag that `prepareForTinycastPasteboardMutation` reads, so a paste Tinycast performs
@@ -142,7 +135,7 @@ Copies are made and deleted on one serial `ImageDerivative.queue`, so a copy's d
 copy in flight; the blob itself is still deleted at once. The helper's wait runs on that queue, off
 the cooperative pool, with a 10 s deadline and the caller's cancellation. `load` sweeps copies whose
 blob is gone, which a quit before the queue ran can leave. Copies are keyed by the blob's whole file
-name. An image outside `images/`, such as a Raycast import, never gets copies.
+name. An image outside `images/` never gets copies.
 
 **A backup reads the whole table, not `items`.** `forEachStoredItem(inDatabaseAt:)` is `nonisolated`
 and opens a second connection, because the resident window stops at 1000 rows while the table is
@@ -156,7 +149,7 @@ import rebuilds the same order it exported.
 one insert path a bulk import takes, `importEntries` included: it hashes the existing rows once into a
 dedupe set rather than scanning the table per candidate, holds one transaction, and moves a staged blob
 into `imagesDir` only once the row is known to be new. `adoptingImagesInto` is nil where the paths
-handed in are already the ones to keep, as the Raycast import's are.
+handed in are already the ones to keep.
 
 **The load query is deliberately two indexed branches**, not one `pinned_at IS NOT NULL OR rowid >= ?`.
 It fetches every pinned row plus the newest `memoryWindow` unpinned ones, keyed off the floor rowid
@@ -341,8 +334,7 @@ with a card the way the calculator does.
 `ColorValue` (`Model/`, Foundation-only) is that parser. It takes the CSS spellings people copy
 (the four hex lengths, plus `rgb()`/`hsl()`/`oklch()` and their alpha forms in both the comma
 and CSS4 space-and-slash syntax) and stores **sRGB components**, so every notation derives from
-one source rather than a second parser that can drift from it. An extension's tints and grid
-swatches read the same parser, which is how a colour picker's `oklch()` swatch draws as its colour.
+one source rather than a second parser that can drift from it.
 
 **A colour is rejected rather than approximated**, because a wrong swatch filed under Colors Only
 is worse than none. An HSL channel must carry its `%`, or `hsl(120, 100, 50)` clamps to white.
@@ -395,6 +387,10 @@ A row's ⌘K Actions menu carries **Pin Entry / Unpin Entry** (⌘., since ⌘P 
 persisted as a `pinned_at` column on `items`,
 a stamp rather than a flag, because the Pinned section is ordered by _when you pinned_, not by
 recency.
+
+A pinned row's Actions menu also offers **Move Up / Move Down** when it has a pin above or below it.
+A move swaps the two rows' `pinned_at` stamps (`ClipboardStore.movePinned`), so the order lives in
+the same column and survives a relaunch; the highlight follows the moved row.
 
 Pins change five things:
 
@@ -482,7 +478,7 @@ its maximum is a token.
 
 **A backup carries the path, never the bytes.** `BackupClipboardItem.file` exports `text` and no
 blob, a file already gone at export time is counted missing, and a restore drops a row whose path
-does not exist on this Mac, the same thing the Raycast import already does for an image path.
+does not exist on this Mac.
 Carrying file bytes would make a backup unbounded and defeat the point of referencing in place.
 
 ## Quick Look
@@ -504,7 +500,7 @@ what a clip hands over. `ClipboardItem.dragPayload` says in what flavour: the fi
 for an image or a referenced file, a URL and its text for a link, plain text for the rest. It is
 derived and never persisted, like `textForm` beside it, and `textForm` stays the one answer to
 whether an entry is a link, so the drag and the type filter cannot disagree.
-`QuicklinkDestination.detect` builds the URL rather than a second parser.
+`LinkDestination.detect` builds the URL rather than a second parser.
 
 **Copy, always. That is why the drag is AppKit and not `onDrag`.** `imagesDir` lives in Application
 Support, on the boot volume, which is the same volume as almost every drop target. A file-URL drag

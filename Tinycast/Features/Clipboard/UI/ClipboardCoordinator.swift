@@ -284,6 +284,13 @@ final class ClipboardCoordinator {
         palette.selectClip(item, in: clipboardStore)
         palette.followToken = UUID()
     }
+
+    /// The highlight follows the row, so repeated moves keep acting on the same entry.
+    func movePinnedClip(_ item: ClipboardItem, up: Bool) {
+        clipboardStore.movePinned(item, up: up)
+        palette.selectClip(item, in: clipboardStore)
+        palette.followToken = UUID()
+    }
 }
 
 extension PaletteState {
