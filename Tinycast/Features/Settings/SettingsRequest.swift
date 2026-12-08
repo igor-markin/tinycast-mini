@@ -5,11 +5,4 @@ struct SettingsRequest: Codable, Sendable {
     /// Nil only reveals the window, so re-opening a minimised one keeps the pane it was on.
     var tab: SettingsTab?
     var target: SettingsTarget?
-    var handoff: SettingsHandoff?
-}
-
-/// Work a pane picks up as it opens, started from outside Settings.
-enum SettingsHandoff: Codable, Sendable {
-    case editWindowLayout(WindowLayoutEditRequest)
-    case installFromStore(ExtensionDeepLink.StoreInstall)
 }
