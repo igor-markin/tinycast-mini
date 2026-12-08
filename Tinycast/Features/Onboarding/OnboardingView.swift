@@ -125,7 +125,7 @@ struct OnboardingView: View {
                 .accessibilityHidden(true)
                 HStack(spacing: Theme.Spacing.xl) {
                     if showsSkip {
-                        footerButton(String(localized: "Skip"), usesReturn: !showsPrimary, action: advance)
+                        footerButton(String(localized: "Skip"), action: advance)
                     }
                     footerButton(primaryTitle, usesReturn: true, action: primaryAction)
                 }
