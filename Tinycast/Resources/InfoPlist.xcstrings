@@ -4,10 +4,58 @@
     "NSAppleEventsUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast Mini bittet den Finder, das Informationsfenster einer Datei zu öffnen, wenn du „Informationen anzeigen“ wählst."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tinycast Mini asks Finder to open a file's Get Info window when you choose Show Info."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast Mini pide al Finder que abra la ventana de información de un archivo cuando eliges Mostrar información."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast Mini demande au Finder d’ouvrir la fenêtre Lire les informations d’un fichier lorsque vous choisissez Afficher les informations."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「情報を見る」を選ぶと、Tinycast Mini は Finder にファイルの情報ウインドウを開くよう依頼します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "정보 보기를 선택하면 Tinycast Mini가 Finder에 파일의 정보 가져오기 윈도우를 열도록 요청합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Tinycast Mini pede ao Finder para abrir a janela Obter Informações de um arquivo quando você escolhe Mostrar Informações."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast Mini просит Finder открыть окно «Свойства» файла, когда вы выбираете «Показать свойства»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当你选择“显示简介”时，Tinycast Mini 会请求访达打开文件的简介窗口。"
           }
         }
       }
@@ -15,10 +63,58 @@
     "Tinycast Mini Backup" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast Mini-Backup"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tinycast Mini Backup"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia de seguridad de Tinycast Mini"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauvegarde Tinycast Mini"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast Mini バックアップ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast Mini 백업"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup do Tinycast Mini"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Резервная копия Tinycast Mini"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast Mini 备份"
           }
         }
       }

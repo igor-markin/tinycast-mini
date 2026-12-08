@@ -44,14 +44,6 @@ enum HotKeyBinding: Hashable, Sendable, Codable {
         }
     }
 
-    var holdKey: ModifierKey? {
-        switch self {
-        case .modifier(let key): key
-        case .globe: .globe
-        default: nil
-        }
-    }
-
     private var modifierKeys: Set<ModifierKey> {
         switch self {
         case .modifier(let key), .doubleModifier(let key): [key]

@@ -171,8 +171,11 @@ enum Paster {
         let listenEvents = CGPreflightListenEventAccess()
         let target = pid.map { "pid " + String($0) } ?? "HID tap"
         logger.notice(
-            "Posting ⌘ key \(key, privacy: .public) to \(target, privacy: .public): accessibility=\(accessibility, privacy: .public) postEvents=\(postEvents, privacy: .public) inputMonitoring=\(listenEvents, privacy: .public)"
-        )
+            """
+            Posting ⌘ key \(key, privacy: .public) to \(target, privacy: .public): \
+            accessibility=\(accessibility, privacy: .public) postEvents=\(postEvents, privacy: .public) \
+            inputMonitoring=\(listenEvents, privacy: .public)
+            """)
         guard accessibility else {
             logger.error("Paste skipped: Accessibility is not granted to Tinycast Mini")
             return

@@ -37,8 +37,7 @@ struct PermissionsSettingsView: View {
                         SettingsSymbolTile(
                             symbol: "accessibility.fill", tint: SettingsTab.permissions.tint, scale: .feature)
                         VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                            SettingsRowTitle(
-                                .permissionsAccessibility, "System & App Protection Override")
+                            SettingsRowTitle(.permissionsAccessibility, "System & App Protection Override")
                             Text(
                                 "Allows pasting with Enter. Formerly Accessibility; macOS lists it as “Control your entire Mac”."
                             )

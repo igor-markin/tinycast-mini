@@ -348,7 +348,7 @@ final class HotKeyManager {
             guard let binding = binding(for: action), binding.usesModifierTapMonitor else { continue }
             modifierTaps[binding] = action
         }
-        modifierTapMonitor.update(bound: Set(modifierTaps.keys), holdKey: nil)
+        modifierTapMonitor.update(bound: Set(modifierTaps.keys))
     }
 
     func perform(_ action: HotKeyAction) {
