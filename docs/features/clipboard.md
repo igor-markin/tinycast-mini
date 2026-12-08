@@ -388,6 +388,10 @@ persisted as a `pinned_at` column on `items`,
 a stamp rather than a flag, because the Pinned section is ordered by _when you pinned_, not by
 recency.
 
+A pinned row's Actions menu also offers **Move Up / Move Down** when it has a pin above or below it.
+A move swaps the two rows' `pinned_at` stamps (`ClipboardStore.movePinned`), so the order lives in
+the same column and survives a relaunch; the highlight follows the moved row.
+
 Pins change five things:
 
 - **Order.** `search` returns pinned rows first, for the empty query and for FTS hits alike, under

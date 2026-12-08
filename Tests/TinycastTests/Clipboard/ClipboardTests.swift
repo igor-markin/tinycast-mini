@@ -93,6 +93,27 @@ struct ClipboardTests {
         #expect(texts(in: history.store) == ["oldest", "middle", "newest"])
     }
 
+    @Test func movingAPinSwapsItWithItsNeighbourAndSurvivesReopening() throws {
+        let history = try History()
+        history.add("a", "b", "c", "loose")
+        try history.pin("a", "b", "c")
+        let store = history.store
+        #expect(texts(in: store) == ["a", "b", "c", "loose"])
+
+        #expect(!store.canMovePinned(try history.row("a"), up: true))
+        #expect(!store.canMovePinned(try history.row("c"), up: false))
+        #expect(!store.canMovePinned(try history.row("loose"), up: true))
+
+        store.movePinned(try history.row("c"), up: true)
+        #expect(texts(in: store) == ["a", "c", "b", "loose"])
+        store.movePinned(try history.row("a"), up: false)
+        #expect(texts(in: store) == ["c", "a", "b", "loose"])
+
+        let reopened = history.reopen()
+        reopened.load()
+        #expect(texts(in: reopened) == ["c", "a", "b", "loose"])
+    }
+
     @Test func unpinningClearsThePinAndMakesTheRowMostRecent() throws {
         let history = try History()
         history.add("a", "b", "c")
