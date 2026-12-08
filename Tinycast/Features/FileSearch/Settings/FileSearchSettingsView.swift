@@ -50,7 +50,7 @@ private struct FileSearchAccessSection: View {
                     Button(granted ? "Open…" : "Open Privacy Settings…") {
                         Permissions.openFullDiskAccessSettings()
                     }
-                    .help("Opens Privacy & Security › Full Disk Access.")
+                    .help("Opens Privacy & Security; choose Full Disk Access there. macOS 27.3 has no direct link to it.")
                 }
             } label: {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {

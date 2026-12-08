@@ -94,7 +94,7 @@ struct PermissionsSettingsView: View {
                         Button(fullDiskAccess ? "Open…" : "Grant Access…") {
                             Permissions.openFullDiskAccessSettings()
                         }
-                        .help("Opens Privacy & Security › Full Disk Access.")
+                        .help("Opens Privacy & Security; choose Full Disk Access there. macOS 27.3 has no direct link to it.")
                     }
                 } label: {
                     HStack(spacing: Theme.Spacing.lg) {

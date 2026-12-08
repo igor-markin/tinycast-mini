@@ -79,6 +79,7 @@ enum Permissions {
         }
     }
 
+    /// macOS 27.3 dropped the deep link to Full Disk Access: this lands on Privacy & Security.
     @MainActor
     static func openFullDiskAccessSettings() {
         openPrivacySettings(anchor: "Privacy_AllFiles")
