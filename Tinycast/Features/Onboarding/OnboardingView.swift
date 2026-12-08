@@ -173,13 +173,9 @@ struct OnboardingView: View {
         switch model.step {
         case .accessibility where !accessibilityTrusted:
             // Asking puts Tinycast Mini on the list; Settings opens only when macOS says no.
-            if !Permissions.ensureAccessibility() {
+            if !(Permissions.ensureAccessibility() && Permissions.ensurePostEvents()) {
                 Permissions.openAccessibilitySettings()
             }
-        case .accessibility:
-            // macOS 27.3 asks for posting keys separately, under System & App Protection Override.
-            Permissions.ensurePostEvents()
-            advance()
         case .ready: finish()
         default: advance()
         }

@@ -21,64 +21,33 @@ struct PermissionsSettingsView: View {
                             Text(accessibilityStatus.title)
                         }
                         .foregroundStyle(accessibilityStatus.tint)
-                        Button(accessibilityTrusted ? "Open…" : "Grant Access…") {
+                        Button(accessibilityGranted ? "Open…" : "Grant Access…") {
                             // Asking first puts Tinycast Mini on the list, so there is a switch to turn on.
-                            if !Permissions.ensureAccessibility() {
+                            let trusted = Permissions.ensureAccessibility()
+                            let posting = Permissions.ensurePostEvents()
+                            if accessibilityGranted || !(trusted && posting) {
                                 Permissions.openAccessibilitySettings()
                             }
                             refresh()
                         }
-                        .help("Opens Privacy & Security › Accessibility.")
+                        .help("Opens Privacy & Security › System & App Protection Override.")
                     }
                 } label: {
                     HStack(spacing: Theme.Spacing.lg) {
                         SettingsSymbolTile(
                             symbol: "accessibility.fill", tint: SettingsTab.permissions.tint, scale: .feature)
                         VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                            SettingsRowTitle(.permissionsAccessibility, "Accessibility")
-                            Text("Allows Tinycast Mini to work with the app you paste into.")
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            } header: {
-                SettingsSectionHeader(.permissionsAccessibility)
-            }
-
-            Section {
-                LabeledContent {
-                    HStack(spacing: Theme.Spacing.lg) {
-                        HStack(spacing: Theme.Spacing.xs) {
-                            Image(systemName: protectionOverrideStatus.symbol)
-                                .accessibilityHidden(true)
-                            Text(protectionOverrideStatus.title)
-                        }
-                        .foregroundStyle(protectionOverrideStatus.tint)
-                        if !postEvents {
-                            Button("Grant Access…") {
-                                // macOS 27.3 files posting keys here, apart from Accessibility; the
-                                // request is the documented way in and shows the system's own prompt.
-                                Permissions.ensurePostEvents()
-                                refresh()
-                            }
-                            .help("Shows the macOS prompt for System & App Protection Override.")
-                        }
-                    }
-                } label: {
-                    HStack(spacing: Theme.Spacing.lg) {
-                        SettingsSymbolTile(symbol: "command", tint: .purple, scale: .feature)
-                        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                             SettingsRowTitle(
-                                .permissionsProtectionOverride, "System & App Protection Override")
+                                .permissionsAccessibility, "System & App Protection Override")
                             Text(
-                                "Allows sending ⌘V, so Enter pastes. macOS lists it as “Control your entire Mac”."
+                                "Allows pasting with Enter. Formerly Accessibility; macOS lists it as “Control your entire Mac”."
                             )
                             .foregroundStyle(.secondary)
                         }
                     }
                 }
             } header: {
-                SettingsSectionHeader(.permissionsProtectionOverride)
+                SettingsSectionHeader(.permissionsAccessibility)
             }
 
             Section {
@@ -92,7 +61,7 @@ struct PermissionsSettingsView: View {
                         .foregroundStyle(inputMonitoringStatus.tint)
                         Button(inputMonitoring ? "Open…" : "Grant Access…") {
                             // The request adds Tinycast Mini to the list; Settings opens when it is refused.
-                            if !Permissions.requestInputMonitoring() {
+                            if inputMonitoring || !Permissions.requestInputMonitoring() {
                                 Permissions.openInputMonitoringSettings()
                             }
                             refresh()
@@ -147,12 +116,11 @@ struct PermissionsSettingsView: View {
         .onReceive(refreshTimer) { _ in refresh() }
     }
 
-    private var accessibilityStatus: (title: String, symbol: String, tint: Color) {
-        grantStatus(accessibilityTrusted)
-    }
+    /// One switch on macOS 27.3, but two checks: Accessibility and posting keys.
+    private var accessibilityGranted: Bool { accessibilityTrusted && postEvents }
 
-    private var protectionOverrideStatus: (title: String, symbol: String, tint: Color) {
-        grantStatus(postEvents)
+    private var accessibilityStatus: (title: String, symbol: String, tint: Color) {
+        grantStatus(accessibilityGranted)
     }
 
     private var inputMonitoringStatus: (title: String, symbol: String, tint: Color) {

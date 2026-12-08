@@ -284,11 +284,11 @@ enum SettingsSearchCatalog {
             pane: .permissions,
             keywords: ["privacy", "tcc", "access", "grant"]),
         .init(
-            .permissionsAccessibility, "Accessibility",
-            keywords: ["paste", "keystrokes", "privacy", "grant"]),
-        .init(
-            .permissionsProtectionOverride, "System & App Protection Override",
-            keywords: ["paste", "enter", "keystrokes", "post events", "control your entire mac", "grant"]),
+            .permissionsAccessibility, "System & App Protection Override",
+            keywords: [
+                "accessibility", "paste", "enter", "keystrokes", "post events",
+                "control your entire mac", "privacy", "grant"
+            ]),
         .init(
             .permissionsFullDiskAccess, "Full Disk Access",
             keywords: ["files", "folders", "uninstall", "leftovers", "privacy", "grant", "fda"]),
