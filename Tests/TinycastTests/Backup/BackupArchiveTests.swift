@@ -215,7 +215,7 @@ struct BackupArchiveTests {
         let read = try #require(SettingsBackup.read(category, from: bundle))
         let expected = try #require(full.slice(for: category))
         let fields = try encodedFields(in: read)
-        #expect(fields == encodedFields(in: expected))
+        #expect(try fields == encodedFields(in: expected))
         #expect(!fields.contains("futureField"))
     }
 
