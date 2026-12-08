@@ -207,13 +207,13 @@ enum ClipboardActionsMenu {
             ) {
                 core.clipboardCoordinator.togglePinnedClip(item)
             })
-        if store.canMovePinned(item, up: true) {
+        if core.clipboardStore.canMovePinned(item, up: true) {
             items.append(
                 PopoverMenuItem(title: String(localized: "Move Up"), systemImage: "arrow.up") {
                     core.clipboardCoordinator.movePinnedClip(item, up: true)
                 })
         }
-        if store.canMovePinned(item, up: false) {
+        if core.clipboardStore.canMovePinned(item, up: false) {
             items.append(
                 PopoverMenuItem(title: String(localized: "Move Down"), systemImage: "arrow.down") {
                     core.clipboardCoordinator.movePinnedClip(item, up: false)
