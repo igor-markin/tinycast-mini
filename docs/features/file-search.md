@@ -275,7 +275,7 @@ never what the row means.
 
 None of the copies is marked with `ClipboardManager.internalType`, so a copied file enters clipboard
 history like any other copy. Move to Trash rides the clipboard's own ⌃X, asks nothing first (trashing is
-undoable, as it is for Uninstall and for an extension's `trash`) and has no ⌃⇧X counterpart, since there
+undoable, as it is for Uninstall) and has no ⌃⇧X counterpart, since there
 is no "all" to trash. The three ⌘C chords differ only by their second modifier, which
 `PaletteShortcut` reads in order: ⇧, then ⌥, then ⌃; bare ⌘C stays with the search field.
 
@@ -321,15 +321,14 @@ delay old, since the reset clears its session.
 ## In the launcher
 
 **Show in launcher** (`fileSearchShowInLauncher`, under the feature switch) adds a **Files** section to
-root search, between the ranked results and the `Use "…" with` fallbacks, so ↵ on a typed app name never
+root search, after every other section, so ↵ on a typed app name never
 opens a file. It lists the top five hits (`FileSearchQuery.launcherLimit`) once the trimmed query has
 three characters (`launcherMinimumLength`), the threshold category search uses. Shorter queries
 cancel the search and release its rows, except a path with no words (`/`, `~`, `~/`), which lists only
 its own row.
 
 The launcher borrows this screen's `FileSearchSession` rather than keeping its own. Only one palette
-mode shows at a time, so nothing is held twice. An index swap or a trashed row updates both. And the
-Search Files fallback opens on the request the launcher just answered, with its rows already listed.
+mode shows at a time, so nothing is held twice. An index swap or a trashed row updates both.
 `FileSearchCoordinator.searchFromLauncher` is the one entry point: `RootPaletteView` calls it per
 keystroke and when the launcher becomes the mode, and `applyLauncherFiles` re-runs it when the switch
 changes. `cancel()` returns early on an idle session, so with the section off a keystroke publishes
@@ -365,8 +364,7 @@ screen to the launcher without changing palette visibility.
 Search Files is bindable like every other built-in command: `AppEntry.hotKeyAction` answers
 `.command(.searchFiles)`, so its launcher row prints a bound chord as a keycap.
 
-This pane is the command's only one: `SettingsTab.ownedCommands` names it, so Settings ▸ Commands
-neither lists it nor gates it behind `Enable Commands`. Launcher visibility is `VisibilityStore`'s,
+This pane is where the command is listed: `SettingsTab.ownedCommands` names it. Launcher visibility is `VisibilityStore`'s,
 keyed on the entry's `preferenceKey`. The entry behind it comes from
 `CommandCatalog.entry(for:)` rather than `AppIndex`, because the index drops the command entirely while
 the feature switch is off, exactly when the pane still has to draw the row. Hiding the command leaves

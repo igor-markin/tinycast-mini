@@ -3,7 +3,8 @@
 `Features/Calculator/Model/` is a **Foundation-only** engine (no AppKit / SwiftUI imports) fronted by
 `CalcMemo`, a one-deep memo mirroring `AppIndex`'s. `./Scripts/lint.sh` holds it Foundation-only, and
 `CalcTests` tests the shipped engine, `CalcDateTime` included. It is also **pure**: the inputs it
-can't compute (the FX rate table and the Mac's own currency) are passed in (see Currency below).
+can't compute (the FX rate table, which this fork leaves `nil`, and the Mac's own currency) are passed in
+(see Currency below).
 
 ## Invariants
 
@@ -14,12 +15,10 @@ can't compute (the FX rate table and the Mac's own currency) are passed in (see 
   the number format via `format`, which `RegionNumberFormatMonitor` reads from Language & Region.
 - **The engine only ever reads and writes canonical English numbers.** `CalcNumberFormat.canonical`
   rewrites a query before anything else sees it, and `CalcNumberFormat.localized` rewrites an answer
-  only at presentation: the card, the actions header, a history row, the pasteboard. No grammar,
-  tokenizer rule or formatter learns about locales, and `CalculatorHistoryStore` stores canonical
-  text, so history re-renders in whatever format is chosen later.
-- **`CalcEngine.evaluate` never fetches**: it takes a finished `CurrencyRates?`, nil meaning no
-  snapshot has landed yet. `CurrencyRateStore` owns the fetch and the cacheless `.ephemeral` session,
-  and `CurrencyFeed` (pure, so `CalcTests` covers it) turns the payloads into that snapshot.
+  only at presentation: the card, the actions header, the pasteboard. No grammar,
+  tokenizer rule or formatter learns about locales.
+- **`CalcEngine.evaluate` never fetches**: it takes a `CurrencyRates?`, nil meaning no snapshot. This
+  fork makes no network calls, so the app always passes nil; only `CalcTests` injects one.
 - **The time-zone table is Foundation's, never generated and never hand-listed.**
   `TimeZone.knownTimeZoneIdentifiers` already carries the whole IANA database, so `CalcTimeZone`
   builds its city index from that on first use rather than shipping a copy that would rot every time
@@ -30,9 +29,8 @@ can't compute (the FX rate table and the Mac's own currency) are passed in (see 
   Countries are the one exception: Foundation carries no country for a zone, so
   `CountryZoneData.generated.swift` comes from `node Scripts/gen-countries.js` and is never hand-edited.
 - **A workday is 8 hours, and nothing consults a calendar.** Weekends and public holidays would make
-  the same query answer differently on two Macs, and the only supported source for them is EventKit,
-  whose Full Calendar Access grant a calculator must never provoke mid-keystroke. `workdays` is
-  therefore an ordinary time unit, and `calendarEnabled` stays the Calendar feature's own consent.
+  the same query answer differently on two Macs, and a calculator must never ask for calendar access
+  mid-keystroke. `workdays` is therefore an ordinary time unit.
 - **`CurrencyData.generated.swift` is emitted by `node Scripts/gen-currencies.js`** and never hand-edited.
   Four currency tables are hand-maintained, all in `CalcCurrency`: `contested`, the nouns several
   currencies share (`dollars`, `pounds`); `isoNames`, the standard's own names where CLDR substitutes
@@ -614,8 +612,8 @@ As a **duration in date arithmetic** it counts days and skips weekends: `today +
 days, then walks only the remainder. Work stays bounded even at the 10,000-day limit, in either
 direction; `saturday + 1 business day` still lands on Monday.
 
-Public holidays are deliberately not modelled in either. The only supported source is EventKit, and a
-calculator must never provoke its Full Calendar Access grant mid-keystroke; see the invariant above.
+Public holidays are deliberately not modelled in either: a calculator must never ask for calendar
+access mid-keystroke; see the invariant above.
 
 ## Implicit multiplication
 
@@ -762,8 +760,7 @@ A currency pair also outranks a typed-arithmetic error. Typed arithmetic reads `
 The table is **generated except for the judgement calls**. `node Scripts/gen-currencies.js` joins three
 sources on the ISO code and emits `CurrencyData.generated.swift`:
 
-- **The fiat rate feed** decides which currencies exist: the same feed the rates come from, so the
-  table can never list something the app can't price.
+- **The fiat rate feed** decides which currencies exist.
 - **CLDR's supplemental currency data** decides which of those are still spent. The feed carries no
   retirement metadata and happily quotes codes their countries abandoned years ago, so a code CLDR
   marks live in some region is kept, a code CLDR retired everywhere is dropped, and a code CLDR never
@@ -802,10 +799,8 @@ it implies is carried here instead, with CLDR as its source. The standard code a
 
 `CalcCurrency.crypto` is the third hand-written table, and the only one with no external source at
 all: no standards body names a coin, and the feed silently omits any symbol it can't price, so it
-can't even report which exist. The list is therefore a product choice, and it is also the symbol
-list the fetch asks for, since `CurrencyRateStore` builds its request from `cryptoCodes`. The two
-cannot drift apart. A symbol the feed drops reports `No exchange rate for <CODE>.`, exactly like an
-unquoted fiat code, and starts working again on its own if the feed picks it back up.
+can't even report which exist. The list is therefore a product choice. With no rates injected a coin converts like any other
+currency: not at all (see Exchange rates below).
 
 Coins join the same `byName` table as `CurrencyDef`s, so every existing path (the sign tokenizer,
 the `BTC1K` prefix split, `parseConversion`, typed arithmetic) works on them unchanged. They are
@@ -814,7 +809,7 @@ inserted **after** the generated nouns, so a ticker outranks one: `1 sol` is Sol
 
 `CalcCurrency.satoshi` is the one denomination. `SATS` is a fixed split of BTC, 100,000,000 to the
 coin, so `CurrencyRates.rate(for:)` prices it off BTC's rate instead of reading the table. It stays out
-of `crypto`, so the fetch never asks for it, and any snapshot that prices BTC prices sats too: `1 eth
+of `crypto`, and any snapshot that prices BTC prices sats too: `1 eth
 to sats`, `10000 sats to usd`. Only `sats` names it, since `sat` is already Saturday.
 
 Order is the whole disambiguation story. Currency runs **after** the unit path, so a query both sides
@@ -832,70 +827,27 @@ conversion an operand (`(20 sgd to usd) * 30`), matching a trailing suffix on a 
 
 ### The Mac's own currency
 
-An amount with no target answers in the region currency: on a machine set to Bangladesh, `1 usd`
-reads `122.84 BDT`, badged `US Dollar → Bangladeshi Taka`, and `1 btc` follows the same rule. The
-region comes from `RegionCurrency`, one `Locale.current.currency` read, a preference, so nothing
-ever asks for location, and a `Model/` file never performs it.
+An amount with no target pairs with the region currency once rates are injected: on a machine set to
+Bangladesh, `1 usd` would read `122.84 BDT`, badged `US Dollar → Bangladeshi Taka`. The region comes
+from `RegionCurrency`, one `Locale.current.currency` read, a preference, so nothing ever asks for
+location, and a `Model/` file never performs it. Where the region names the currency already written,
+the amount pairs with the **dollar** instead, the **euro** where the dollar is the one that was typed.
 
-Where the region names the currency already written, the amount pairs with the **dollar** instead,
-the **euro** where the dollar is the one that was typed. Converting is the only reason to write a
-lone amount, so `25 eur` on a European Mac answering `25.00 EUR` said nothing at all; it now reads
-`28.95 USD`.
-
-The target only applies where there is genuinely nothing else to say. An operator keeps the currency
-written (`$10 + €5` stays euros), an explicit target overrides everything, a trailing operator holds
-the typed currency while the expression is still being written (`$10 +`), and a lone code with no
-amount is still an app search. Where the region names no currency, names one the table doesn't carry,
-or names one the snapshot doesn't quote, the amount answers in the currency written rather than
-erroring about a code the user never typed; an unresolvable region still names no target.
-
-A **rate** with no target is the same lone amount: `5 usd per gallon` on a pound Mac is `3.95 GBP/gal`,
-`50 usd per hour` is `39.5 GBP/hr`. Only the currency changes (the unit is as typed, since choosing
-liters over gallons would be a guess about the person), and only when the quantity is exactly
-`<amount> <currency> ÷ <unit>`: `100 USD / 4hr` divides by a typed number, so it is an operator and
-keeps its currency.
+This fork injects no rates, so none of that applies in the app: a lone amount answers in the currency
+written (`1 usd` is `1 USD`), and so does a **rate** with no target (`5 usd per gallon`). The target
+only applies where there is genuinely nothing else to say. An operator keeps the currency written
+(`$10 + €5` stays euros), an explicit target overrides everything, a trailing operator holds the typed
+currency while the expression is still being written (`$10 +`), and a lone code with no amount is
+still an app search.
 
 ### Exchange rates
 
-The fetch runs on a private **cacheless** `URLSession` (`.ephemeral`, `urlCache = nil`) rather than
-`URLSession.shared`, so `currency-rates.json` stays the only copy on disk. The feed serves the table
-`Cache-Control: public, max-age=…`, so the shared session would keep a second copy in the on-disk
-`URLCache` that deleting the snapshot doesn't touch.
-
-Both feeds are served by the website's Worker at `tinycast.dev/api/v1/currencies`, which reshapes the
-CC0 [exchange-api](https://github.com/fawazahmed0/exchange-api) daily snapshot and edge-caches it
-(see `website/worker/currencies.ts`).
-
-Rates come from `CurrencyRateStore` (`Calculator/Service/`, owned by `AppCore`), which issues two
-requests concurrently: the fiat table, keyed `<base><code>` with the base's own row omitted, and the
-coin table, which quotes the **inverse**: one coin priced in the base. `CurrencyFeed` folds both
-into the single units-per-base map `CurrencyRates` stores, inverting the coins on the way in and
-merging them last so a symbol both feeds quote takes the coin feed's own price. One flat table means
-`convert(_:from:to:)` cross-rates fiat against crypto with no special case anywhere downstream.
-
-The fiat half is required; the coins are best-effort. A run that misses them still answers for the
-session but is **not** written to disk, and retries in **30 minutes** rather than waiting out the day.
-Both halves of that follow from the store scheduling off the newest _whole_ snapshot rather than off
-whatever `rates` currently holds: a partial one answers without resetting the clock, so it can neither
-park the loop for a day nor be reloaded at launch as though it were complete.
-
-The same rule absorbs a cached snapshot written before crypto existed. It still prices fiat, so it is
-served rather than discarded, but it counts as no age at all, so the store re-fetches immediately
-instead of trusting a `fetchedAt` that says the table is hours fresh. `CurrencyFeed.pricesCoins` is
-that test, and it is sound only because a partial snapshot is never persisted.
-
-The table is cached at `~/Library/Caches/<bundle-id>/currency-rates.json` and refreshed every 24h.
-The feed republishes about once a day, so a tighter interval would cost requests without returning
-newer numbers. Age is measured from the persisted `fetchedAt`, not from launch, so relaunching
-Tinycast never re-fetches a snapshot that is still fresh; a cold start with a same-day cache makes
-zero requests. Offline, the last snapshot keeps answering; with no snapshot at all the card says so
-rather than guessing, and a currency the feed doesn't quote reports `No exchange rate for <CODE>.`
-A money answer sets `CalcResult.isCurrency`, so its card shows when the snapshot was fetched and a
-small refresh button. `CurrencyRateStore.refresh()` fetches at once without touching the pump, which
-re-measures age from `completedAt` whenever it wakes.
-The store hands `CalcEngine.evaluate` a finished `CurrencyRates` value; the engine never fetches,
-which is what keeps it Foundation-only and testable. `CalcMemo` keys its memo on the snapshot's
-`fetchedAt` and the region currency, so either changing re-evaluates without diffing every rate.
+This fork fetches none. `CalcMemo` calls `CalcEngine.evaluate` with `rates: nil`, so a conversion
+between two currencies (`100 usd to eur`) answers with the error card "Exchange rates unavailable —
+check your connection.", and arithmetic that needs a conversion reports the same. Converting an amount
+to its own currency returns it unchanged. `CurrencyRates` and the engine's `rates` parameter stay, so
+`CalcTests` can inject a snapshot and the engine stays pure; the app never does. `CalcMemo` keys its
+memo on the query, the region currency and the number format.
 
 Money rounds to two decimals (`CalcFormatter.currency`), widening to four significant digits below a
 cent, in _plain_ notation, deliberately not `%g`, so `1 IDR to USD` reads `0.00005539 USD` rather
@@ -908,9 +860,9 @@ than `5.539e-05`.
 `Payload.number` rounds once, then groups that text for display; unit and percent suffixes share it.
 Date answers that display and copy identically also reuse their formatted text.
 
-When the launcher or Calculator History query evaluates to a result the card is pinned at the top of
-the list (flat selection index 0, shifting rows by one) and Enter copies the answer + records it to
-`CalculatorHistoryStore`. ⌘↵ records it too, then `PaletteState.rewriteQuery` makes the answer the
+When the launcher query evaluates to a result the card is pinned at the top of
+the list (flat selection index 0, shifting rows by one) and Enter copies the answer. ⌘↵
+makes the answer, through `PaletteState.rewriteQuery`, the
 query with the caret after it, so the next step chains on. Only a `canChain` answer offers it:
 `CalcEngine` clears the flag on every `CalcDateTime` and `CalcTimeZone` answer, because a clock
 typed back reads as local time, and `CalcQuantity` clears it on a boolean.
