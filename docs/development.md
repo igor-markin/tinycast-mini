@@ -40,8 +40,8 @@ xcodebuild -project Tinycast.xcodeproj -scheme Tinycast -configuration Debug bui
 Xcode, prefix with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` (the SwiftUI
 `@State`/`@FocusState` macros need Xcode's macOS platform).
 
-`Tinycast.xcodeproj` is committed and generated from `project.yml` via XcodeGen. After changing
-project settings in `project.yml`, run `xcodegen generate` and commit the result. There is no
+`Tinycast.xcodeproj` is generated from `project.yml` via XcodeGen and is not committed. Run
+`xcodegen generate` after a checkout and after changing project settings in `project.yml`. There is no
 `Package.swift`, and `Bundle.module` must never be used.
 
 The app target builds and embeds `ClipboardTextHelper` under `Contents/Helpers`, signing it on copy.

@@ -150,8 +150,8 @@ feature's doc, under its own `## Invariants`.
   by the Debug app. They run inside a real app process, so a suite never touches state the machine
   shares: no `UserDefaults.standard`, `NSPasteboard.general` or real `AppPaths`; scratch state is the
   suite's own. See [testing.md](docs/testing.md#writing-a-suite).
-- **XcodeGen owns the project.** `Tinycast.xcodeproj` is committed but generated from `project.yml`;
-  after editing it, run `xcodegen generate` and commit both. No SwiftPM, and never `Bundle.module`.
+- **XcodeGen owns the project.** `Tinycast.xcodeproj` is generated from `project.yml` and not
+  committed; run `xcodegen generate` after a checkout or after editing `project.yml`. No SwiftPM, and never `Bundle.module`.
 
 ## Before you finish
 

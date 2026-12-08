@@ -6,17 +6,17 @@ import Testing
 @MainActor
 struct CompactBarTests {
     static let defaults = CommandID.defaultCompactBarCommands
-    static let chosen: [CommandID] = [.quickAI, .searchEmoji, .mySchedule, .showNotes]
+    static let chosen: [CommandID] = [.searchFiles, .clipboardHistory, .searchEmoji]
     static let key = AppSettingsKey.compactBarCommands.rawValue
 
     // MARK: The commands
 
     @Test func theAlwaysOnCommandsLeadTheDefault() {
-        #expect(Self.defaults == [.clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks])
+        #expect(Self.defaults == [.clipboardHistory, .searchEmoji, .searchFiles])
     }
 
-    @Test func eightDestinationsAreSupported() {
-        #expect(CommandID.compactBarOptions.count == 8)
+    @Test func threeDestinationsAreSupported() {
+        #expect(CommandID.compactBarOptions.count == 3)
     }
 
     @Test func anEmptyListMeansNoShortcuts() {
@@ -30,7 +30,7 @@ struct CompactBarTests {
     @Test(arguments: [
         ["unknown"], [CommandID.quit.rawValue],
         [CommandID.searchFiles.rawValue, CommandID.searchFiles.rawValue],
-        CommandID.compactBarOptions.prefix(5).map(\.rawValue)
+        CommandID.allCases.prefix(5).map(\.rawValue)
     ])
     func anInvalidCommandListIsRejectedWhole(_ identifiers: [String]) {
         #expect(CommandID.compactBarCommands(from: identifiers) == nil)
@@ -67,7 +67,7 @@ struct CompactBarTests {
     }
 
     @Test func anObsoleteSelectionStartsFromSearch() {
-        var selection = CompactBarSelection(command: .showNotes)
+        var selection = CompactBarSelection(command: .quit)
         selection.move(by: 1, commands: Self.defaults)
         #expect(selection.command == Self.defaults.first)
     }
@@ -132,8 +132,8 @@ struct CompactBarTests {
     @Test(arguments: [
         SettingsFileJSON.array([.string("unknown")]),
         .array([.string(CommandID.quit.rawValue)]),
-        .array([.string(CommandID.quickAI.rawValue), .string(CommandID.quickAI.rawValue)]),
-        Array(CommandID.compactBarOptions.prefix(5)).settingsJSON,
+        .array([.string(CommandID.searchEmoji.rawValue), .string(CommandID.searchEmoji.rawValue)]),
+        Array(CommandID.allCases.prefix(5)).settingsJSON,
         .bool(false)
     ])
     func anInvalidSettingLeavesTheConfigurationIntact(_ json: SettingsFileJSON) {
