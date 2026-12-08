@@ -9,12 +9,12 @@ enum OnboardingSetupPages {
             VStack(spacing: compact ? Theme.Spacing.xl : Theme.Spacing.xxl) {
                 Icon(symbol: "accessibility", compact: compact)
                 Header(title: "Paste in Active App") {
-                    Text("Accessibility lets Tinycast Mini paste clipboard items into the app you were using.")
+                    Text("System & App Protection Override lets Tinycast Mini paste clipboard items into the app you were using.")
                         .foregroundStyle(.secondary)
                 }
                 VStack(spacing: Theme.Spacing.lg) {
                     HStack(spacing: Theme.Spacing.md) {
-                        Text("Accessibility").fontWeight(.medium)
+                        Text("System & App Protection Override").fontWeight(.medium)
                         Text(verbatim: "·").accessibilityHidden(true)
                         Label {
                             Text(trusted ? "Granted" : "Not granted")

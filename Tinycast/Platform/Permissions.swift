@@ -15,14 +15,22 @@ enum Permissions {
         return AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
     }
 
+    /// macOS 27.3 shows this grant as System & App Protection Override (“Control your entire
+    /// Mac”); its anchor kept the old name. The new Accessibility list is only for screen readers.
     @MainActor
     static func openAccessibilitySettings() {
-        guard
-            let url = URL(
-                string:
-                    "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
-        else { return }
-        NSWorkspace.shared.open(url)
+        openPrivacySettings(anchor: "Privacy_Accessibility")
+    }
+
+    /// macOS 27.3 no longer routes the old `com.apple.preference.security` pane id to an anchor,
+    /// so the Privacy & Security extension's own id goes first, the old one as a fallback.
+    @MainActor
+    private static func openPrivacySettings(anchor: String) {
+        let panes = ["com.apple.settings.PrivacySecurity.extension", "com.apple.preference.security"]
+        for pane in panes {
+            guard let url = URL(string: "x-apple.systempreferences:\(pane)?\(anchor)") else { continue }
+            if NSWorkspace.shared.open(url) { return }
+        }
     }
 
     /// Implied by the Accessibility grant, unless Tinycast is switched off under Input Monitoring.
@@ -39,14 +47,11 @@ enum Permissions {
 
     @MainActor
     static func openInputMonitoringSettings() {
-        guard
-            let url = URL(
-                string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")
-        else { return }
-        NSWorkspace.shared.open(url)
+        openPrivacySettings(anchor: "Privacy_ListenEvent")
     }
 
-    /// Posting a synthetic key such as ⌘V is its own grant, which macOS files under Accessibility.
+    /// Posting a synthetic key such as ⌘V: checked apart from Accessibility, though on macOS 27.3
+    /// both come with the one System & App Protection Override switch.
     static func canPostEvents() -> Bool {
         CGPreflightPostEventAccess()
     }
@@ -74,12 +79,9 @@ enum Permissions {
         }
     }
 
+    /// macOS 27.3 dropped the deep link to Full Disk Access: this lands on Privacy & Security.
     @MainActor
     static func openFullDiskAccessSettings() {
-        guard
-            let url = URL(
-                string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")
-        else { return }
-        NSWorkspace.shared.open(url)
+        openPrivacySettings(anchor: "Privacy_AllFiles")
     }
 }

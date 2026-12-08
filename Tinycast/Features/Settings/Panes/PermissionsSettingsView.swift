@@ -21,26 +21,28 @@ struct PermissionsSettingsView: View {
                             Text(accessibilityStatus.title)
                         }
                         .foregroundStyle(accessibilityStatus.tint)
-                        Button(accessibilityTrusted && postEvents ? "Open…" : "Grant Access…") {
+                        Button(accessibilityGranted ? "Open…" : "Grant Access…") {
                             // Asking first puts Tinycast Mini on the list, so there is a switch to turn on.
-                            if !(Permissions.ensureAccessibility() && Permissions.ensurePostEvents()) {
+                            let trusted = Permissions.ensureAccessibility()
+                            let posting = Permissions.ensurePostEvents()
+                            if accessibilityGranted || !(trusted && posting) {
                                 Permissions.openAccessibilitySettings()
                             }
                             refresh()
                         }
-                        .help("Opens Privacy & Security › Accessibility.")
+                        .help("Opens Privacy & Security › System & App Protection Override.")
                     }
                 } label: {
                     HStack(spacing: Theme.Spacing.lg) {
                         SettingsSymbolTile(
                             symbol: "accessibility.fill", tint: SettingsTab.permissions.tint, scale: .feature)
                         VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                            SettingsRowTitle(.permissionsAccessibility, "Accessibility")
+                            SettingsRowTitle(
+                                .permissionsAccessibility, "System & App Protection Override")
                             Text(
-                                postEvents || !accessibilityTrusted
-                                    ? "Allows pasting into other apps."
-                                    : "Granted, but macOS has not yet allowed sending keystrokes.")
-                                .foregroundStyle(.secondary)
+                                "Allows pasting with Enter. Formerly Accessibility; macOS lists it as “Control your entire Mac”."
+                            )
+                            .foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -59,7 +61,7 @@ struct PermissionsSettingsView: View {
                         .foregroundStyle(inputMonitoringStatus.tint)
                         Button(inputMonitoring ? "Open…" : "Grant Access…") {
                             // The request adds Tinycast Mini to the list; Settings opens when it is refused.
-                            if !Permissions.requestInputMonitoring() {
+                            if inputMonitoring || !Permissions.requestInputMonitoring() {
                                 Permissions.openInputMonitoringSettings()
                             }
                             refresh()
@@ -92,7 +94,7 @@ struct PermissionsSettingsView: View {
                         Button(fullDiskAccess ? "Open…" : "Grant Access…") {
                             Permissions.openFullDiskAccessSettings()
                         }
-                        .help("Opens Privacy & Security › Full Disk Access.")
+                        .help("Opens Privacy & Security; choose Full Disk Access there. macOS 27.3 has no direct link to it.")
                     }
                 } label: {
                     HStack(spacing: Theme.Spacing.lg) {
@@ -114,8 +116,11 @@ struct PermissionsSettingsView: View {
         .onReceive(refreshTimer) { _ in refresh() }
     }
 
+    /// One switch on macOS 27.3, but two checks: Accessibility and posting keys.
+    private var accessibilityGranted: Bool { accessibilityTrusted && postEvents }
+
     private var accessibilityStatus: (title: String, symbol: String, tint: Color) {
-        grantStatus(accessibilityTrusted && postEvents)
+        grantStatus(accessibilityGranted)
     }
 
     private var inputMonitoringStatus: (title: String, symbol: String, tint: Color) {

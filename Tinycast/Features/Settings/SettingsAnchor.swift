@@ -45,7 +45,9 @@ extension SettingsAnchor {
     static let emojiCommands = Self(tab: .emoji, title: "Commands")
     static let emojiAppearance = Self(tab: .emoji, title: "Appearance")
 
-    static let permissionsAccessibility = Self(tab: .permissions, title: "Accessibility")
+    /// macOS 27.3 renamed the Accessibility grant to System & App Protection Override.
+    static let permissionsAccessibility = Self(
+        tab: .permissions, title: "System & App Protection Override")
     static let permissionsFullDiskAccess = Self(tab: .permissions, title: "Full Disk Access")
     static let permissionsInputMonitoring = Self(tab: .permissions, title: "Input Monitoring")
 
