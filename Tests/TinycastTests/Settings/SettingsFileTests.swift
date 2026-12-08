@@ -140,7 +140,7 @@ struct SettingsFileTests {
         #expect(parsed.values[.showInMenuBar] == false)
         #expect(
             parsed.issues == [
-                .unknownSetting("bogus"), .unknownSetting("general.nope"), .notAnObject("clipboard")
+                .unknownSetting("bogus"), .notAnObject("clipboard"), .unknownSetting("general.nope")
             ])
     }
 
