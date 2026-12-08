@@ -15,7 +15,9 @@ permissions:
 
 jobs:
   build-and-test:
-    runs-on: macos-26
+    # Xcode 27 lives on its own GitHub-hosted image; macos-26 tops out at Xcode 26, whose SDK
+    # lacks APIs the app uses.
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
