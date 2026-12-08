@@ -5,36 +5,8 @@ import Foundation
 @Observable
 final class HotKeyManager {
     var onTogglePalette: (() -> Void)?
-    var onDictationPressed: (() -> Void)?
-    var onDictationReleased: (() -> Void)?
-    var onDictationCancelled: (() -> Void)?
-    var dictationEnabled = false {
-        didSet {
-            guard dictationEnabled != oldValue else { return }
-            if !dictationEnabled { onDictationCancelled?() }
-            syncModifierTaps()
-        }
-    }
-    var dictationHoldToTalk = false {
-        didSet {
-            guard dictationHoldToTalk != oldValue else { return }
-            onDictationCancelled?()
-            syncModifierTaps()
-        }
-    }
     /// The launcher's own command funnel, so a shortcut and a palette row run the same thing.
     var onRunCommand: ((CommandID) -> Void)?
-    var onRunCustomCommand: ((UUID) -> Void)?
-    var onRunSystemAction: ((SystemAction.ID) -> Void)?
-    var onRunWindowCommand: ((WindowCommand.ID) -> Void)?
-    var onRunWindowLayout: ((UUID) -> Void)?
-    var onEnterRoom: ((UUID) -> Void)?
-    var onRunCustomWindowSize: ((UUID) -> Void)?
-    var onOpenQuicklink: ((UUID) -> Void)?
-    var onRunQuickAction: ((UUID) -> Void)?
-    var onRunAppleShortcut: ((UUID) -> Void)?
-    var onExpandSnippet: ((StoredSnippet.ID) -> Void)?
-    var onRunExtensionCommand: ((String) -> Void)?
     /// Names what only the stores know; the fixed catalogs resolve here. Set in `AppCore.start()`.
     var displayName: ((HotKeyAction) -> String?)?
     /// Whether the action's category, feature and item are switched on. Set in `AppCore.start()`.
@@ -100,15 +72,6 @@ final class HotKeyManager {
     private let encoder = JSONEncoder()
     private let boundKey = "boundAppBundleIDs"
     private let boundPaneKey = "boundPaneBundleIDs"
-    private let boundCustomCommandKey = "boundCustomCommandIDs"
-    private let boundQuicklinkKey = "boundQuicklinkIDs"
-    private let boundQuickActionKey = "boundQuickActionIDs"
-    private let boundWindowLayoutKey = "boundWindowLayoutIDs"
-    private let boundWindowRoomKey = "boundWindowRoomIDs"
-    private let boundCustomWindowSizeKey = "boundCustomWindowSizeIDs"
-    private let boundAppleShortcutKey = "boundAppleShortcutIDs"
-    private let boundSnippetKey = "boundSnippetIDs"
-    private let boundExtensionCommandKey = "boundExtensionCommandEntryIDs"
 
     init(
         defaults: UserDefaults = .standard, center: any HotKeyRegistering = HotKeyCenter(),
@@ -119,19 +82,7 @@ final class HotKeyManager {
         self.modifierTapMonitor = modifierTapMonitor
     }
 
-    func load(
-        customCommandIDs: Set<UUID>, quicklinkIDs: Set<UUID>, windowLayoutIDs: Set<UUID>,
-        windowRoomIDs: Set<UUID>, customWindowSizeIDs: Set<UUID>, quickActionIDs: Set<UUID>
-    ) {
-        prune(key: boundCustomCommandKey, live: customCommandIDs) { .customCommand(id: $0) }
-        prune(key: boundQuicklinkKey, live: quicklinkIDs) { .quicklink(id: $0) }
-        prune(key: boundWindowLayoutKey, live: windowLayoutIDs) { .windowLayout(id: $0) }
-        prune(key: boundWindowRoomKey, live: windowRoomIDs) { .windowRoom(id: $0) }
-        prune(key: boundCustomWindowSizeKey, live: customWindowSizeIDs) {
-            .customWindowSize(id: $0)
-        }
-        prune(key: boundQuickActionKey, live: quickActionIDs) { .quickAction(id: $0) }
-        // After the prunes, so a dropped record can't survive in memory this session.
+    func load() {
         for action in candidateActions { bindings[action] = storedBinding(for: action) }
         revision &+= 1
     }
@@ -146,16 +97,8 @@ final class HotKeyManager {
             guard let self, let action = modifierTaps[binding] else { return }
             perform(action)
         }
-        modifierTapMonitor.onHoldPressed = { [weak self] in self?.perform(.dictation) }
-        modifierTapMonitor.onHoldReleased = { [weak self] in self?.onDictationReleased?() }
-        modifierTapMonitor.onHoldCancelled = { [weak self] in self?.onDictationCancelled?() }
         modifierTapMonitor.start()
         syncModifierTaps()
-    }
-
-    /// Never pruned at launch: not-installed-yet and gone are indistinguishable there.
-    var boundExtensionCommandEntryIDs: [String] {
-        defaults.stringArray(forKey: boundExtensionCommandKey) ?? []
     }
 
     /// Bundle IDs holding a per-app hotkey, so `start()` knows which records to load.
@@ -167,41 +110,10 @@ final class HotKeyManager {
         defaults.stringArray(forKey: boundPaneKey) ?? []
     }
 
-    /// Custom-command UUIDs with a binding, indexed separately so startup can re-register them.
-    var boundCustomCommandIDs: [UUID] { boundIDs(key: boundCustomCommandKey) }
-
-    var boundQuicklinkIDs: [UUID] { boundIDs(key: boundQuicklinkKey) }
-
-    /// Window-layout UUIDs with a binding; authored records, so they need an index of their own.
-    var boundWindowLayoutIDs: [UUID] { boundIDs(key: boundWindowLayoutKey) }
-
-    var boundWindowRoomIDs: [UUID] { boundIDs(key: boundWindowRoomKey) }
-
-    var boundCustomWindowSizeIDs: [UUID] { boundIDs(key: boundCustomWindowSizeKey) }
-
-    var boundQuickActionIDs: [UUID] { boundIDs(key: boundQuickActionKey) }
-
-    /// Pruned by `AppleShortcutCoordinator` after a successful read, never here at launch.
-    var boundAppleShortcutIDs: [UUID] { boundIDs(key: boundAppleShortcutKey) }
-
-    /// Swept by `removeSnippetBindings` on each load, never at launch: the store may be off.
-    var boundSnippetIDs: [StoredSnippet.ID] {
-        defaults.stringArray(forKey: boundSnippetKey) ?? []
-    }
-
     /// A deleted app takes its Settings row with it, so nothing else could ever clear its binding.
     func removeAppBindings(where isUninstalled: (String) -> Bool) {
         for bundleID in boundBundleIDs where isUninstalled(bundleID) {
             let action = HotKeyAction.app(bundleID: bundleID)
-            if recordingAction == action { recordingAction = nil }
-            setBinding(nil, for: action)
-        }
-    }
-
-    /// Covers a file deleted or renamed outside Tinycast, which no Settings row is left to clear.
-    func removeSnippetBindings(keeping liveIDs: Set<StoredSnippet.ID>) {
-        for id in boundSnippetIDs where !liveIDs.contains(id) {
-            let action = HotKeyAction.snippet(id: id)
             if recordingAction == action { recordingAction = nil }
             setBinding(nil, for: action)
         }
@@ -225,7 +137,6 @@ final class HotKeyManager {
         var touchesModifierTaps = false
         for action in changed {
             let binding = storedBinding(for: action)
-            if action == .dictation { onDictationCancelled?() }
             if recordingAction == action { recordingAction = nil }
             touchesModifierTaps =
                 touchesModifierTaps || bindings[action]?.usesModifierTapMonitor == true
@@ -252,7 +163,6 @@ final class HotKeyManager {
             onBindingEdit(action, binding)
             return
         }
-        if action == .dictation, binding != self.binding(for: action) { onDictationCancelled?() }
         let previous = bindings[action]
         clearSecureInputEquivalents()
         if let binding,
@@ -275,25 +185,7 @@ final class HotKeyManager {
             index(bundleID, bound: binding != nil, key: boundKey)
         case .settingsPane(let bundleID):
             index(bundleID, bound: binding != nil, key: boundPaneKey)
-        case .customCommand(let id):
-            index(id, bound: binding != nil, key: boundCustomCommandKey)
-        case .quicklink(let id):
-            index(id, bound: binding != nil, key: boundQuicklinkKey)
-        case .quickAction(let id):
-            index(id, bound: binding != nil, key: boundQuickActionKey)
-        case .windowLayout(let id):
-            index(id, bound: binding != nil, key: boundWindowLayoutKey)
-        case .windowRoom(let id):
-            index(id, bound: binding != nil, key: boundWindowRoomKey)
-        case .customWindowSize(let id):
-            index(id, bound: binding != nil, key: boundCustomWindowSizeKey)
-        case .appleShortcut(let id):
-            index(id, bound: binding != nil, key: boundAppleShortcutKey)
-        case .snippet(let id):
-            index(id, bound: binding != nil, key: boundSnippetKey)
-        case .extensionCommand(let entryID):
-            index(entryID, bound: binding != nil, key: boundExtensionCommandKey)
-        case .togglePalette, .dictation, .command, .systemAction, .windowCommand:
+        case .togglePalette, .command:
             break
         }
         candidateActionsCache = nil
@@ -371,16 +263,13 @@ final class HotKeyManager {
                 },
                 onKeyUp: { [weak self] in
                     isPressed = false
-                    if self?.secureInputPressedActions.removeValue(forKey: id) == .dictation {
-                        self?.onDictationReleased?()
-                    }
+                    self?.secureInputPressedActions.removeValue(forKey: id)
                 })
             secureInputEquivalentIDs.append(id)
         }
     }
 
     private func clearSecureInputEquivalents() {
-        if secureInputPressedActions.values.contains(.dictation) { onDictationCancelled?() }
         secureInputPressedActions.removeAll(keepingCapacity: true)
         secureInputEquivalentIDs.forEach { center.unregister(id: $0) }
         secureInputEquivalentIDs.removeAll(keepingCapacity: true)
@@ -407,11 +296,7 @@ final class HotKeyManager {
     ) -> String? {
         for candidate in candidateActions where candidate != action {
             guard let other = self.binding(for: candidate) else { continue }
-            let holdsModifier =
-                dictationHoldToTalk
-                && (action == .dictation && binding.holdKey != nil
-                    || candidate == .dictation && other.holdKey != nil)
-            if binding.conflicts(with: other, holdsModifier: holdsModifier) {
+            if binding.conflicts(with: other, holdsModifier: false) {
                 return displayName(of: candidate)
             }
         }
@@ -427,17 +312,6 @@ final class HotKeyManager {
         var actions = HotKeyAction.builtInActions
         actions += boundBundleIDs.map { .app(bundleID: $0) }
         actions += boundPaneBundleIDs.map { .settingsPane(bundleID: $0) }
-        actions += boundCustomCommandIDs.map { .customCommand(id: $0) }
-        actions += boundQuicklinkIDs.map { .quicklink(id: $0) }
-        actions += boundQuickActionIDs.map { .quickAction(id: $0) }
-        actions += boundWindowLayoutIDs.map { .windowLayout(id: $0) }
-        actions += boundWindowRoomIDs.map { .windowRoom(id: $0) }
-        actions += boundCustomWindowSizeIDs.map { .customWindowSize(id: $0) }
-        actions += boundAppleShortcutIDs.map { .appleShortcut(id: $0) }
-        actions += boundSnippetIDs.map { .snippet(id: $0) }
-        actions += boundExtensionCommandEntryIDs.map { .extensionCommand(entryID: $0) }
-        actions += SystemAction.ID.allCases.map { .systemAction(id: $0) }
-        actions += WindowCommand.ID.allCases.map { .windowCommand(id: $0) }
         candidateActionsCache = actions
         return actions
     }
@@ -446,34 +320,10 @@ final class HotKeyManager {
         switch action {
         case .togglePalette:
             return String(localized: "App Launcher")
-        case .dictation:
-            return String(localized: "Dictation")
         case .command(let id):
             return id.name
         case .app(let bundleID), .settingsPane(let bundleID):
             return displayName?(action) ?? bundleID
-        case .customCommand:
-            return displayName?(action) ?? String(localized: "Custom Command")
-        case .systemAction(let id):
-            return SystemActionCatalog.action(id: id).name
-        case .windowCommand(let id):
-            return WindowCommandCatalog.command(id: id)?.name ?? String(localized: "Window Command")
-        case .windowLayout:
-            return displayName?(action) ?? String(localized: "Window Layout")
-        case .windowRoom:
-            return displayName?(action) ?? String(localized: "Room")
-        case .customWindowSize:
-            return displayName?(action) ?? String(localized: "Custom Size")
-        case .quicklink:
-            return displayName?(action) ?? String(localized: "Quicklink")
-        case .quickAction:
-            return displayName?(action) ?? String(localized: "Quick Action")
-        case .appleShortcut:
-            return displayName?(action) ?? String(localized: "Apple Shortcut")
-        case .snippet:
-            return displayName?(action) ?? String(localized: "Snippet")
-        case .extensionCommand:
-            return displayName?(action) ?? String(localized: "Extension Command")
         }
     }
 
@@ -487,29 +337,18 @@ final class HotKeyManager {
         suppressedActions.remove(action)
         center.register(
             id: action.defaultsKey, shortcut: shortcut,
-            onKeyDown: { [weak self] _ in self?.perform(action) },
-            onKeyUp: action == .dictation ? { [weak self] in self?.onDictationReleased?() } : nil)
+            onKeyDown: { [weak self] _ in self?.perform(action) }, onKeyUp: nil)
     }
 
     /// Rebuilt wholesale, so the map can't drift from what is on disk.
     private func syncModifierTaps() {
         guard isActive else { return }
         modifierTaps = [:]
-        let dictationBinding = binding(for: .dictation)
-        let holdKey = dictationHoldToTalk ? dictationBinding?.holdKey : nil
         for action in candidateActions {
             guard let binding = binding(for: action), binding.usesModifierTapMonitor else { continue }
-            if action == .dictation, !dictationEnabled { continue }
-            if action == .dictation, dictationHoldToTalk {
-                guard holdKey != nil, conflictOwner(of: binding, excluding: action) == nil else {
-                    continue
-                }
-            }
             modifierTaps[binding] = action
         }
-        modifierTapMonitor.update(
-            bound: Set(modifierTaps.keys),
-            holdKey: dictationBinding.flatMap { modifierTaps[$0] == .dictation ? holdKey : nil })
+        modifierTapMonitor.update(bound: Set(modifierTaps.keys), holdKey: nil)
     }
 
     func perform(_ action: HotKeyAction) {
@@ -517,62 +356,24 @@ final class HotKeyManager {
         guard allowsAction?(action) ?? true else { return }
         switch action {
         case .togglePalette: onTogglePalette?()
-        case .dictation: onDictationPressed?()
         case .command(let id): onRunCommand?(id)
         case .app(let bundleID): AppLauncher.toggle(bundleID: bundleID)
         case .settingsPane(let bundleID): AppLauncher.openSettingsPane(bundleID: bundleID)
-        case .customCommand(let id): onRunCustomCommand?(id)
-        case .systemAction(let id): onRunSystemAction?(id)
-        case .windowCommand(let id): onRunWindowCommand?(id)
-        case .windowLayout(let id): onRunWindowLayout?(id)
-        case .windowRoom(let id): onEnterRoom?(id)
-        case .customWindowSize(let id): onRunCustomWindowSize?(id)
-        case .quicklink(let id): onOpenQuicklink?(id)
-        case .quickAction(let id): onRunQuickAction?(id)
-        case .appleShortcut(let id): onRunAppleShortcut?(id)
-        case .snippet(let id): onExpandSnippet?(id)
-        case .extensionCommand(let entryID): onRunExtensionCommand?(entryID)
         }
     }
 
     private func applyPause() {
         let paused = isRecording
         guard paused != center.isPaused else { return }
-        if paused, dictationEnabled, dictationHoldToTalk { onDictationCancelled?() }
         if paused { secureInputPressedActions.removeAll(keepingCapacity: true) }
         center.isPaused = paused
         modifierTapMonitor.isPaused = paused
         if secureInputEquivalentsIncludeShift != nil { syncSecureInputEquivalents() }
     }
 
-    // MARK: - UUID-keyed indexes
-
-    private func boundIDs(key: String) -> [UUID] {
-        (defaults.stringArray(forKey: key) ?? []).compactMap(UUID.init(uuidString:))
-    }
-
-    private func index(_ id: UUID, bound: Bool, key: String) {
-        var set = Set(boundIDs(key: key))
-        if bound { set.insert(id) } else { set.remove(id) }
-        persist(set, key: key)
-    }
-
     private func index(_ id: String, bound: Bool, key: String) {
         var set = Set(defaults.stringArray(forKey: key) ?? [])
         if bound { set.insert(id) } else { set.remove(id) }
         defaults.set(Array(set), forKey: key)
-    }
-
-    /// Drops bindings whose item is gone, deleted while Tinycast wasn't running.
-    private func prune(key: String, live: Set<UUID>, action: (UUID) -> HotKeyAction) {
-        let stored = Set(boundIDs(key: key))
-        for id in stored.subtracting(live) {
-            defaults.removeObject(forKey: action(id).defaultsKey)
-        }
-        persist(stored.intersection(live), key: key)
-    }
-
-    private func persist(_ ids: Set<UUID>, key: String) {
-        defaults.set(ids.map { $0.uuidString.lowercased() }.sorted(), forKey: key)
     }
 }

@@ -4,7 +4,6 @@ enum CommandCatalog {
     /// Sorted by name for the `AppIndex` invariant; the URL is a placeholder.
     nonisolated static let all: [AppEntry] =
         CommandID.allCases
-        .filter { !$0.isQueryDriven }
         .map { makeEntry($0) }
         .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
 
@@ -21,18 +20,7 @@ enum CommandCatalog {
         all.first { $0.id == command.rawValue }
     }
 
-    /// A query-driven row answers one query, so learning or pinning it would misrank a URL.
-    static func isQueryDriven(_ entry: AppEntry) -> Bool {
-        command(for: entry)?.isQueryDriven ?? false
-    }
-
-    /// The row a typed web address earns; unlike a catalog entry, its URL is the real destination.
-    static func openInBrowser(for query: String) -> AppEntry? {
-        guard case .web(let url)? = QuicklinkDestination.detect(query) else { return nil }
-        return makeEntry(.openInBrowser, url: url, subtitle: String(localized: "URL"))
-    }
-
-    /// A command's row, built rather than looked up — `all` holds none of the query-driven ones.
+    /// A command's row, built rather than looked up.
     nonisolated static func makeEntry(
         _ id: CommandID, url: URL? = nil, subtitle: String? = nil
     ) -> AppEntry {
@@ -51,24 +39,9 @@ enum CommandCatalog {
 extension SettingsTab {
     var ownedCommands: [CommandID] {
         switch self {
-        case .commands: [.createCustomCommand, .searchCustomCommands]
-        case .quicklinks:
-            [.createQuicklink, .searchQuicklinks, .importQuicklinks, .exportQuicklinks]
-        case .ai: [.quickAI, .aiChat]
-        case .quickActions: [.fixGrammar, .rewrite, .translate, .summarize]
         case .fileSearch: [.searchFiles]
-        case .notes: [.showNotes, .createNote, .searchNotes]
-        case .snippets: [.searchSnippets, .createSnippet]
-        case .navigation: [.switchWindows, .switchWindowsBackwards, .searchMenuItems]
-        case .windowManagement:
-            [
-                .createWindowLayout, .captureWindowLayout, .switchRoom, .createRoom,
-                .switchToPreviousRoom, .tidyCurrentRoom
-            ]
         case .clipboard: [.clipboardHistory, .pasteSequentially]
         case .emoji: [.searchEmoji]
-        case .calendar:
-            [.joinNextMeeting, .mySchedule, .createEvent, .copyMeetingLink, .openInCalendar]
         default: []
         }
     }
@@ -83,7 +56,5 @@ extension CommandID {
             for command in tab.ownedCommands { table[command] = tab }
         }
 
-    var entryKind: AppEntry.Kind {
-        builtInQuickAction == nil ? .command : .quickAction
-    }
+    var entryKind: AppEntry.Kind { .command }
 }
