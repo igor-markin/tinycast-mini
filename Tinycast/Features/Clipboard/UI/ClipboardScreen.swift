@@ -17,6 +17,14 @@ struct ClipboardScreen: PaletteScreen {
         return (action ?? defaultAction).title(pastingInto: vm.pasteTarget)
     }
 
+    /// ⌥⌘↑ / ⌥⌘↓ on a pinned row, matching Favorites; false when the row can't move that way.
+    func movePin(_ delta: Int, at selection: Int) -> Bool {
+        let up = delta < 0
+        guard let item = item(at: selection), store.canMovePinned(item, up: up) else { return false }
+        core.clipboardCoordinator.movePinnedClip(item, up: up)
+        return true
+    }
+
     private func item(at selection: Int) -> ClipboardItem? {
         let rows = rows
         return rows.indices.contains(selection) ? rows[selection] : nil
@@ -209,13 +217,17 @@ enum ClipboardActionsMenu {
             })
         if core.clipboardStore.canMovePinned(item, up: true) {
             items.append(
-                PopoverMenuItem(title: String(localized: "Move Up"), systemImage: "arrow.up") {
+                PopoverMenuItem(
+                    title: String(localized: "Move Up"), systemImage: "arrow.up", shortcut: "⌥⌘↑"
+                ) {
                     core.clipboardCoordinator.movePinnedClip(item, up: true)
                 })
         }
         if core.clipboardStore.canMovePinned(item, up: false) {
             items.append(
-                PopoverMenuItem(title: String(localized: "Move Down"), systemImage: "arrow.down") {
+                PopoverMenuItem(
+                    title: String(localized: "Move Down"), systemImage: "arrow.down", shortcut: "⌥⌘↓"
+                ) {
                     core.clipboardCoordinator.movePinnedClip(item, up: false)
                 })
         }

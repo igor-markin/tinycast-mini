@@ -1077,7 +1077,7 @@ struct RootPaletteView: View {
         return true
     }
 
-    /// Claimed whole on the launcher and emoji grid, so a press at an end cannot reach the caret.
+    /// Claimed whole on the launcher, clipboard and emoji grid, so a press at an end cannot reach the caret.
     private func movePinnedOrFavorite(
         _ delta: Int, modifiers: SwiftUI.EventModifiers
     ) -> KeyPress.Result? {
@@ -1086,6 +1086,10 @@ struct RootPaletteView: View {
         }
         if let launcher = screen as? LauncherScreen {
             if launcher.moveFavorite(delta, at: selection(in: launcher)), menuOpen { closeMenus() }
+            return .handled
+        }
+        if let clipboard = screen as? ClipboardScreen {
+            if clipboard.movePin(delta, at: selection(in: clipboard)), menuOpen { closeMenus() }
             return .handled
         }
         guard let emoji = screen as? EmojiScreen else { return nil }
