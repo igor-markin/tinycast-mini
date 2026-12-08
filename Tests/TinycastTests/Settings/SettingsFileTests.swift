@@ -25,17 +25,11 @@ struct SettingsFileTests {
         #expect(
             SettingsFileKey.sections == [
                 "general", "appearance", "hyperKey", "calculator", "search", "applications",
-                "systemSettings", "systemActions", "commands", "quicklinks", "appleShortcuts", "ai",
-                "quickActions", "dictation", "fileSearch", "notes", "snippets", "navigation",
-                "windowManagement", "clipboard", "emoji", "calendar", "extensions"
+                "systemSettings", "commands", "fileSearch", "clipboard", "emoji"
             ])
     }
 
-    @Test(arguments: [
-        "snippets.enabled", "extensions.enabled", "calendar.enabled", "calendar.autoJoinMeetings",
-        "calendar.cameraPreview", "quickActions.enabled", "ai.mcpEnabled", "mcp.enabled",
-        "clipboard.textSearchEnabled", "dictation.enabled"
-    ])
+    @Test(arguments: ["clipboard.textSearchEnabled"])
     func capabilityGrantsHaveNoFileKey(_ path: String) {
         #expect(SettingsFileKey(rawValue: path) == nil)
     }
@@ -94,7 +88,6 @@ struct SettingsFileTests {
             {
               "general": {
                 "showInMenuBar": true,
-                "automaticallyCheckForUpdates": false,
                 "popToRootSeconds": 5,
                 "escapeKeyBehavior": "say \\"hi\\"\\\\ / é\\n\\t\\u0001",
                 "autoSwitchInputSource": null
@@ -105,12 +98,14 @@ struct SettingsFileTests {
                   "~/Applications"
                 ]
               },
+              "commands": {
+                "builtIn": {}
+              },
               "fileSearch": {
                 "ignorePatterns": []
               },
-              "windowManagement": {
-                "gap": -1.5,
-                "shortcuts": {}
+              "clipboard": {
+                "retentionDays": -1.5
               }
             }
 
@@ -140,12 +135,12 @@ struct SettingsFileTests {
     }
 
     @Test func malformedSectionsAndUnknownKeysDoNotDiscardAValidKey() throws {
-        let text = #"{"bogus": {}, "general": {"nope": 1, "showInMenuBar": false}, "notes": 3}"#
+        let text = #"{"bogus": {}, "general": {"nope": 1, "showInMenuBar": false}, "clipboard": 3}"#
         let parsed = try SettingsFileFormat.parse(Data(text.utf8))
         #expect(parsed.values[.showInMenuBar] == false)
         #expect(
             parsed.issues == [
-                .unknownSetting("bogus"), .unknownSetting("general.nope"), .notAnObject("notes")
+                .unknownSetting("bogus"), .unknownSetting("general.nope"), .notAnObject("clipboard")
             ])
     }
 
@@ -317,15 +312,14 @@ struct SettingsFileTests {
     }
 
     private static let values: [SettingsFileKey: SettingsFileJSON] = [
-        .windowShortcuts: .object([]),
+        .builtInCommands: .object([]),
         .autoSwitchInputSource: .null,
         .searchScopes: .array(["/Applications", "~/Applications"]),
         .showInMenuBar: true,
-        .automaticallyCheckForUpdates: false,
         .escapeKeyBehavior: "say \"hi\"\\ / é\n\t\u{01}",
         .fileSearchIgnorePatterns: .array([]),
         .popToRootTimeout: 5,
-        .windowGap: .number(-1.5)
+        .clipboardRetention: .number(-1.5)
     ]
 
     private enum Flavor: String, SettingsFileRawValue {

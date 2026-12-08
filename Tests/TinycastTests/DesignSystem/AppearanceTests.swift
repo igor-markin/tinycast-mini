@@ -46,11 +46,7 @@ struct AppearanceTests {
         ),
         DarkLiteral(
             testDescription: "iconPlaceholder", color: colors.iconPlaceholder, shipped: .white.opacity(0.06)),
-        DarkLiteral(testDescription: "textPrimary", color: colors.textPrimary, shipped: .white),
-        // VolumeHUDView draws white 0.85; textPrimary is alpha 1, so opacity must reproduce it.
-        DarkLiteral(
-            testDescription: "textPrimary at 0.85", color: colors.textPrimary.opacity(0.85),
-            shipped: .white.opacity(0.85))
+        DarkLiteral(testDescription: "textPrimary", color: colors.textPrimary, shipped: .white)
     ]
 
     nonisolated static let surfaces = [

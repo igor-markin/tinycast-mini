@@ -29,11 +29,11 @@ struct SettingsHistoryTests {
 
     @Test func backAndForwardWalkTheSameEntries() {
         var history = SettingsHistory(current: .general)
-        history.select(.snippets)
+        history.select(.fileSearch)
         history.select(.emoji)
 
         history.goBack()
-        #expect(history.current == .snippets)
+        #expect(history.current == .fileSearch)
         #expect(history.canGoForward)
         history.goBack()
         #expect(history.current == .general)
@@ -46,7 +46,7 @@ struct SettingsHistoryTests {
 
     @Test func selectingAfterGoingBackReplacesTheForwardPath() {
         var history = SettingsHistory(current: .general)
-        history.select(.snippets)
+        history.select(.fileSearch)
         history.select(.emoji)
         history.goBack()
         history.goBack()
@@ -94,9 +94,7 @@ struct SettingsHistoryTests {
 
     @Test(arguments: [
         ("hyper", SettingsTab.general), ("caps lock", .general), ("launch at login", .general),
-        ("automatically check for updates", .general), ("popup", .general),
-        ("paste history", .clipboard), ("window manage", .windowManagement),
-        ("skin tone", .emoji), ("mcp", .ai)
+        ("paste history", .clipboard), ("skin tone", .emoji)
     ])
     func knownSearchTermsFindTheirPaneFirst(_ query: String, _ tab: SettingsTab) throws {
         let first = try #require(SettingsSearchCatalog.results(for: query).first)
@@ -116,8 +114,8 @@ struct SettingsHistoryTests {
     }
 
     @Test func matchingAPaneTitleOutranksMatchingABreadcrumb() throws {
-        let first = try #require(SettingsSearchCatalog.results(for: "extensions").first)
-        #expect(first.tab == .extensions)
+        let first = try #require(SettingsSearchCatalog.results(for: "permissions").first)
+        #expect(first.tab == .permissions)
     }
 
     @Test func searchReturnsNothingForAnUnmatchedQuery() {
