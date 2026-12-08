@@ -71,7 +71,7 @@ struct PermissionsSettingsView: View {
                         SettingsSymbolTile(symbol: "keyboard.fill", tint: .indigo, scale: .feature)
                         VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                             SettingsRowTitle(.permissionsInputMonitoring, "Input Monitoring")
-                            Text("Allows the Hyper Key and modifier taps.")
+                            Text("Allows pasting into browsers and the Hyper Key.")
                                 .foregroundStyle(.secondary)
                         }
                     }

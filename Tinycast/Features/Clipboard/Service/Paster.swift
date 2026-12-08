@@ -163,11 +163,16 @@ enum Paster {
 
     /// Accessibility lets Tinycast Mini act on other apps; posting keys is a grant of its own,
     /// asked for by its documented call before the first ⌘V rather than assumed from the first.
+    /// Input Monitoring is asked for too: without it WindowServer can quarantine a synthetic ⌘V
+    /// aimed at apps with protected input, such as Chromium browsers, and the paste never lands.
     @MainActor
     private static func postCommand(key: CGKeyCode, toPid pid: pid_t?) {
         guard Permissions.ensureAccessibility(), Permissions.ensurePostEvents() else {
             logger.error("Paste skipped: macOS has not allowed Tinycast Mini to send keystrokes")
             return
+        }
+        if !Permissions.requestInputMonitoring() {
+            logger.notice("Input Monitoring not granted; a paste into protected fields may be dropped")
         }
         let source = CGEventSource(stateID: .combinedSessionState)
 
