@@ -453,6 +453,11 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   the field in front; a fourth says **Nothing left to paste**; a new copy or a minute's pause
   starts over from the newest; the history's order is unchanged afterwards; holding the shortcut
   or double-pressing it fast never pastes one entry twice
+- Block a sequential paste after staging its entry. The next press retries the same entry.
+  A copy made during the delay must survive and must never be pasted by the pending action.
+- Check Return and ⌥↵ in TextEdit, Chrome and a sandboxed app's Open or Save panel. Each inserts
+  once in the intended field. Change focus or quit the target during the delay: no other app
+  receives a paste.
 - A text, link, image and file row each drag into another app; a click still selects, a double
   click still pastes, and a right click still opens ⌘K
 
@@ -538,6 +543,10 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   brings them back
 - A cleared scope list returns nothing and never hangs
 - A missing scope shows the warning triangle without failing the rest of the index
+- Reselect the same scope after a failed scan. Confirm the helper retries it. Cancelling the
+  picker changes nothing. Change roots during a query and verify that old hits and Recent clear.
+- Use two scratch folders. Block one and rebuild. Files from the readable folder still appear.
+  On a test account, revoke and restore Full Disk Access. The blocked files stay out of results.
 - The pattern field takes a click; **Add** and Return add `*.log`, which takes effect after the rebuild
 - **Add Folder…** adds a `~/…` pattern, and that folder's files leave the results after the rebuild
 - Built-in ignore rows carry no remove button; user rows do, and a duplicate or blank is refused

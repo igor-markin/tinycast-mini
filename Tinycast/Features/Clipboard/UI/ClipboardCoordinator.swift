@@ -95,10 +95,9 @@ final class ClipboardCoordinator {
     }
 
     func paste(_ item: ClipboardItem) {
-        let previous = windowController.previousApp
-        paletteCoordinator.hidePalette(restoreFocus: false)
+        let target = paletteCoordinator.dismissForPaste()
         // A paste promotes the item, so follow it and keep the moved row highlighted.
-        if Paster.paste(item, store: clipboardStore, previousApp: previous) {
+        if Paster.paste(item, store: clipboardStore, into: target) {
             palette.selectClip(item, in: clipboardStore)
         } else {
             reportUnavailable(item)
@@ -107,17 +106,15 @@ final class ClipboardCoordinator {
 
     /// A file's path stays valid text after the file goes, so this never reports it missing.
     func pasteAsPlainText(_ item: ClipboardItem) {
-        let previous = windowController.previousApp
-        paletteCoordinator.hidePalette(restoreFocus: false)
-        if Paster.pastePlainText(item, store: clipboardStore, previousApp: previous) {
+        let target = paletteCoordinator.dismissForPaste()
+        if Paster.pastePlainText(item, store: clipboardStore, into: target) {
             palette.selectClip(item, in: clipboardStore)
         }
     }
 
     func pasteKeepingWindowOpen(_ item: ClipboardItem) {
-        if !windowController.pasteKeepingWindowOpen(item, store: clipboardStore) {
-            reportUnavailable(item)
-        }
+        guard Paster.write(item, store: clipboardStore) else { return reportUnavailable(item) }
+        Paster.pasteContents(into: paletteCoordinator.targetApp, delivery: .inPlace)
     }
 
     /// `activate(_:chord:)` over a multiple selection, given top to bottom as listed.
@@ -140,19 +137,18 @@ final class ClipboardCoordinator {
 
     private func paste(_ items: [ClipboardItem], asPlainText: Bool = false) {
         guard batchTask == nil else { return }
-        let target = windowController.previousApp
         let present = available(items, asPlainText: asPlainText)
-        paletteCoordinator.hidePalette(restoreFocus: false)
+        let target = paletteCoordinator.dismissForPaste()
         guard !present.isEmpty else { return }
         startBatch(
-            ClipboardRun.runs(of: present, asPlainText: asPlainText), into: target, activating: true)
+            ClipboardRun.runs(of: present, asPlainText: asPlainText), into: target, delivery: .activate)
         promote(present)
     }
 
     func pasteKeepingWindowOpen(_ items: [ClipboardItem]) {
         guard batchTask == nil else { return }
         let runs = ClipboardRun.runs(of: available(items))
-        startBatch(runs, into: windowController.previousApp, activating: false)
+        startBatch(runs, into: paletteCoordinator.targetApp, delivery: .inPlace)
     }
 
     private func copyToClipboard(_ items: [ClipboardItem]) {
@@ -163,11 +159,11 @@ final class ClipboardCoordinator {
     }
 
     private func startBatch(
-        _ runs: [ClipboardRun], into target: NSRunningApplication?, activating: Bool
+        _ runs: [ClipboardRun], into target: NSRunningApplication?, delivery: Paster.Delivery
     ) {
         batchTask = Task {
             defer { batchTask = nil }
-            try? await Paster.paste(runs, store: clipboardStore, into: target, activating: activating)
+            try? await Paster.paste(runs, store: clipboardStore, into: target, delivery: delivery)
         }
     }
 
@@ -201,9 +197,17 @@ final class ClipboardCoordinator {
         while let item = sequence.next(in: clipboardStore.items) {
             if paletteCoordinator.isVisible { paletteCoordinator.hidePalette() }
             // An image or file gone from disk writes nothing, so the press moves on to the next.
-            guard Paster.pasteInPlace(item, store: clipboardStore, into: target) else { continue }
+            guard Paster.write(item, store: clipboardStore) else { continue }
             sequence.recordPaste(changeCount: NSPasteboard.general.changeCount, at: now)
             pasteSequence = sequence
+            Paster.pasteContents(
+                into: target, delivery: .inPlace,
+                completion: { [weak self] delivered, count in
+                    guard let self, !delivered, NSPasteboard.general.changeCount == count else { return }
+                    pasteSequence?.retryLastPaste(changeCount: count)
+                    core.showMessage(
+                        String(localized: "Couldn’t paste. The item is on the clipboard."), tone: .danger)
+                })
             return
         }
         core.showMessage(String(localized: "Nothing left to paste"), tone: .neutral)

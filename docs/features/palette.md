@@ -568,9 +568,10 @@ claims focus is private and several levels down; there is nothing to override on
 `PaletteWindowController` records `previousApp` (the frontmost app) on show. Paste then targets that
 app:
 
-- `Paster.paste` activates it and posts a synthetic ⌘V via `CGEvent`.
-- `Paster.pasteInPlace` posts ⌘V straight to the app's PID _without_ activating it, so the palette can
-  stay open and frontmost (used by "paste keeping window open").
+- `PaletteCoordinator.dismissForPaste()` hides the palette and returns that app.
+- `Paster.pasteContents` posts a synthetic ⌘V straight to the app's PID. Regular paste activates the
+  app and checks that it came to the front; "paste keeping window open" does neither, so the palette
+  can stay open and frontmost.
 
 Both require the Accessibility permission (`Permissions.ensureAccessibility()`).
 
