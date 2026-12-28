@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-/// Generous: one defaults delta after a backup import carries every library at once.
+/// Generous: one defaults delta can carry every library at once.
 private let maximumFrameBytes = 32 << 20
 
 /// Typed messages both ways between two Tinycast processes, delivered on the main actor in order.

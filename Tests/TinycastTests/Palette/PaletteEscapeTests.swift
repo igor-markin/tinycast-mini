@@ -67,8 +67,8 @@ struct PaletteEscapeTests {
             query: "notes", expected: .clearQuery),
         Press(testDescription: "an empty launcher query hides the palette", expected: .hidePalette),
         Press(
-            testDescription: "a typed emoji query clears before the picker is left",
-            query: "smile", mode: .emoji, expected: .clearQuery)
+            testDescription: "a typed file search query clears before the screen is left",
+            query: "report", mode: .fileSearch, expected: .clearQuery)
     ])
     func eachPressUndoesTheInnermostStep(_ press: Press) {
         #expect(press.action == press.expected)
@@ -113,8 +113,8 @@ struct PaletteEscapeTests {
 
     @Test(arguments: [
         Press(
-            testDescription: "a menu outranks the emoji screen it is drawn over",
-            menuOpen: true, mode: .emoji, expected: .closeMenu),
+            testDescription: "a menu outranks the clipboard screen it is drawn over",
+            menuOpen: true, mode: .clipboard, expected: .closeMenu),
         Press(
             testDescription: "a menu outranks the file search screen it is drawn over",
             menuOpen: true, mode: .fileSearch, expected: .closeMenu)

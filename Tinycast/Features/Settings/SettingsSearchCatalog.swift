@@ -106,8 +106,7 @@ enum SettingsSearchCatalog {
     // Pane order, then section order within a pane, so this reads as a table of contents.
 
     static let entries: [SettingsSearchEntry] =
-        general + applications + systemSettings + clipboard + fileSearch + emoji + permissions + backup
-        + about
+        general + applications + systemSettings + clipboard + fileSearch + permissions + about
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -152,7 +151,7 @@ enum SettingsSearchCatalog {
             keywords: ["compact", "expanded", "slim", "search bar", "small"]),
         .init(
             group: .generalCompactShortcuts, "Compact Shortcuts",
-            keywords: ["slots", "buttons", "reorder", "clipboard", "emoji", "files"]),
+            keywords: ["slots", "buttons", "reorder", "clipboard", "files"]),
         .init(
             .generalAppearance, "Follow the cursor across displays",
             keywords: ["monitor", "screen", "pointer", "multi display"]),
@@ -172,9 +171,6 @@ enum SettingsSearchCatalog {
             .generalHyperKey, "Secure Input Compatibility",
             keywords: ["password", "secure input", "right control"]),
         .init(
-            .generalCalculator, "Number format",
-            keywords: ["decimal", "comma", "separator", "locale", "region", "thousands"]),
-        .init(
             .generalSearch, "Show suggestions",
             keywords: ["frequent", "recent", "recommended", "empty", "root search"]),
         .init(
@@ -182,10 +178,7 @@ enum SettingsSearchCatalog {
             keywords: ["fuzzy", "strict", "loose", "matching", "typo", "root search"]),
         .init(
             .generalSearch, "Learned ranking",
-            keywords: ["reset", "history", "order", "privacy"]),
-        .init(
-            group: .generalDeepLinks, "Deeplinks",
-            keywords: ["link", "url", "tinycast://", "allow", "karabiner", "shortcuts", "automation"])
+            keywords: ["reset", "history", "order", "privacy"])
     ]
 
     private static let applications: [SettingsSearchEntry] = [
@@ -264,21 +257,6 @@ enum SettingsSearchCatalog {
             keywords: ["delete", "erase", "wipe"])
     ]
 
-    private static let emoji: [SettingsSearchEntry] = [
-        .init(
-            pane: .emoji,
-            keywords: ["picker", "character", "unicode", "smiley"]),
-        .init(
-            group: .emojiCommands, "Emoji commands",
-            keywords: ["shortcut", "hotkey", "launcher", "picker"]),
-        .init(
-            .emojiAppearance, "Emoji Skin Tone",
-            keywords: ["colour", "color", "fitzpatrick", "default"]),
-        .init(
-            .emojiAppearance, "Column Count",
-            keywords: ["columns", "density", "zoom", "six", "eight", "ten"])
-    ]
-
     private static let permissions: [SettingsSearchEntry] = [
         .init(
             pane: .permissions,
@@ -291,25 +269,10 @@ enum SettingsSearchCatalog {
             ]),
         .init(
             .permissionsFullDiskAccess, "Full Disk Access",
-            keywords: ["files", "folders", "uninstall", "leftovers", "privacy", "grant", "fda"]),
+            keywords: ["files", "folders", "privacy", "grant", "fda"]),
         .init(
             .permissionsInputMonitoring, "Input Monitoring",
             keywords: ["paste", "enter", "keystrokes", "post events", "privacy", "grant"])
-    ]
-
-    private static let backup: [SettingsSearchEntry] = [
-        .init(
-            pane: .backup,
-            keywords: ["export", "import", "restore", "migrate"]),
-        .init(
-            .backupExport, "Export Backup",
-            keywords: ["save", "tinycast file", "archive"]),
-        .init(
-            .backupImport, "Backup File",
-            keywords: ["restore", "choose", "tinycast file"]),
-        .init(
-            .backupSettingsFile, "Sync settings file",
-            keywords: ["settings.json", "config", "json", "dotfiles", ".config", "edit"])
     ]
 
     private static let about: [SettingsSearchEntry] = [

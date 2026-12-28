@@ -1,10 +1,5 @@
 import SwiftUI
 
-enum PaletteAxis {
-    case vertical
-    case horizontal
-}
-
 @MainActor struct PaletteMenuContent {
     let rowCount: Int
     let preferredSelection: Int?
@@ -98,8 +93,6 @@ private extension MenuPanelCorner {
     func pasteKeepingWindowOpen(at selection: Int) -> Bool
     /// False when the screen has no answer to the chord, leaving the key unhandled.
     func perform(_ shortcut: PaletteShortcut, at selection: Int) -> Bool
-    /// The selection an arrow key lands on, or nil to leave the key to the palette's own default.
-    func move(_ delta: Int, axis: PaletteAxis, from selection: Int) -> Int?
     @ViewBuilder func body(selection: Int, scroll: ScrollIntent) -> AnyView
 }
 
@@ -129,7 +122,6 @@ extension PaletteScreen {
     func tertiary(at selection: Int) -> Bool { false }
     func pasteKeepingWindowOpen(at selection: Int) -> Bool { false }
     func perform(_ shortcut: PaletteShortcut, at selection: Int) -> Bool { false }
-    func move(_ delta: Int, axis: PaletteAxis, from selection: Int) -> Int? { nil }
 }
 
 extension PopoverMenuContent {

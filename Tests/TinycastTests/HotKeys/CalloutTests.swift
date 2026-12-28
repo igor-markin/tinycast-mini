@@ -133,13 +133,6 @@ struct CalloutTests {
         #expect(placement.center.y.isFinite)
     }
 
-    // MARK: Shared row grammar
-
-    @Test func theUninstallCheckboxFitsTheSharedLeadingSlot() {
-        #expect(Theme.Size.checkbox <= Theme.Size.rowIcon)
-        #expect(Theme.Size.checkbox > 0)
-    }
-
     // MARK: Localized instructions
 
     @Test(arguments: instructions, AppLanguage.allCases)

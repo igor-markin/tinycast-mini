@@ -37,12 +37,12 @@ struct LanguageTests {
         Reading(testDescription: "an unshipped language", stored: ["it"], language: .english)
     ]
 
-    static let clips: [AppLanguage: (one: String, two: String)] = [
-        .english: ("1 clip", "2 clips"), .german: ("1 Clip", "2 Clips"),
-        .spanish: ("1 recorte", "2 recortes"), .french: ("1 clip", "2 clips"),
-        .japanese: ("1件のクリップ", "2件のクリップ"), .korean: ("클립 1개", "클립 2개"),
-        .portuguese: ("1 clipe", "2 clipes"), .russian: ("1 фрагмент", "2 фрагмента"),
-        .chineseSimplified: ("1 条剪贴内容", "2 条剪贴内容")
+    static let delays: [AppLanguage: (one: String, two: String)] = [
+        .english: ("After 1 second", "After 2 seconds"), .german: ("Nach 1 Sekunde", "Nach 2 Sekunden"),
+        .spanish: ("Después de 1 segundo", "Después de 2 segundos"),
+        .french: ("Après 1 seconde", "Après 2 secondes"), .japanese: ("1秒後", "2秒後"),
+        .korean: ("1초 후", "2초 후"), .portuguese: ("Após 1 segundo", "Após 2 segundos"),
+        .russian: ("Через 1 секунду", "Через 2 секунды"), .chineseSimplified: ("1 秒后", "2 秒后")
     ]
 
     static let rootSearchTerms: [(key: String, french: String)] = [
@@ -64,19 +64,7 @@ struct LanguageTests {
             overrides: ["fr": "Aucune application à afficher."]),
         ContextualLabel(
             key: "system-settings-empty", source: "Nothing here yet.",
-            overrides: ["fr": "Aucun réglage système à afficher."]),
-        ContextualLabel(key: "unit-category-time", source: "Time", overrides: ["fr": "Durée"]),
-        ContextualLabel(
-            key: "emoji-skin-tone-light", source: "Light",
-            overrides: ["fr": "Claire", "ja": "明るい", "ko": "밝은 피부색", "ru": "Светлый"]),
-        ContextualLabel(
-            key: "emoji-skin-tone-medium", source: "Medium",
-            overrides: [
-                "es": "Medio", "ja": "中間", "ko": "중간 피부색", "pt": "Médio", "ru": "Средний", "zh-Hans": "中等"
-            ]),
-        ContextualLabel(
-            key: "emoji-skin-tone-dark", source: "Dark",
-            overrides: ["fr": "Foncée", "ja": "濃い", "ko": "어두운 피부색", "ru": "Тёмный"])
+            overrides: ["fr": "Aucun réglage système à afficher."])
     ]
 
     static let frenchLabels = [
@@ -123,25 +111,12 @@ struct LanguageTests {
 
     @Test(arguments: AppLanguage.allCases)
     func pluralFormsAreSelectedAtRuntime(_ language: AppLanguage) throws {
-        let (one, two) = try #require(Self.clips[language], "every language has plural forms to check")
+        let (one, two) = try #require(Self.delays[language], "every language has plural forms to check")
         let bundle = try Self.strings(for: language)
         let locale = Locale(identifier: language.rawValue)
         let (single, pair) = (1, 2)
-        #expect(String(localized: "\(single) clips", bundle: bundle, locale: locale) == one)
-        #expect(String(localized: "\(pair) clips", bundle: bundle, locale: locale) == two)
-    }
-
-    @Test(arguments: AppLanguage.allCases)
-    func mixedStringAndCountArgumentsSurviveTranslation(_ language: AppLanguage) throws {
-        let bundle = try Self.strings(for: language)
-        let message = "Unknown key"
-        let count = 3
-        let text = String(
-            localized: "settings.json: \(message) (+\(count) more)", bundle: bundle,
-            locale: Locale(identifier: language.rawValue))
-        #expect(text.contains(message))
-        #expect(text.contains("3"))
-        #expect(!text.contains("%@"))
+        #expect(String(localized: "After \(single) seconds", bundle: bundle, locale: locale) == one)
+        #expect(String(localized: "After \(pair) seconds", bundle: bundle, locale: locale) == two)
     }
 
     @Test(arguments: [AppLanguage.english, .french], rootSearchTerms)
@@ -166,27 +141,10 @@ struct LanguageTests {
         #expect(try Self.strings(for: .french).localizedString(forKey: key, value: nil, table: nil) == french)
     }
 
-    /// The plural follows the total, argument 2, not the selected count printed before it.
-    @Test(arguments: [
-        (AppLanguage.english, 1, 2, "1 of 2 files selected · 5 MB"),
-        (.english, 2, 1, "2 of 1 file selected · 5 MB"),
-        (.russian, 1, 5, "Выбрано 1 из 5 файлов · 5 MB"),
-        (.russian, 5, 1, "Выбрано 5 из 1 файла · 5 MB")
-    ])
-    func pluralSubstitutionsFollowTheirOwnArgument(
-        _ language: AppLanguage, _ selected: Int, _ total: Int, _ expected: String
-    ) throws {
-        let size = "5 MB"
-        let text = String(
-            localized: "\(selected) of \(total) files selected · \(size)",
-            bundle: try Self.strings(for: language), locale: Locale(identifier: language.rawValue))
-        #expect(text == expected)
-    }
-
-    @Test(arguments: [(5, "5 фрагментов"), (21, "21 фрагмент")])
+    @Test(arguments: [(5, "Через 5 секунд"), (21, "Через 21 секунду")])
     func russianSelectsManyAndOneByItsOwnRules(_ count: Int, _ expected: String) throws {
         let text = String(
-            localized: "\(count) clips", bundle: try Self.strings(for: .russian),
+            localized: "After \(count) seconds", bundle: try Self.strings(for: .russian),
             locale: Locale(identifier: "ru"))
         #expect(text == expected)
     }

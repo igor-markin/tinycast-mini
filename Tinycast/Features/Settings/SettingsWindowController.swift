@@ -46,13 +46,7 @@ final class SettingsWindowController {
 
 extension View {
     func settingsEnvironment(core: AppCore, navigation: SettingsNavigationState) -> some View {
-        environment(
-            \.shortcutDeepLink,
-            ShortcutDeepLink(
-                url: { [launcher = core.launcherCoordinator] in launcher.deepLink(for: $0) },
-                copy: { [links = core.deepLinkCoordinator] in links.copy($0) })
-        )
-        .environment(navigation)
+        environment(navigation)
         .environment(core)
         .environment(core.mainApp)
         .environment(core.settings)

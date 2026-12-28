@@ -60,9 +60,9 @@ Full detail in [architecture.md](architecture.md); the rules a new feature has t
   feature.
 
 Feature work reaches the app through a **coordinator**, called by `AppCore` and by views via
-`@Environment`. Confirmation gates live in the coordinator, never in the runner, which is what lets
-`UninstallRunner` stay testable without a UI while the "are you sure?" step
-remains unbypassable.
+`@Environment`. Confirmation gates live in the coordinator, never in the
+service that does the work, which is what lets it stay testable without a UI while the "are you sure?"
+step remains unbypassable.
 
 ## Naming
 
@@ -116,7 +116,6 @@ governed by this table.
 - One top-level type per file, named for it. A `View` file is named for its view; a namespace `enum` for
   the namespace.
 - Private nested helpers are free to be named for their job; the table governs top-level types only.
-- `*.generated.swift` is emitted by a script in `Scripts/` and never hand-edited.
 
 ## Swift style
 
@@ -256,8 +255,7 @@ AppKit element whose label lookup calls itself until the stack overflows (the cr
 Tinycast ships English plus German, Spanish, French, Japanese, Korean, Portuguese, Russian and
 Simplified Chinese. Every string lives in `Tinycast/Resources/Localizable.xcstrings`, keyed by its
 English source text; the compiler extracts the keys, and `./Scripts/sync-strings.sh` writes them into
-the catalog (Xcode's own build does the same in the IDE). The six privacy prompts live in
-`InfoPlist.xcstrings`, keyed by their `Info.plist` key.
+the catalog (Xcode's own build does the same in the IDE).
 
 - **SwiftUI's own initializers localize literals already**: `Text("…")`, `Button("…")`, `.help("…")`
   and the rest take a `LocalizedStringKey`. A `String` _variable_ passed to them is shown verbatim, so
@@ -277,7 +275,7 @@ the catalog (Xcode's own build does the same in the IDE). The six privacy prompt
   a `== 1 ?` branch.
 - **Not language, not in the catalog**: glyphs, separators and samples are `Text(verbatim:)`.
 - **Never localized**: anything from macOS or the user (app and pane names, user
-  content) and persisted formats, identifiers, log text, and what the calculator parses.
+  content) and persisted formats, identifiers and log text.
 - **Tinycast's own command names are translated and stay findable in English**: `CommandID`
   keeps its English source as `englishName`, which the launcher indexes as an alternate title.
 
@@ -287,7 +285,7 @@ Settings › General › Language writes the same per-app `AppleLanguages` key a
 Language & Region › Applications, and it applies on relaunch. An empty or unshipped stored list still
 launches in English. Because that key also changes
 `Locale.preferredLanguages` for this process, anything that indexes what the user _types_ (app
-names, emoji keywords) reads macOS's own list through `SystemLanguages.preferred` instead.
+names) reads macOS's own list through `SystemLanguages.preferred` instead.
 
 ## What is actually checked
 

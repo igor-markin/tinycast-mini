@@ -29,14 +29,6 @@ final class VisibilityStore {
         revision &+= 1
     }
 
-    func replace(hiddenItems: [String], disabledKinds newKinds: [String]) {
-        hiddenItemKeys = Set(hiddenItems)
-        disabledKinds = Set(newKinds)
-        revision &+= 1
-        defaults.set(Array(hiddenItemKeys), forKey: Self.itemsKey)
-        defaults.set(Array(disabledKinds), forKey: Self.kindsKey)
-    }
-
     func key(for entry: AppEntry) -> String { entry.preferenceKey }
 
     /// Whether the entry appears in the launcher: its category and the item itself must be on.
@@ -60,15 +52,6 @@ final class VisibilityStore {
     func setItemVisible(_ visible: Bool, forKey key: String) {
         guard isItemVisible(key: key) != visible else { return }
         if visible { hiddenItemKeys.remove(key) } else { hiddenItemKeys.insert(key) }
-        revision &+= 1
-        defaults.set(Array(hiddenItemKeys), forKey: Self.itemsKey)
-    }
-
-    func removeItemKeys(_ keys: Set<String>) {
-        guard !keys.isEmpty else { return }
-        let previous = hiddenItemKeys
-        hiddenItemKeys.subtract(keys)
-        guard hiddenItemKeys != previous else { return }
         revision &+= 1
         defaults.set(Array(hiddenItemKeys), forKey: Self.itemsKey)
     }

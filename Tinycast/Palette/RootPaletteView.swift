@@ -7,10 +7,7 @@ struct RootPaletteView: View {
     @Environment(ClipboardStore.self) private var store
     @Environment(FavoritesStore.self) private var favorites
     @Environment(VisibilityStore.self) private var visibility
-    @Environment(EmojiIndex.self) private var emojiIndex
-    @Environment(FrequentEmojiStore.self) private var frequentEmoji
     @Environment(FileSearchSession.self) private var fileSearch
-    @Environment(UninstallSession.self) private var uninstall
     @Environment(AppSettings.self) private var settings
     @Environment(\.metrics) private var metrics
     @FocusState private var searchFocused: Bool
@@ -39,14 +36,6 @@ struct RootPaletteView: View {
                 core: core, vm: vm, running: selectionIsRunning,
                 openActions: openActions,
                 scrollToFollow: { scroll = ScrollIntent(kind: .follow) })
-        case .uninstall:
-            return UninstallScreen(
-                session: uninstall, core: core, vm: vm, openActions: openActions)
-        case .emoji:
-            return EmojiScreen(
-                index: emojiIndex, frequent: frequentEmoji, pinned: core.pinnedEmoji, core: core, vm: vm,
-                tone: settings.emojiSkinTone, defaultColumns: settings.emojiGridColumns,
-                openActions: openActions)
         case .fileSearch:
             return FileSearchScreen(
                 session: fileSearch, core: core, vm: vm, openActions: openActions)
@@ -89,19 +78,6 @@ struct RootPaletteView: View {
             items: FileSearchFilter.allCases.map { filter in
                 PopoverMenuItem(title: filter.title, systemImage: filter.systemImage) {
                     vm.fileSearchFilter = filter
-                }
-            })
-    }
-
-    /// All Categories stays above the divider; the remaining rows match their section order.
-    private var emojiCategoryContent: PopoverMenuContent {
-        PopoverMenuContent(
-            items: EmojiCategoryFilter.allCases.enumerated().map { index, filter in
-                PopoverMenuItem(
-                    title: filter.title, systemImage: filter.systemImage,
-                    startsSection: index == 1
-                ) {
-                    vm.emojiCategoryFilter = filter
                 }
             })
     }
@@ -154,8 +130,6 @@ struct RootPaletteView: View {
                 clipboardFilterContent, width: metrics.size.clipboardFilterMenuWidth)
         case .fileSearchFilter:
             return headerMenu(fileSearchFilterContent, width: metrics.size.fileSearchFilterMenuWidth)
-        case .emojiCategory:
-            return headerMenu(emojiCategoryContent, width: metrics.size.emojiCategoryMenuWidth)
         case nil: return nil
         }
     }
@@ -227,36 +201,10 @@ struct RootPaletteView: View {
         .padding(renderingOutset)
     }
 
-    /// The emoji grid's observers, split out so `stateObservers` stays within type-checker reach.
-    @ViewBuilder
-    private func emojiObservers(_ content: some View) -> some View {
-        content
-            .onChange(of: vm.emojiCategoryFilter) { land() }
-            .onChange(of: core.pinnedEmoji.revision) { emojiGridChanged() }
-            .onChange(of: (screen as? EmojiScreen)?.frequentlyUsed) { old, new in
-                guard let old, let new else { return }
-                (screen as? EmojiScreen)?.frequentlyUsedChanged(from: old, to: new)
-                emojiGridChanged()
-            }
-            .onChange(of: vm.emojiGridColumnsOverride) { emojiGridChanged() }
-            .onChange(of: settings.emojiGridColumns) { emojiGridChanged() }
-            .onChange(of: vm.emojiGridZoomToken) {
-                guard let zoom = vm.emojiGridZoom else { return }
-                (screen as? EmojiScreen)?.zoom(zoom)
-            }
-    }
-
-    /// Pins and density move cells under the selection, and can change an open Actions menu's rows.
-    private func emojiGridChanged() {
-        guard vm.mode == .emoji else { return }
-        scroll = ScrollIntent(kind: .follow)
-        refreshActionsMenu()
-    }
-
     /// Split from `body` for the same reason `keyHandlers` is: one chain cannot carry them all.
     @ViewBuilder
     private func stateObservers(_ content: some View) -> some View {
-        emojiObservers(content)
+        content
             // Every show bumps focusToken so the search field refocuses.
             .onChange(of: vm.focusToken) {
                 resetCompactSelection()
@@ -288,12 +236,9 @@ struct RootPaletteView: View {
             .onChange(of: vm.mode) {
                 vm.clipboardFilter = .all
                 vm.fileSearchFilter = .all
-                vm.emojiCategoryFilter = .all
-                vm.emojiGridColumnsOverride = nil
                 if menuOpen { closeMenus() }
                 land(restoringSelection: true)
                 searchFocused = !screen.hidesSearchField
-                if vm.mode != .uninstall { uninstall.cancel() }
                 // Entering with no query is the blank screen's own request for recents.
                 if vm.mode == .fileSearch {
                     fileSearch.search(vm.query, filter: vm.fileSearchFilter)
@@ -310,12 +255,6 @@ struct RootPaletteView: View {
             }
             // ⌘. arrives as a token rather than a key press. See `PaletteState.pinChordToken`.
             .onChange(of: vm.pinChordToken) { performShortcut(.pin) }
-            .onChange(of: vm.queryRewriteToken) {
-                if menuOpen { closeMenus() }
-                searchFocused = true
-                // Next turn, past the refocus that selects all, so typing extends the answer.
-                Task { @MainActor in (hostWindow as? PalettePanel)?.moveFieldEditorCaretToEnd() }
-            }
             .onChange(of: vm.favoriteSlotToken) {
                 if let index = vm.favoriteSlotIndex { performShortcut(.favoriteSlot(index)) }
             }
@@ -386,14 +325,14 @@ struct RootPaletteView: View {
                 if menuOpen { return .handled }
                 if vm.isComposing { return .ignored }
                 if moveCompactSelection(-1, modifiers: press.modifiers) { return .handled }
-                return moveHorizontally(-1, modifiers: press.modifiers) ? .handled : .ignored
+                return .ignored
             }
             .onKeyPress(keys: [.rightArrow], phases: [.down, .repeat]) { press in
                 if vm.isControlListOpen { return .ignored }
                 if menuOpen { return .handled }
                 if vm.isComposing { return .ignored }
                 if moveCompactSelection(1, modifiers: press.modifiers) { return .handled }
-                return moveHorizontally(1, modifiers: press.modifiers) ? .handled : .ignored
+                return .ignored
             }
             // Plain ↵ runs an open menu's row or non-form selection; ⌘↵ submits forms.
             .onKeyPress(keys: [.return, KeyEquivalent("\u{3}")], phases: .down) { press in
@@ -419,11 +358,6 @@ struct RootPaletteView: View {
                 }
                 let selection = selection(in: screen)
                 if command, press.modifiers.contains(.control), screen.tertiary(at: selection) {
-                    return .handled
-                }
-                if command, press.modifiers.contains(.shift),
-                    screen.perform(.copyCalculation, at: selection)
-                {
                     return .handled
                 }
                 if command { return screen.secondary(at: selection) ? .handled : .ignored }
@@ -474,7 +408,6 @@ struct RootPaletteView: View {
                 guard !isCollapsed else { return .handled }
                 let screen = screen
                 guard !screen.rows.isEmpty || screen.actsWithoutRows else { return .handled }
-                // An error calc card has no actions, so don't open an empty panel.
                 guard screen.hasPrimaryAction(at: selection(in: screen)) else { return .handled }
                 // ⌘K opens exactly what the footer advertises, never a menu it doesn't offer.
                 guard screen.hasActions(at: selection(in: screen)) else { return .handled }
@@ -617,15 +550,6 @@ struct RootPaletteView: View {
                     help: String(localized: "Filter by type  ⌘P"),
                     action: toggleFileSearchFilter)
             }
-            if !isCollapsed, vm.mode == .emoji {
-                headerGutter(width: metrics.spacing.md)
-                HeaderMenuButton(
-                    title: vm.emojiCategoryFilter.title,
-                    systemImage: vm.emojiCategoryFilter.systemImage,
-                    isOpen: openMenu == .emojiCategory,
-                    help: String(localized: "Filter by category  ⌘P"),
-                    action: toggleEmojiCategory)
-            }
             // The slack above and below, so the pill stays concentric with the capsule.
             headerGutter(width: isCollapsed ? metrics.size.headerPadding : metrics.spacing.md * 2)
         }
@@ -693,11 +617,6 @@ struct RootPaletteView: View {
             }
     }
 
-    /// The Uninstall screen's primary action is destructive, so its pill isn't white.
-    private var pillTint: Color {
-        vm.mode == .uninstall ? Theme.Colors.destructive : .primary
-    }
-
     private func bottomBar(
         pillLabel: String, showActionGroup: Bool, formPrimaryShortcut: Bool,
         primaryActionEnabled: Bool, showActions: Bool
@@ -733,7 +652,7 @@ struct RootPaletteView: View {
                 HStack(spacing: metrics.spacing.sm) {
                     Text(pillLabel)
                         .font(metrics.typography.bar)
-                        .foregroundStyle(pillTint)
+                        .foregroundStyle(.primary)
                     if formPrimaryShortcut {
                         HStack(spacing: metrics.spacing.xxs) {
                             KeyCapChip(text: "⌘", style: .outline)
@@ -801,19 +720,9 @@ struct RootPaletteView: View {
         switch PaletteFilterAction.resolve(collapsed: isCollapsed, mode: vm.mode) {
         case .clipboardFilter: toggleClipboardFilter()
         case .fileSearchFilter: toggleFileSearchFilter()
-        case .emojiCategory: toggleEmojiCategory()
         case .ignored: return false
         }
         return true
-    }
-
-    private func toggleEmojiCategory() {
-        if openMenu == .emojiCategory {
-            closeMenus()
-            return
-        }
-        let active = EmojiCategoryFilter.allCases.firstIndex(of: vm.emojiCategoryFilter) ?? 0
-        open(.emojiCategory, highlighting: active)
     }
 
     /// Every header menu states its own width, so resizing one never moves another.
@@ -888,11 +797,6 @@ struct RootPaletteView: View {
             let screen = screen
             let selection = selection(in: screen)
             if modifiers.contains([.command, .control]), screen.tertiary(at: selection) { return true }
-            if modifiers.contains([.command, .shift]),
-                screen.perform(.copyCalculation, at: selection)
-            {
-                return true
-            }
             if modifiers.contains(.command) { return screen.secondary(at: selection) }
             if modifiers.contains(.option) {
                 return screen.pasteKeepingWindowOpen(at: selection)
@@ -950,22 +854,11 @@ struct RootPaletteView: View {
         }
     }
 
-    /// An action can remove the last visible pin; never leave an invisible menu owning input.
-    private func refreshActionsMenu() {
-        guard openMenu == .actions else { return }
-        guard menuContent != nil else {
-            closeMenus()
-            return
-        }
-        syncMenuPanel(presenting: false)
-    }
-
     private var menuCorner: MenuPanelCorner? {
         switch openMenu {
         case .app: .bottomLeading
         case .actions: .bottomTrailing
-        case .clipboardFilter, .fileSearchFilter, .emojiCategory:
-            .belowHeaderTrailing
+        case .clipboardFilter, .fileSearchFilter: .belowHeaderTrailing
         case nil: nil
         }
     }
@@ -991,28 +884,11 @@ struct RootPaletteView: View {
         let screen = screen
         // A control editing with ↑/↓ keeps them; only ⇥ leaves it.
         guard !screen.ownsVerticalKeys(at: selection(in: screen)) else { return .ignored }
-        guard let next = screen.move(delta, axis: .vertical, from: selection(in: screen)) else {
-            move(delta, in: screen)
-            return .handled
-        }
-        vm.selection = next
-        scroll = ScrollIntent(kind: .follow)
+        move(delta, in: screen)
         return .handled
     }
 
-    /// Bare ←/→ only, on a horizontally navigating screen; ⇧⌥⌘ chords always edit the search text.
-    private func moveHorizontally(_ delta: Int, modifiers: EventModifiers) -> Bool {
-        guard modifiers.isDisjoint(with: [.command, .control, .option, .shift]) else { return false }
-        let screen = screen
-        guard let next = screen.move(delta, axis: .horizontal, from: selection(in: screen)) else {
-            return false
-        }
-        vm.selection = next
-        scroll = ScrollIntent(kind: .follow)
-        return true
-    }
-
-    /// Claimed whole on the launcher, clipboard and emoji grid, so a press at an end cannot reach the caret.
+    /// Claimed whole on the launcher and clipboard, so a press at an end cannot reach the caret.
     private func movePinnedOrFavorite(
         _ delta: Int, modifiers: SwiftUI.EventModifiers
     ) -> KeyPress.Result? {
@@ -1027,9 +903,7 @@ struct RootPaletteView: View {
             if clipboard.movePin(delta, at: selection(in: clipboard)), menuOpen { closeMenus() }
             return .handled
         }
-        guard let emoji = screen as? EmojiScreen else { return nil }
-        emoji.movePin(delta, at: selection(in: emoji))
-        return .handled
+        return nil
     }
 
     private func moveMenu(_ delta: Int) {
@@ -1114,7 +988,6 @@ private enum OpenMenu: Equatable {
     case app
     case clipboardFilter
     case fileSearchFilter
-    case emojiCategory
 }
 
 /// Reads visibility in its own body, so a summon never re-renders the palette's.

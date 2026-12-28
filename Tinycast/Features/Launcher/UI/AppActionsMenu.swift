@@ -9,14 +9,6 @@ enum AppActionsMenu {
     ) -> PopoverMenuContent {
         var items = leadingItems(app: app, searchQuery: searchQuery, core: core)
         items.append(contentsOf: favorites.items)
-        if let deepLink = core.launcherCoordinator.deepLink(for: app) {
-            items.append(
-                PopoverMenuItem(
-                    title: String(localized: "Copy Deeplink"), systemImage: "link", shortcut: "⇧⌘C"
-                ) {
-                    core.launcherCoordinator.copyDeepLink(deepLink)
-                })
-        }
         if core.launcherRanking.hasRanking(for: app.preferenceKey) {
             items.append(
                 PopoverMenuItem(
@@ -51,15 +43,6 @@ enum AppActionsMenu {
                     shortcut: "⌃⌥⇧Q"
                 ) {
                     core.launcherCoordinator.quit(app, force: true)
-                })
-        }
-        if app.kind == .application, app.primaryInstallationID == nil {
-            items.append(
-                PopoverMenuItem(
-                    title: String(localized: "Uninstall Application"), systemImage: "trash",
-                    startsSection: true, isDestructive: true
-                ) {
-                    core.uninstallCoordinator.beginUninstall(app)
                 })
         }
         return PopoverMenuContent(header: app.name, items: items)

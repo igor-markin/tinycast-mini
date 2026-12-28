@@ -14,7 +14,6 @@ struct LauncherScreen: PaletteScreen {
     let scrollToFollow: () -> Void
 
     private let results: [AppEntry]
-    private let calc: CalcResult?
     private let color: ColorValue?
     /// Only the empty query pins favorites — a category shows its sections without one of its own.
     private let pinsFavorites: Bool
@@ -43,9 +42,7 @@ struct LauncherScreen: PaletteScreen {
         let ordered = appIndex.orderedResults(
             query: vm.query, visibility: visibility, favorites: favorites, hotKeys: core.hotKeys)
         var results = ordered.entries
-        let calc = CalcMemo.evaluate(vm.query, format: core.calcNumberFormat)
-        // After the calculator: `#FF5733` is never arithmetic, so the two can't both answer.
-        let color = calc == nil ? ColorValue.parse(vm.query) : nil
+        let color = ColorValue.parse(vm.query)
         let files = core.fileSearchCoordinator.launcherFiles(for: vm.query)
         let pinsFavorites = vm.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let pinnedFavorites = favorites.orderedItems(
@@ -53,27 +50,18 @@ struct LauncherScreen: PaletteScreen {
             files: pinsFavorites ? core.fileSearchCoordinator.favoriteFiles : [])
         results.removeFirst(ordered.favoriteCount)
         let entries = pinnedFavorites.map(Row.init) + results.map(Row.entry) + files.map(Row.file)
-        // At most one of them leads, so the flat index keeps a single-row offset.
         self.results = results
-        self.calc = calc
         self.files = files
         self.color = color
         self.pinsFavorites = pinsFavorites
         self.pinnedFavorites = pinnedFavorites
         self.suggestionCount = pinsFavorites ? ordered.suggestionCount : 0
         self.matchCount = ordered.matchCount
-        if let calc {
-            self.rows = [.calc(calc)] + entries
-        } else if let color {
-            self.rows = [.color(color)] + entries
-        } else {
-            self.rows = entries
-        }
+        self.rows = (color.map { [.color($0)] } ?? []) + entries
     }
 
     /// The card is a row like any other, so the flat selection indexes `rows` with no offset.
     enum Row: Equatable, Identifiable {
-        case calc(CalcResult)
         case color(ColorValue)
         case entry(AppEntry)
         /// Prefixed, because an application's entry id is the same bundle path a file hit carries.
@@ -96,7 +84,6 @@ struct LauncherScreen: PaletteScreen {
 
         var id: String {
             switch self {
-            case .calc: return "calc-card"
             case .color: return "color-card"
             case .entry(let app): return app.id
             case .file(let result): return "file-" + result.id
@@ -112,7 +99,6 @@ struct LauncherScreen: PaletteScreen {
 
     var primaryActionTitle: String {
         switch row(at: clampedSelection) {
-        case .calc: return String(localized: "Copy Answer")
         case .color: return String(localized: "Copy Color")
         case .entry(let app): return app.kind.descriptor.openVerb.resolved()
         case .file(let result):
@@ -136,27 +122,12 @@ struct LauncherScreen: PaletteScreen {
     }
 
     private func isCardSelected(_ selection: Int) -> Bool {
-        switch row(at: selection) {
-        case .calc, .color: return true
-        case .entry, .file, nil: return false
-        }
-    }
-
-    private var leadCard: LauncherList.LeadCard? {
-        if let calc { return .calc(calc) }
-        return color.map { .color($0) }
-    }
-
-    /// An error card is selectable but has no action: it must drive neither the pill nor ⌘K.
-    func hasPrimaryAction(at selection: Int) -> Bool {
-        guard case .calc(let result) = row(at: selection) else { return true }
-        return result.isActionable
+        guard case .color = row(at: selection) else { return false }
+        return true
     }
 
     func actions(at selection: Int) -> PopoverMenuContent? {
         switch row(at: selection) {
-        case .calc(let result):
-            return result.isActionable ? CalcActionsMenu.content(result: result, core: core) : nil
         case .color(let color):
             return ColorActionsMenu.content(color: color, core: core)
         case .entry(let app):
@@ -180,8 +151,6 @@ struct LauncherScreen: PaletteScreen {
 
     func activate(at selection: Int) {
         switch row(at: selection) {
-        // Error cards no-op — copyCalculatorResult only acts on value payloads.
-        case .calc(let result): core.calculatorCoordinator.copyCalculatorResult(result)
         case .color(let color):
             core.clipboardCoordinator.copyColor(color, as: ColorFormat.primary(for: color))
         case .entry(let app): core.launcherCoordinator.launch(app, searchQuery: vm.query)
@@ -190,11 +159,8 @@ struct LauncherScreen: PaletteScreen {
         }
     }
 
-    /// ⌘↵ — an answer becomes the query, an entry on disk is revealed.
+    /// ⌘↵ — an entry on disk is revealed.
     func secondary(at selection: Int) -> Bool {
-        if case .calc(let result) = row(at: selection) {
-            return core.calculatorCoordinator.putAnswerInSearchBar(result)
-        }
         if let file = file(at: selection) {
             core.fileSearchCoordinator.showInFinder(file)
             return true
@@ -222,25 +188,9 @@ struct LauncherScreen: PaletteScreen {
         case .hideFromSearch: return hideFromSearch(at: selection)
         case .quit, .forceQuit: return quit(at: selection, force: shortcut == .forceQuit)
         case .restart: return restart(at: selection)
-        case .copyFile: return copyDeepLink(at: selection)
         case .favoriteSlot(let index): return launchFavorite(at: index)
-        case .copyCalculation: return copyCalculation(at: selection)
         default: return false
         }
-    }
-
-    private func copyDeepLink(at selection: Int) -> Bool {
-        guard let app = entry(at: selection),
-            let deepLink = core.launcherCoordinator.deepLink(for: app)
-        else { return false }
-        core.launcherCoordinator.copyDeepLink(deepLink)
-        return true
-    }
-
-    private func copyCalculation(at selection: Int) -> Bool {
-        guard case .calc(let result) = row(at: selection), result.isActionable else { return false }
-        core.calculatorCoordinator.copyCalculationWithExpression(result)
-        return true
     }
 
     /// ⌃⇧Q or ⌃⌥⇧Q — the screen owns the chord, but only a running app has anything to quit.
@@ -275,7 +225,7 @@ struct LauncherScreen: PaletteScreen {
     /// ⌘1–⌘9/⌘0 — launch a favorite by position, in either palette size.
     private func launchFavorite(at index: Int) -> Bool {
         guard pinnedFavorites.indices.contains(index) else { return false }
-        activate(at: index + (leadCard == nil ? 0 : 1))
+        activate(at: index + (color == nil ? 0 : 1))
         return true
     }
 
@@ -314,7 +264,7 @@ struct LauncherScreen: PaletteScreen {
             let index = rows.firstIndex(of: .entry(app))
         else { return false }
         visibility.setItemVisible(false, for: app)
-        select(row: min(index - (leadCard == nil ? 0 : 1), max(reorderedEntryRows().count - 1, 0)))
+        select(row: min(index - (color == nil ? 0 : 1), max(reorderedEntryRows().count - 1, 0)))
         return true
     }
 
@@ -348,7 +298,7 @@ struct LauncherScreen: PaletteScreen {
     }
 
     private func select(row index: Int) {
-        vm.selection = index + (leadCard == nil ? 0 : 1)
+        vm.selection = index + (color == nil ? 0 : 1)
         scrollToFollow()
     }
 
@@ -371,14 +321,13 @@ struct LauncherScreen: PaletteScreen {
             suggestionCount: suggestionCount,
             matchCount: matchCount,
             scroll: scroll,
-            card: leadCard,
+            color: color,
             cardSelected: isCardSelected(selection),
             onActivateCard: {
                 vm.selection = 0
                 activate(at: 0)
             },
             onCardActions: {
-                guard hasPrimaryAction(at: 0) else { return }
                 vm.selection = 0
                 openActions()
             },
@@ -389,7 +338,7 @@ struct LauncherScreen: PaletteScreen {
             },
             onActivateFavorite: { _ = launchFavorite(at: $0) },
             onFavoriteActions: {
-                vm.selection = $0 + (leadCard == nil ? 0 : 1)
+                vm.selection = $0 + (color == nil ? 0 : 1)
                 openActions()
             },
             onDropped: { core.paletteCoordinator.dragLanded() },

@@ -76,19 +76,12 @@ LaunchServices: its Settings row went with it, so nothing else could clear the c
 keeps a dropped search scope from deleting a working shortcut, and running on unchanged scans too
 covers LaunchServices still resolving an app for a few seconds after it is trashed.
 
-Shortcuts are also spelled as typeable chords (`ctrl+option+left`) in the opt-in
-[settings file](settings-file.md).
-`HotKeySpelling` is that grammar; `HotKeySettingsFile` applies through `setBinding`, so `UserDefaults`
-stays the one store either way.
-
 System Settings panes use `boundPaneBundleIDs`.
 
 `HotKeyBinding` takes the synthesised `Codable`, so a `.combo` writes
 `{"combo":{"_0":{"carbonKeyCode":N,"carbonModifiers":N}}}` and a `.doubleTap` writes
 `{"doubleTap":{"_0":"command"}}`. `KeyShortcut` keeps a hand-written `init(from:)`: not a format seam,
 but the guarantee that every decode runs through the initializer that masks device modifier bits off.
-`SettingsBackup.HotkeyBackup` stores the same values, so the backup file carries this shape too; only
-export → import within one build is guaranteed to round-trip.
 
 Every built-in command but Quit is bindable: `CommandID.hotKeyAction` answers `.command(self)` by
 default, and Quit is withheld so no chord can terminate the app outright. The list is a deny-list
@@ -103,8 +96,7 @@ The chord registers regardless of the launcher row. Search Files re-checks its f
 opening; see [file-search.md](file-search.md#invocation). A hidden launcher row does not disable its
 shortcut, but disabling the feature does: whatever `AppCore.allowsHotKeyAction` refuses,
 `HotKeyManager.applyAllowance` unregisters from Carbon, so the key reaches other apps rather than
-being swallowed and ignored. `SettingsBackup.HotkeyBackup` carries the bindings as one `commands` map
-keyed by `CommandID` raw value.
+being swallowed and ignored.
 
 ## Modifier-only shortcuts
 

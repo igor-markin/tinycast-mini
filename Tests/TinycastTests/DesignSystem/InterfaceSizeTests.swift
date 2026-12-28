@@ -31,12 +31,9 @@ struct InterfaceSizeTests {
         Length(
             "spacing.sectionHeaderBottom", \.spacing.sectionHeaderBottom, Theme.Spacing.sectionHeaderBottom),
         Length("spacing.sectionSpacing", \.spacing.sectionSpacing, Theme.Spacing.sectionSpacing),
-        Length(
-            "spacing.emojiSectionSpacing", \.spacing.emojiSectionSpacing, Theme.Spacing.emojiSectionSpacing),
         Length("radius.panel", \.radius.panel, Theme.Radius.panel),
         Length("radius.row", \.radius.row, Theme.Radius.row),
         Length("radius.formField", \.radius.formField, Theme.Radius.formField),
-        Length("radius.emojiCell", \.radius.emojiCell, Theme.Radius.emojiCell),
         Length("radius.menu", \.radius.menu, Theme.Radius.menu),
         Length("radius.menuRow", \.radius.menuRow, Theme.Radius.menuRow),
         Length("radius.barControl", \.radius.barControl, Theme.Radius.barControl),
@@ -63,7 +60,6 @@ struct InterfaceSizeTests {
         Length("size.compactKeyCap", \.size.compactKeyCap, Theme.Size.compactKeyCap),
         Length("size.heroKeyCap", \.size.heroKeyCap, Theme.Size.heroKeyCap),
         Length("size.menuButton", \.size.menuButton, Theme.Size.menuButton),
-        Length("size.checkbox", \.size.checkbox, Theme.Size.checkbox),
         Length("size.actionMenuWidth", \.size.actionMenuWidth, Theme.Size.actionMenuWidth),
         Length("size.formFieldFocusStroke", \.size.formFieldFocusStroke, Theme.Size.formFieldFocusStroke),
         Length(
@@ -72,8 +68,6 @@ struct InterfaceSizeTests {
         Length(
             "size.fileSearchFilterMenuWidth", \.size.fileSearchFilterMenuWidth,
             Theme.Size.fileSearchFilterMenuWidth),
-        Length(
-            "size.emojiCategoryMenuWidth", \.size.emojiCategoryMenuWidth, Theme.Size.emojiCategoryMenuWidth),
         Length("size.menuIcon", \.size.menuIcon, Theme.Size.menuIcon),
         Length("size.menuBrandIcon", \.size.menuBrandIcon, Theme.Size.menuBrandIcon),
         Length("size.barBrandIcon", \.size.barBrandIcon, Theme.Size.barBrandIcon),
@@ -84,8 +78,6 @@ struct InterfaceSizeTests {
         Length("size.clipboardListWidth", \.size.clipboardListWidth, Theme.Size.clipboardListWidth),
         Length("size.clipboardMediaHeight", \.size.clipboardMediaHeight, Theme.Size.clipboardMediaHeight),
         Length("size.clipboardPreviewPixel", \.size.clipboardPreviewPixel, Theme.Size.clipboardPreviewPixel),
-        Length("size.emojiCell", \.size.emojiCell, Theme.Size.emojiCell),
-        Length("size.emojiGridInset", \.size.emojiGridInset, Theme.Size.emojiGridInset),
         Length("size.dialogCompactWidth", \.size.dialogCompactWidth, Theme.Size.dialogCompactWidth),
         Length("size.dialogWidth", \.size.dialogWidth, Theme.Size.dialogWidth),
         Length("size.dialogButtonHeight", \.size.dialogButtonHeight, Theme.Size.dialogButtonHeight),

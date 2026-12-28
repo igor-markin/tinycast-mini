@@ -55,7 +55,7 @@ struct AboutView: View {
                     )
             }
 
-            Text("Launcher, clipboard history, file search and emoji. No telemetry, no cloud, no AI.")
+            Text("Launcher, clipboard history and file search. No telemetry, no cloud, no AI.")
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

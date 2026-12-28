@@ -103,16 +103,6 @@ final class AppSettings {
         }
     }
 
-    /// Preferred skin tone applied to modifier-capable emoji at render and copy time.
-    var emojiSkinTone: EmojiSkinTone {
-        didSet { defaults.set(emojiSkinTone.rawValue, forKey: Key.emojiSkinTone.rawValue) }
-    }
-
-    /// Grid density used when the emoji picker opens; in-session zoom remains temporary.
-    var emojiGridColumns: EmojiGridColumns {
-        didSet { defaults.set(emojiGridColumns.rawValue, forKey: Key.emojiGridColumns.rawValue) }
-    }
-
     /// How long a closed palette keeps its state before popping back to the root launcher.
     var popToRootTimeout: PopToRootTimeout {
         didSet { defaults.set(popToRootTimeout.rawValue, forKey: Key.popToRootTimeout.rawValue) }
@@ -130,11 +120,6 @@ final class AppSettings {
     /// The per-app key System Settings writes too, so the two never disagree.
     var language: AppLanguage {
         didSet { defaults.set([language.rawValue], forKey: Key.language.rawValue) }
-    }
-
-    /// Which separators the calculator reads and writes; `.system` follows Language & Region.
-    var calcNumberStyle: CalcNumberStyle {
-        didSet { defaults.set(calcNumberStyle.rawValue, forKey: Key.calcNumberStyle.rawValue) }
     }
 
     /// Scales the palette and its floating siblings only. Read through `InterfaceSize.metrics`.
@@ -224,7 +209,7 @@ final class AppSettings {
         didSet { defaults.set(fileSearchEnabled, forKey: Key.fileSearchEnabled.rawValue) }
     }
 
-    /// Tilde-abbreviated, so a backup taken on one machine still points somewhere on another.
+    /// Tilde-abbreviated paths.
     var fileSearchScopes: [String] {
         didSet { defaults.set(fileSearchScopes, forKey: Key.fileSearchScopes.rawValue) }
     }
@@ -262,16 +247,6 @@ final class AppSettings {
         }
     }
 
-    /// Whether settings.json mirrors these settings; `AppCore` starts and stops the mirror.
-    var settingsFileEnabled: Bool {
-        didSet { defaults.set(settingsFileEnabled, forKey: Key.settingsFileEnabled.rawValue) }
-    }
-
-    /// Rows a link from outside may run without asking; only `DeepLinkCoordinator` adds to it.
-    var allowedDeepLinks: [String] {
-        didSet { defaults.set(allowedDeepLinks, forKey: Key.allowedDeepLinks.rawValue) }
-    }
-
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
         let stored = AppSettings()
@@ -296,14 +271,11 @@ final class AppSettings {
         case .hyperKeyIncludesShift: adopt(\.hyperKeyIncludesShift, from: stored)
         case .hyperKeyQuickPress: adopt(\.hyperKeyQuickPress, from: stored)
         case .hyperKeySecureInputCompatibility: adopt(\.hyperKeySecureInputCompatibility, from: stored)
-        case .emojiSkinTone: adopt(\.emojiSkinTone, from: stored)
-        case .emojiGridColumns: adopt(\.emojiGridColumns, from: stored)
         case .showInMenuBar: adopt(\.showInMenuBar, from: stored)
         case .popToRootTimeout: adopt(\.popToRootTimeout, from: stored)
         case .escapeKeyBehavior: adopt(\.escapeKeyBehavior, from: stored)
         case .appearance: adopt(\.appearance, from: stored)
         case .language: adopt(\.language, from: stored)
-        case .calcNumberStyle: adopt(\.calcNumberStyle, from: stored)
         case .interfaceSize: adopt(\.interfaceSize, from: stored)
         case .compactMode: adopt(\.compactMode, from: stored)
         case .compactBarCommands: adopt(\.compactBarCommands, from: stored)
@@ -323,8 +295,6 @@ final class AppSettings {
         case .fileSearchRemovedDefaultPatterns: adopt(\.fileSearchRemovedDefaultPatterns, from: stored)
         case .fileSearchShowInLauncher: adopt(\.fileSearchShowInLauncher, from: stored)
         case .fileSearchIncludesHiddenFiles: adopt(\.fileSearchIncludesHiddenFiles, from: stored)
-        case .settingsFileEnabled: adopt(\.settingsFileEnabled, from: stored)
-        case .allowedDeepLinks: adopt(\.allowedDeepLinks, from: stored)
         }
     }
 
@@ -384,11 +354,6 @@ final class AppSettings {
             ?? .none
         hyperKeySecureInputCompatibility = defaults.bool(
             forKey: Key.hyperKeySecureInputCompatibility.rawValue)
-        emojiSkinTone =
-            defaults.string(forKey: Key.emojiSkinTone.rawValue).flatMap(EmojiSkinTone.init) ?? .none
-        emojiGridColumns =
-            EmojiGridColumns(rawValue: defaults.integer(forKey: Key.emojiGridColumns.rawValue))
-            ?? .default
         popToRootTimeout =
             PopToRootTimeout(rawValue: defaults.integer(forKey: Key.popToRootTimeout.rawValue))
             ?? .immediately
@@ -398,9 +363,6 @@ final class AppSettings {
         appearance =
             defaults.string(forKey: Key.appearance.rawValue).flatMap(AppAppearance.init) ?? .system
         language = Self.storedLanguage(in: defaults, domain: domain)
-        calcNumberStyle =
-            defaults.string(forKey: Key.calcNumberStyle.rawValue).flatMap(CalcNumberStyle.init)
-            ?? .system
         interfaceSize =
             defaults.string(forKey: Key.interfaceSize.rawValue).flatMap(InterfaceSize.init)
             ?? .standard
@@ -445,7 +407,5 @@ final class AppSettings {
         fileSearchShowInLauncher = defaults.bool(forKey: Key.fileSearchShowInLauncher.rawValue)
         fileSearchIncludesHiddenFiles = defaults.bool(
             forKey: Key.fileSearchIncludesHiddenFiles.rawValue)
-        settingsFileEnabled = defaults.bool(forKey: Key.settingsFileEnabled.rawValue)
-        allowedDeepLinks = defaults.stringArray(forKey: Key.allowedDeepLinks.rawValue) ?? []
     }
 }

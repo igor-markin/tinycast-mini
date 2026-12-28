@@ -88,7 +88,7 @@ struct PaletteMenuClickTests {
 
     // MARK: Cursor
 
-    @Test(arguments: [PaletteMode.launcher, .emoji, .fileSearch])
+    @Test(arguments: [PaletteMode.launcher, .clipboard, .fileSearch])
     func editableTextTakesTheTextCursorOnEveryScreen(_ mode: PaletteMode) throws {
         let palette = try PaletteFixture()
         palette.addTextViews()

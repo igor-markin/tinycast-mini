@@ -10,7 +10,7 @@ struct HyperKeySettingsSection: View {
 
     private var hyperGlyphs: String { settings.hyperKeyIncludesShift ? "⌃⌥⇧⌘" : "⌃⌥⌘" }
 
-    /// Only a choice made here resets Quick Press: settings.json may set both keys at once.
+    /// Only a choice made here resets Quick Press, never a value the main app sends.
     private var hyperKeySelection: Binding<HyperKeyPhysicalKey> {
         Binding(
             get: { settings.hyperKey },

@@ -29,8 +29,8 @@ xcodebuild test -project Tinycast.xcodeproj -scheme Tinycast -destination "platf
     -derivedDataPath build/DerivedData -quiet
 
 # one suite, or one test: append to the same command
-    -only-testing:TinycastTests/CalcTests
-    -only-testing:'TinycastTests/CalcTests/tooDeepAnExpressionHasNoResult()'
+    -only-testing:TinycastTests/ScopesTests
+    -only-testing:'TinycastTests/CompactBarTests/anEmptyListMeansNoShortcuts()'
 ```
 
 `-quiet` leaves the build's errors and each failed check with its values. Xcode's test navigator
@@ -80,23 +80,23 @@ import Testing
 
 @testable import Tinycast
 
-struct CalcTests {
-    @Test(arguments: [("2+2", "4"), ("2^3^2", "512"), ("5!", "120")])
-    func display(_ query: String, _ expected: String) throws {
-        let display = try #require(Self.display(of: query))
-        #expect(display == expected)
+struct ScopesTests {
+    @Test(arguments: [("~/Apps", "/Users/me/Apps"), ("/Applications", "/Applications")])
+    func aScopeExpands(_ stored: String, _ expected: String) throws {
+        let path = try #require(Self.expanded(stored))
+        #expect(path == expected)
     }
 
-    @Test func tooDeepAnExpressionHasNoResult() {
-        #expect(Self.display(of: String(repeating: "1+", count: 128) + "1") == nil)
+    @Test func anEmptyScopeIsRejected() {
+        #expect(Self.expanded("") == nil)
     }
 
-    private static func display(of query: String) -> String? { … }
+    private static func expanded(_ scope: String) -> String? { … }
 }
 ```
 
 - **Where.** `Tests/TinycastTests/<Area>/<Subject>Tests.swift`. `<Area>` is the feature folder of what
-  it guards (`Calculator`, `Clipboard`, …) or its top-level folder (`App`, `Platform`, `Palette`,
+  it guards (`Launcher`, `Clipboard`, …) or its top-level folder (`App`, `Platform`, `Palette`,
   `DesignSystem`). The type has the file's name. A file extending a suite is
   `<Suite>+<Topic>.swift`; helpers shared by suites live in `Support/`, fixture files in `Fixtures/`,
   which the bundle carries as a folder and `Fixture.url("Platform/process-link-peer.js")` reads. The target takes
@@ -202,9 +202,8 @@ If a change touches anything in the right column, the suite on the left is manda
 | `RankingTests`              | `Launcher/Model/LauncherRankingStore.swift`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `ScopesTests`               | `Launcher/Model/SearchScopes.swift`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `AppNameTests`              | `Platform/AppDisplayName.swift`: every path that names a scanned bundle                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `LanguageTests`             | `AppLanguage` and both string catalogs: every language's compiled tables, privacy prompts, and plural forms and independent counts selected at runtime                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `LanguageTests`             | `AppLanguage` and the string catalog: every language's compiled tables, and plural forms selected at runtime                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `LocalizedResourceTests`    | `Platform/LocalizedResource.swift`: `resolved()` matches `String(localized:)` in every language, for plain, contextual, interpolated, plural and missing keys                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `CalcTests`                 | all of `Calculator/Model/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `ClipboardSearchTests`      | Ordinary and OCR result ordering, opt-in lifecycle, cancellation, pins and type filters                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `ClipboardTextTests`        | Apple Vision/PDF extraction, scheduling, retry backoff and recovery                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `PasteSequenceTests`        | `Clipboard/Model/PasteSequence.swift`: the walk's order, its end, and what starts it over                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -212,17 +211,14 @@ If a change touches anything in the right column, the suite on the left is manda
 | `ClipboardCoordinatorTests` | Edit Entry selection across query/type changes and pins, failed writes, deletion during editing and cancellation; `ClipboardEditRunner` on an isolated database and a private pasteboard                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `ClipboardThumbnailTests`   | `Platform/Images/ImageThumbnail.swift` copies against the real store: a remove or clear mid-copy leaves none, same-named JPEG/PNG copies stay apart, a timeout or cancel frees the queue, and a failed or unreadable copy falls back to the original; a stand-in script plays the helper                                                                                                                                                                                                                                                                                                     |
 | `PasteboardTests`           | `Clipboard/Service/ClipboardManager.swift` capture and `Paster.write`: what a Finder copy reads as, and what a file or image entry writes back                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `EmojiTests`                | `Emoji/Model/EmojiCatalog.swift`, `EmojiGridGeometry.swift`, the generated data and keyword packs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `EmojiSearchTests`          | `Emoji/Service/EmojiIndex.swift`, `FrequentEmojiStore.swift`, `Scripts/gen-emoji.js`'s keyword format, multilingual search                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `CommandEscapeTapTests`     | `Palette/CommandEscapeTap.swift`: worker run-loop dispatch that never waits for main, timeout recovery, stale actions, installation cancellation and teardown; an injected `Installer` hands out private ports, and no event is posted                                                                                                                                                                                                                                                                                                                                                       |
 | `PaletteNavigationTests`    | `Palette/PaletteState.swift`'s screen motions (`prepare`, `replace`, `push`, `pop`) and hover arming, pointer drift, scroll disarming and highlight tokens                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `CompactBarTests`           | Compact shortcut order, selection boundaries, zero-to-four slots, identifiers, isolated preferences and invalid settings-file rejection                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `CompactBarTests`           | Compact shortcut order, selection boundaries, zero-to-four slots, identifiers, and isolated preferences                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `PaletteEscapeTests`        | `Palette/PaletteEscapeAction.swift`, `CommandEscapeTap.isChord`: what each Escape press undoes, under both Escape preferences and the compact root                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `PaletteFilterTests`        | `Palette/PaletteFilterAction.swift`: which header menu ⌘P opens on each screen, collapsed or not                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `PaletteShortcutTests`      | `Palette/PaletteShortcut.swift`: every row chord, which need the expanded palette and which close an open menu                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `PaletteTabTests`           | `Palette/PaletteTabAction.swift`: the Tab ring, with the clipboard turned off, and sub-screens exiting it |
 | `ASCIILayoutTests`          | `Platform/ASCIIKeyboardLayout.swift`: named keys keep SwiftUI's key; letters recover from an ASCII layout                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `PaletteSelectionTests`     | `Features/PaletteRowIndex.swift`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `InterfaceSizeTests`        | `DesignSystem/InterfaceMetrics.swift`, `Features/Settings/InterfaceSize.swift` |
 | `AppearanceTests`           | `DesignSystem/Theme.swift`'s colours, `Settings/AppAppearance.swift`, `Platform/Images/SystemIconTheme.swift`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `FormInputTests`            | Native textarea sizing, Unicode selection, undo and code fonts                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -232,22 +228,15 @@ If a change touches anything in the right column, the suite on the left is manda
 | `KeyboardFocusTests`        | `DesignSystem/Interaction/KeyboardFocus.swift`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `PaletteMenuClickTests`     | `Palette/PalettePanel.swift`: complete click-away presses and subsequent control activation, scroll dismissal on native forms, the cursor policy and header-field boundary arrows                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `HyperKeyEngineTests`       | Hyper chord transitions for every physical key, device-bit holds, own-bit and other-Shift residue, released modifiers, the Quick Press rule, repeats and interruption recovery                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `HotKeyTests`               | `HotKeys/Model/DoubleTapModifier.swift`, `DoubleTapDetector.swift`, `ModifierKey.swift`, `ModifierKeyDetector.swift`, `HotKeyBinding.swift`, `HotKeySpelling.swift`, `HyperKey.swift`, `HIDKeyMapping.swift`, `HotKeyAction.swift`, `Service/KeyShortcut.swift`, and the command→action mapping in `Launcher/Model/CommandID.swift`                                                                                                                                                                                                                                                          |
+| `HotKeyTests`               | `HotKeys/Model/DoubleTapModifier.swift`, `DoubleTapDetector.swift`, `ModifierKey.swift`, `ModifierKeyDetector.swift`, `HotKeyBinding.swift`, `HyperKey.swift`, `HIDKeyMapping.swift`, `HotKeyAction.swift`, `Service/KeyShortcut.swift`, and the command→action mapping in `Launcher/Model/CommandID.swift`                                                                                                                                                                                                                                                          |
 | `HyperKeyTests`             | `HotKeys/Model/HIDKeyMapping.swift`, `HyperKeyConflictPolicy.swift`, `Service/KeyboardRemapper.swift`, `RemapInstanceLock.swift`: mapping ownership, refused writes, crash recovery, device reconnection, conflict severities, Modifier Keys and Karabiner parsing, another app taking over Caps Lock, one process per Hyper Key; fake keyboards behind `KeyboardMappingSystem`                                                                                                                                                                                                              |
 | `HotKeyDispatchTests`       | `HotKeys/Service/HotKeyManager.swift`, `ModifierTapMonitor.swift`. Secure Input side isolation, shared Control registrations, press and release routing, action allowance, binding reload, Settings recording and onboarding conflicts. Uses scratch preferences, fake Carbon registrations and a private Mach port.                                                                                                                                                                                                                                                                         |
-| `DeepLinkTests`             | `DeepLinks/Model/`, `HotKeys/Model/HotKeyAction+EntryID.swift`, `Settings/SettingsTab.swift`: every bindable command round-trips through its link and its entry ID, case folding, the channel's scheme, the links that must not resolve, input decoding, encoding and its refusals (bytes, not characters), batches, field filling, consent classes and keys, and every Settings tab slug |
 | `PipeFramingTests`          | `Platform/PipeFraming.swift`, `ProcessLink.swift`, `LaunchedExecutable.swift`: a frame round-trips, both size bounds hold, a clean end of stream reads nil, a link to a Node peer (`Fixtures/Platform/process-link-peer.js`) delivers large frames in order and closes once, an oversized message to a stalled peer closes it, and an executable rewritten or swapped is replaced                                                                                                                                                                                                            |
 | `SharedStateMirrorTests`    | `App/SharedStateMirror.swift`: Settings' defaults edits keep pending input, merge dictionary entries, converge in the main app's order and never echo                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `CalloutTests`              | `DesignSystem/Theme.swift`, `HotKeys/UI/CalloutPlacement.swift`, the recorder instructions in `Localizable.xcstrings`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `UninstallTests`            | all five pure files in `Uninstall/Model/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `UninstallCoordinatorTests` | Confirmation, the exact installation quit gate, success and refusal feedback, and busy-state release through recorded effects                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `IconCacheTests`            | `Platform/Images/IconCache.swift`: row sizing at 1×/2×, warm reuse, stamp and style invalidation, bitmap release, fitted geometry across all 256 alpha values, and that a row icon draws identically to the 96px one                                                                                                                                                                                                                                                                                                                                                                         |
 | `EntryIconTests`            | `EntryIcon`: that each case draws, caches and prints apart from the others, and that a moved `FileIconStamp` retires the bitmap decoded before it                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `QuickLookPolicyTests`      | `Platform/QuickLookPolicy.swift`: the types the system previews, the ones it draws as an icon, and a folder named like a file                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `SettingsBackupTests`       | `Settings/AppSettingsKey.swift`, `Backup/Model/SettingsBackupCoverage.swift` |
-| `SettingsFileTests`         | Settings keys and value tokens, JSON round trips and issues, import and replace, debounced saves and flush, real file monitoring and symlinks, and per-channel paths on scratch storage                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `LauncherSettingsFileTests` | Launcher settings application: invalid records, partial edits, deferred bundles, shortcut moves and records outside search scopes; isolated preferences, injected installed entries and a `HotKeyManager` never activated                                                                                                                                                                                                                                                                                                                                                                    |
-| `BackupArchiveTests`        | all of `Backup/Model/`, plus `Backup/Service/BackupStaging.swift`: the bundle, the archive, and every `SettingsBackup` field in exactly one slice that a crafted file cannot widen                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `SettingsHistoryTests`      | Settings Back and Forward, sidebar and search identities, result ranking, section reveal requests and highlights                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 ### Purity checks
@@ -258,9 +247,7 @@ The layering rule is a SwiftLint custom rule in `.swiftlint.yml`: an `import App
 Beyond the imports, the injected-environment half is not mechanically checkable, so it is worth an eye
 when touching a pure file:
 
-- `Calculator/Model/` still takes its clock via `now`/`calendar`, its rates via `rates` and its
-  separators via `format`
-- `Uninstall/Model/`'s deciding half still receives directory **names** and a `PathFacts`, never URLs
+- `Launcher/Model/LauncherRankingStore.swift` still takes its clock via `now` and its path via `fileURL`
 - `HotKeys/Model/DoubleTap*` still take the clock as a parameter
 - `FileSearch/Model/` is still handed the home directory rather than reading it
 
@@ -294,7 +281,7 @@ SwiftLint owns the rules that catch defects, including the two checkable comment
 formatter, deliberately; the configuration and the measurements behind that are in
 [development.md](development.md#formatting).
 
-Its custom rules guard the architecture: a `Model/` file (and `Features/PaletteRowIndex.swift`) may
+Its custom rules guard the architecture: a `Model/` file may
 not import AppKit, SwiftUI or Cocoa in any spelling ([Purity checks](#purity-checks)), and a suite
 may not touch shared state, block or stop the host ([What a suite never does](#what-a-suite-never-does)).
 Where a rule is wrong, switch it off for that line and say why:
@@ -310,9 +297,9 @@ cue to delete it. See [migrations.md](migrations.md).
 
 ## Performance measurement
 
-`Platform/Signposts.swift` emits seven intervals on the `com.tinycast.perf` subsystem: `AppCore.start`,
-`AppIndex.scan`, `AppIndex.rank`, `PaletteWindowController.show`, `UninstallScanner.discover`,
-`UninstallScanner.measure` and `FileIndexer.update`. Open the Time Profiler or
+`Platform/Signposts.swift` emits five intervals on the `com.tinycast.perf` subsystem: `AppCore.start`,
+`AppIndex.scan`, `AppIndex.rank`, `PaletteWindowController.show` and
+`FileIndexer.update`. Open the Time Profiler or
 `os_signpost` instrument in Instruments and filter to that subsystem; nothing needs recompiling.
 
 There are no benchmark tools in the repository. Measure a change with Instruments and these signposts,
@@ -337,7 +324,6 @@ Measured at the end of the 2026 refactor, on `main`. Useful as orders of magnitu
 | Largest view / owner                      | `RootPaletteView` 662 lines, `AppCore` 284 lines                                                                                                                     |
 | Comment density                           | 1,653 of 27,289 source lines (6.1%)                                                                                                                                  |
 | The old harness suite                     | ~15 s wall clock, 11-way parallel (~98 s serial, ~140 s before either)                                                                                               |
-| `PaletteSelectionTests`                   | 4,902 cases in 39 tests (a tripwire: a change in this count means a modelled screen shape moved)                                                                     |
 | `ClipboardStore.pinnedItems`              | 27–127 µs per uncached search, 1,000-row window; no cache earns its invalidation yet                                                                                 |
 
 The `PaletteSelectionTests` count was taken after the Swift Testing migration, from the result bundle:
@@ -359,7 +345,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 
 - Palette hotkey opens the launcher; pressing it again closes it; Escape clears a non-empty query,
   then hides on a second press; clicking away closes it
-- Search a mode command (Clipboard History, Search Emoji, Search Files)
+- Search a mode command (Clipboard History, Search Files)
   and run it: Escape returns to the launcher **with the query still typed and the row still
   selected**, and the next press clears it. The same screen from its own global hotkey hides the
   palette instead, and shows its own header icon rather than a back chevron
@@ -374,7 +360,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - Reopening focuses the search field with an empty query, in the same position and at the same size
 - Compact mode: typing expands it, and the search bar does **not** shift vertically during the swap
 - Compact mode: the opening frames show no shortcut fill beneath the query before the buttons emerge
-- Compact mode: configure zero through four unique shortcuts, replace/remove them and move them up/down;
+- Compact mode: configure zero through two unique shortcuts, replace/remove them and move them up/down;
   disabling a feature hides its button without losing its configured position, and Settings marks
   it Off in the list and lists it under Off in both menus
 - Compact mode: Left/Right traverses Search and the visible buttons without wrapping; Down expands
@@ -389,8 +375,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - Compact mode: arrow navigation tints the selected glass circle and uses a white monochrome glyph;
   inspect its native contour at actual size in both appearances, without a second fill or stroke;
   the left capsule and rightmost button must remain whole through opening, hovering, and selection,
-  and expanding/collapsing after a drag must preserve the visible bar’s top-left position;
-  Emoji & Symbols uses the same outlined glyph as the launcher in both Light and Dark
+  and expanding/collapsing after a drag must preserve the visible bar’s top-left position
 - Verify compact selection in the live glass compositor in both appearances; an offscreen view bitmap
   omits the material and cannot prove selection contrast
 - Compact Shortcuts settings: command names sit beside their icons; replacement menus and borderless
@@ -400,15 +385,8 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   overlaps it; cancelling composition brings the placeholder back, and the list filters only once the
   candidate is committed; check on a second summon too, where first responder never moved
 - Typing filters instantly; ↑/↓ move the highlight and scroll it into view without yanking the list
-- ⌃N/⌃P move the highlight as ↓/↑ do; ⌃F/⌃B step compact shortcuts or the emoji grid's selection, and the caret elsewhere
-- In the emoji grid, ⇧←, ⌥←, ⌘← and ⌘⇧← edit the query while the selection stays put; with one
-  result or none, bare ←/→ move the caret
+- ⌃N/⌃P move the highlight as ↓/↑ do; ⌃F/⌃B step compact shortcuts, and the caret elsewhere
 - The highlight always sits on the row the footer pill describes
-- With a calculation typed, the calculator card is first and is selected first
-- ⌘↵ on a number, unit or money card puts the answer in the search bar with the caret after it, so
-  ` * 2` typed straight away extends it (from ⌘K too); a date or time card offers neither
-- With macOS set to a decimal-comma region (Italian), `2,3 + 1,5` answers `3,8`, `max(2,5; 3)`
-  answers `3`, and ↵ pastes `3,8`; General ▸ Calculator ▸ Number format `English` restores `2.3 + 1.5`
 - Section headers appear in order: Favorites, Suggestions, Results, Applications, System Settings,
   Commands, Files
 - With a non-ASCII input source active, ⌘K opens Actions; ↑/↓ move it, ↵ activates, Escape closes it
@@ -416,8 +394,8 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   the palette query; sections survive filtering, **No Results** is centred, and no dissolve covers the
   last row. The native caret blinks; mouse drag and ⌘A select text; ←/→ move through it; ↑/↓ still
   move the menu highlight. Escape clears a non-empty query, then closes the menu on the next press
-- The bottom-left app menu also searches from its bottom band; every header menu (including Emoji
-  categories and File Search filters) searches from its top band
+- The bottom-left app menu also searches from its bottom band; every header menu (including
+  File Search filters) searches from its top band
 - The app menu lists About, Settings and, after a separator, Quit; Settings and Quit are reachable
   with the pointer or arrow keys. Filtering to fewer rows shrinks the menu
 - A long menu opens with unchanged row insets; while scrolling, rows can reach the panel edges
@@ -489,7 +467,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 
 ### Hotkeys
 
-- The palette, clipboard, emoji and File Search shortcuts fire; a per-app shortcut
+- The palette, clipboard and File Search shortcuts fire; a per-app shortcut
   toggles that app
 - Recording captures a shortcut, and the old binding does not fire while recording
 - A conflicting binding is rejected and names its current owner
@@ -526,19 +504,6 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   Diagnostics… reports a Karabiner conflict
 - Every binding survives quit and relaunch
 
-### Uninstall
-
-- The launcher's Uninstall action opens the scan screen; the bundle is first, leftovers sorted by path
-- Rows appear with no loading copy at any point; folder sizes fill in behind them and totals climb
-- Locked rows cannot be checked; filtering by name works
-- Confirming moves items to the Trash and they are **recoverable from it**
-- A running app exits before any files move, including a menu-bar app or one launched during confirmation
-- An app that refuses to quit leaves every item in place after the grace period
-- Full Disk Access appears in both Permissions and File Search, and both open the correct privacy pane
-- With Full Disk Access granted, protected leftovers become selectable; administrator-only items stay locked
-- Escaping mid-scan cancels promptly with no spinner left behind
-- Hiding and immediately restoring the screen never strands an in-flight file icon as a placeholder
-
 ### File Search
 
 - With File Search **off**: Search Files is absent, its shortcut no-ops, and no index folder exists
@@ -546,7 +511,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   button both open Privacy & Security › Full Disk Access; granting it starts a build with no relaunch
 - The first build shows a rising item count in Settings and the palette, then a final count and date;
   Activity Monitor shows the helper's memory, and Tinycast's own footprint is back at its baseline after
-- Enabling in Settings exposes Search Files immediately; it persists across relaunch and backup import
+- Enabling in Settings exposes Search Files immediately; it persists across relaunch
 - Disabling during a query cancels it, returns the open screen to the launcher and deletes the index
 - An empty query lists recent files under home; a filename query returns only entries beneath the scopes
 - Files under home rank above system, hidden and bundle files with the same name
@@ -578,14 +543,6 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - With Pop to Root Search delayed, close and reopen before the timeout: the launcher keeps its query
   and file results. Let the timeout expire, or use Immediately: reopening starts with an empty query
 
-### Calculator and currency
-
-- `2+2` shows a card; ↵ copies; unit and date conversions work
-- `100 usd to eur` shows “Exchange rates unavailable”: the app fetches no rates
-- A bare amount (`1 usd`) answers in the Mac's region currency, and follows a change to
-  System Settings ▸ General ▸ Language & Region without a relaunch, and nothing prompts for location
-- `100km/h in m/s / 2` retains the compound target
-
 ### File favorites
 
 - In Search Files, use ⌘K → Add to Favorites on a folder and ⇧⌘F on a file. Open root search with an
@@ -597,42 +554,15 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - Search for a saved filename, including a short query and accented text: the favorite appears once.
   Turn Show in launcher off: saved files remain available; disable File Search: they disappear.
   Re-enable it: their order returns.
-- Export and import settings: the mixed order survives. Move or remove a saved file: opening reports
-  the failure and Remove from Favorites still works.
+- Move or remove a saved file: opening reports the failure and Remove from Favorites still works.
 
-### Deeplinks
-
-Debug answers `tinycast-mini-dev://`; use that scheme for every link below.
-
-- ⇧⌘C on a command row says Deeplink copied; ⌘K lists Copy Deeplink there, and not on an application
-  or a System Settings pane. The link starts `tinycast-mini-dev://`
-- Right-click a shortcut field in Settings: Copy Deeplink copies its link. The onboarding shortcut
-  keys and General's App Launcher field offer no menu
-- `open -g` each copied link with the palette closed: it runs what the row's shortcut runs
-- Quit Tinycast Mini, then `open -g` a command link: the app starts and runs it
-- Open a command's link twice: it toggles, as its shortcut does. Turn the feature off: the link shows
-  a HUD naming it and runs nothing
-- Hide a command from launcher search: its link still runs. Open a mistyped link: a HUD says it can't
-  open it, and nothing asks
-- `command/paste-sequentially` asks first. Return chooses Cancel. Run Once runs it and asks again next
-  time; Always Allow runs it and never asks again. Settings → General → Deeplinks lists it; remove it
-  there and the next link asks again. A clipboard-history link with no input never asks. Export a
-  backup: the allowed list is not in it
-- `search?fallbackText=echo%20hi` asks first and shows `echo hi`; Cancel leaves the launcher closed.
-  Always Allow it: the same link no longer asks, `search?fallbackText=echo%20bye` still does
-- Open two asking links back to back: only the first asks; the second runs nothing
-- `command/search-files?fallbackText=~/Downloads/`, `command/clipboard-history?fallbackText=a` and
-  `search?fallbackText=2%2B2` (after allowing) open their screen already searching
-- `?arguments=nope` on any link: a HUD says it can't open it, and nothing runs
-- `settings/permissions` opens Settings on Permissions; `settings/nope` shows the HUD
-
-### Settings and backup
+### Settings
 
 - Every pane renders and the sidebar switches without flicker
 - Activity Monitor shows a Tinycast Mini Dev (Settings) row while Settings is open, and it is gone a moment
   after the window closes; the main app's own footprint stays flat after visiting every pane
 - Settings comes to the front from the menu bar, ⌘, in the palette, the launcher's Settings command,
-  About, `tinycast-mini-dev://settings/<pane>` sent from another app, and the Dock icon's reopen
+  About, and the Dock icon's reopen
 - ⌘Q in Settings closes only Settings; quitting or killing the main app closes Settings too
 - Close Settings and immediately open it on another pane. The new process lands on the requested
   pane. Repeat after saving a shortcut and verify the shortcut is still bound.
@@ -646,15 +576,6 @@ Debug answers `tinycast-mini-dev://`; use that scheme for every link below.
   Confirm the deletion and verify the new favorite survives.
 - Mirrored status updates live: File Search indexing, Hyper Key status and diagnostics
 - A feature switch takes effect in the launcher immediately; every setting survives relaunch
-- Export produces a `.tinycast`; import applies it and reports a per-category summary, and the
-  launcher shows the imported ranking, frequent emoji, pins and clips at once
-- Untick a category on export, and the import picker greys that row out rather than offering it
-- Untick a category on **import** and confirm it did not arrive, while the ticked ones did
-- An image clip round-trips and still renders; the archive can then be deleted without breaking it
-- A file whose `manifest.json` `format` was hand-edited is refused **with a message naming it**
-- Cancelling the save panel leaves nothing in `~/Library/Caches/dev.markin.tinycast-mini.dev/backup-staging/`
-- Export only Clipboard history: the file holds the clips alone, and importing it restores them
-  without touching settings; every Not Included row shows its reason on hover
 
 ### Clean install
 
@@ -664,7 +585,6 @@ Wipe the Dev channel and check that path directly:
 ```sh
 rm -rf ~/Library/Caches/dev.markin.tinycast-mini.dev
 rm -rf "$HOME/Library/Application Support/dev.markin.tinycast-mini.dev"
-rm -rf ~/.config/tinycast-mini-dev
 defaults delete dev.markin.tinycast-mini.dev 2>/dev/null || true
 tccutil reset Accessibility dev.markin.tinycast-mini.dev 2>/dev/null || true
 ```

@@ -16,24 +16,16 @@ final class AppCore {
         settings: settings, hotKeys: hotKeys)
     let inputSourceSwitcher = InputSourceSwitcher()
     let settings: AppSettings
-    /// Mirrors settings into settings.json; nil while the Backup pane's switch is off.
-    @ObservationIgnored private var settingsFile: SettingsFileRepository?
-    @ObservationIgnored private(set) lazy var settingsBindings = makeSettingsBindings()
     @ObservationIgnored private var appearanceObservation: NSKeyValueObservation?
     @ObservationIgnored private let iconStyle = IconStyleMonitor()
     let favorites = FavoritesStore()
     let visibility = VisibilityStore()
     let aliases = AliasStore()
-    let regionNumberFormat = RegionNumberFormatMonitor()
-    let emojiIndex = EmojiIndex()
-    let frequentEmoji = FrequentEmojiStore()
-    let pinnedEmoji = PinnedEmojiStore()
     let runningApps = RunningAppsMonitor()
     let palette = PaletteState()
     let fileIndexer = FileIndexer()
     @ObservationIgnored private(set) lazy var fileSearch = FileSearchSession(index: fileIndexer.index)
     let activationPolicy = ActivationPolicy()
-    let uninstall = UninstallSession()
 
     /// Settings' own process only: its line to the main app, which panes read and ask through.
     @ObservationIgnored private(set) var mainApp: MainAppLink?
@@ -45,23 +37,6 @@ final class AppCore {
     @ObservationIgnored private(set) lazy var settingsCoordinator = SettingsCoordinator(core: self)
     @ObservationIgnored private(set) lazy var onboardingCoordinator = OnboardingCoordinator(
         core: self)
-    @ObservationIgnored private(set) lazy var uninstallCoordinator = UninstallCoordinator(
-        session: uninstall, palette: palette, paletteCoordinator: paletteCoordinator,
-        appIndex: appIndex, runningApps: runningApps, hotKeys: hotKeys, favorites: favorites,
-        visibility: visibility, ranking: launcherRanking, aliases: aliases,
-        operation: UninstallOperation(
-            confirm: { [unowned self] title, message in
-                await self.confirm(
-                    title: title, message: message, symbol: "trash",
-                    confirmTitle: String(localized: "Move to Trash"))
-            },
-            quit: AppLauncher.quitAwaitingExit,
-            moveToTrash: UninstallRunner.moveToTrash,
-            showNotice: { [unowned self] title, message in
-                await self.showNotice(title: title, message: message, symbol: "trash", tone: .danger)
-            },
-            showMessage: { [unowned self] in self.showMessage($0) }),
-        core: self)
     @ObservationIgnored private(set) lazy var launcherCoordinator = LauncherCoordinator(
         ranking: launcherRanking, windowController: windowController,
         paletteCoordinator: paletteCoordinator,
@@ -72,19 +47,10 @@ final class AppCore {
         clipboardStore: clipboardStore, clipboardManager: clipboardManager, settings: settings,
         appIndex: appIndex, palette: palette, windowController: windowController,
         paletteCoordinator: paletteCoordinator, core: self)
-    @ObservationIgnored private(set) lazy var emojiCoordinator = EmojiCoordinator(
-        frequentEmoji: frequentEmoji, settings: settings, windowController: windowController,
-        paletteCoordinator: paletteCoordinator)
-    @ObservationIgnored private(set) lazy var calculatorCoordinator = CalculatorCoordinator(
-        paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var fileSearchCoordinator = FileSearchCoordinator(
         settings: settings, appIndex: appIndex, session: fileSearch, indexer: fileIndexer,
         palette: palette, paletteCoordinator: paletteCoordinator,
         windowController: windowController, core: self)
-    @ObservationIgnored private(set) lazy var deepLinkCoordinator = DeepLinkCoordinator(
-        scheme: AppURLScheme.current, settings: settings, hotKeys: hotKeys,
-        paletteCoordinator: paletteCoordinator, settingsCoordinator: settingsCoordinator,
-        core: self)
 
     @ObservationIgnored private lazy var windowController = PaletteWindowController(core: self)
     /// Every pill shares this panel, so a later one replaces the earlier rather than stacking.
@@ -94,8 +60,6 @@ final class AppCore {
     @ObservationIgnored private lazy var messageHUD = MessageHUDController(
         settings: settings, presenter: pillPresenter)
     private(set) var isShowingDialog = false
-    /// A link that launched the app can arrive before `start` wires anything; it waits, then runs.
-    @ObservationIgnored private var pendingURLs: [URL]? = []
     var isDimmingPaletteForDialog: Bool { isShowingDialog && windowController.isVisible }
     @ObservationIgnored private lazy var dialogs = DialogController(
         settings: settings,
@@ -122,14 +86,10 @@ final class AppCore {
             NSApp.setActivationPolicy(.accessory)
             load()
             hotKeys.load()
-            pinnedEmoji.onPersistenceFailure = { [weak self] in
-                self?.showMessage(String(localized: "Couldn't save Emoji & Symbols pins"), tone: .danger)
-            }
 
             clipboardCoordinator.applyEnabled()
             fileSearchCoordinator.applyEnabled()
             fileSearchCoordinator.applyPolicy()
-            Task { await emojiIndex.load(languages: SystemLanguages.preferred) }
 
             hyperKey.healthTicker = healthTicker
             hotKeys.modifierTapMonitor.healthTicker = healthTicker
@@ -139,13 +99,6 @@ final class AppCore {
             appIndex.onScan = { [weak self] in
                 guard let self else { return }
                 hotKeys.removeAppBindings(where: appIndex.isUninstalled)
-                // After the first scan, so the file's apps and panes have entries to match.
-                if settings.settingsFileEnabled, settingsFile == nil {
-                    startSettingsFile(importing: true)
-                } else {
-                    let issues = settingsBindings.launcher.applyInstalled()
-                    if settingsFile != nil { reportSettingsFileIssues(issues) }
-                }
             }
             hotKeys.allowsAction = { [weak self] in self?.allowsHotKeyAction($0) ?? false }
             hotKeys.activate()
@@ -162,7 +115,6 @@ final class AppCore {
                 paletteCoordinator.showPalette(mode: .launcher)
             }
         }
-        openPendingURLs()
     }
 
     /// Settings' own process: the main app's state, loaded and kept in step, no engine started.
@@ -197,25 +149,10 @@ final class AppCore {
         observeSharedSettings()
     }
 
-    private func openPendingURLs() {
-        let waiting = pendingURLs ?? []
-        pendingURLs = nil
-        waiting.forEach(handleOpenURL)
-    }
-
     func handleReopen() {
         if settingsCoordinator.focusExisting() { return }
         if onboardingCoordinator.focusExisting() { return }
         paletteCoordinator.showPalette(mode: .launcher, restoreAnyMode: true)
-    }
-
-    func handleOpenURL(_ url: URL) {
-        if pendingURLs != nil {
-            pendingURLs?.append(url)
-            return
-        }
-        guard deepLinkCoordinator.handles(url) else { return }
-        deepLinkCoordinator.open(url)
     }
 
     func allowsHotKeyAction(_ action: HotKeyAction) -> Bool {
@@ -282,7 +219,6 @@ final class AppCore {
     }
 
     func prepareForTermination() {
-        settingsFile?.flush()
         clipboardTextIndexer?.stop()
         // Caps Lock first: its remap is the one teardown that outlives the process.
         hyperKey.prepareForTermination()
@@ -319,7 +255,6 @@ final class AppCore {
         track({ _ = $0.hyperKeyIncludesShift }, reproject: { $0.applyHyperChord() })
         track({ _ = $0.language }, reproject: { $0.offerLanguageRelaunch() })
         track({ _ = $0.interfaceSize }, reproject: { $0.windowController.applyInterfaceSize() })
-        // Settings panes did these on change; settings.json can change them with no pane open.
         track(
             { _ = $0.clipboardRetention },
             reproject: { $0.clipboardCoordinator.applyRetention($0.settings.clipboardRetention) })
@@ -406,42 +341,6 @@ final class AppCore {
         hotKeys.retargetHyperBindings(includesShift: settings.hyperKeyIncludesShift)
     }
 
-    // MARK: - Settings file
-
-    /// Mirrors settings into settings.json from now on; `importing` applies the file's own first.
-    func startSettingsFile(importing: Bool) {
-        guard settingsFile == nil else { return }
-        let file = SettingsFileRepository(
-            fileURL: AppPaths.settingsFile(), bindings: settingsBindings.bindings,
-            commit: settingsBindings.commit)
-        file.onIssues = { [weak self] issues in self?.reportSettingsFileIssues(issues) }
-        settingsFile = file
-        settings.settingsFileEnabled = true
-        file.start(importing: importing)
-    }
-
-    /// Stops the mirror; the file stays on disk as last written.
-    func stopSettingsFile() {
-        settingsFile?.flush()
-        settingsFile = nil
-        settings.settingsFileEnabled = false
-    }
-
-    private func makeSettingsBindings() -> SettingsBindingSet {
-        let shortcuts = HotKeySettingsFile(hotKeys: hotKeys)
-        let launcher = LauncherSettingsFile(
-            installedEntries: { [appIndex] in appIndex.apps }, aliases: aliases, visibility: visibility,
-            shortcuts: shortcuts)
-        let bindings = SettingsFileSchema.bindings(
-            settings: settings, shortcuts: shortcuts, launcher: launcher)
-        return SettingsBindingSet(bindings: bindings, commit: shortcuts.commit, launcher: launcher)
-    }
-
-    private func reportSettingsFileIssues(_ issues: [SettingsFileIssue]) {
-        guard let summary = SettingsFileIssue.summary(issues) else { return }
-        showMessage(summary, tone: .danger)
-    }
-
     // MARK: - Dialogs, routed here so `dialogs` stays the single owner
 
     func showNotice(title: String, message: String, symbol: String, tone: DialogTone) async {
@@ -457,16 +356,6 @@ final class AppCore {
         await dialogs.confirm(
             title: title, message: message, symbol: symbol, tone: tone, confirmTitle: confirmTitle,
             confirmRole: confirmRole, dismissTitle: dismissTitle)
-    }
-
-    /// A question with more than two answers; the returned index is into `options`.
-    func choose(
-        title: String, message: String?, symbol: String?, options: [DialogAction],
-        defaultIndex: Int, tone: DialogTone = .neutral
-    ) async -> Int {
-        await dialogs.choose(
-            title: title, message: message, symbol: symbol, tone: tone, options: options,
-            defaultIndex: defaultIndex)
     }
 
     /// A failure with one usable second option; `true` when the user takes it.

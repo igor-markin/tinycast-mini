@@ -128,8 +128,8 @@ struct HotKeyDispatchTests {
     // MARK: Allowance
 
     nonisolated static let actions: [HotKeyAction] = [
-        .command(.clipboardHistory), .command(.pasteSequentially), .command(.searchEmoji),
-        .command(.searchFiles), .command(.settings), .app(bundleID: "com.example.sample"),
+        .command(.clipboardHistory), .command(.pasteSequentially), .command(.searchFiles),
+        .command(.settings), .app(bundleID: "com.example.sample"),
         .settingsPane(bundleID: "com.example.pane")
     ]
     nonisolated static let sampleApp = HotKeyAction.app(bundleID: "com.example.sample")

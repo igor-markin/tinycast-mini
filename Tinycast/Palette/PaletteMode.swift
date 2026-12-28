@@ -3,9 +3,7 @@ import AppKit
 enum PaletteMode: String, CaseIterable, Identifiable {
     case launcher
     case clipboard
-    case emoji
     case fileSearch
-    case uninstall
 
     var id: String { rawValue }
 
@@ -13,18 +11,14 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         switch self {
         case .launcher: return "magnifyingglass"
         case .clipboard: return "doc.on.doc"
-        case .emoji: return "face.smiling"
         case .fileSearch: return "doc.text.magnifyingglass"
-        case .uninstall: return "trash"
         }
     }
     var placeholder: String {
         switch self {
         case .launcher: return String(localized: "Search for apps and commands…")
         case .clipboard: return String(localized: "Type to filter entries…")
-        case .emoji: return String(localized: "Search emoji and symbols…")
         case .fileSearch: return String(localized: "Search files and folders…")
-        case .uninstall: return String(localized: "Filter files and folders by name…")
         }
     }
 }
@@ -41,5 +35,4 @@ struct PasteTarget: Equatable {
         iconPath = app.bundleURL?.path
     }
 
-    var pasteTitle: String { String(localized: "Paste to \(name)") }
 }
