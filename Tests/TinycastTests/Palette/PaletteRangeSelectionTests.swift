@@ -41,4 +41,23 @@ struct PaletteRangeSelectionTests {
         state.prepare(mode: .clipboard)
         #expect(state.selectedRange(count: 10) == 0...0)
     }
+
+    @Test(arguments: [(1, 2...4), (-1, 0...2)])
+    func steppingStopsAtEitherEndOfTheList(_ delta: Int, _ expected: ClosedRange<Int>) {
+        state.selection = 2
+        for _ in 0..<10 { state.extendSelection(by: delta, count: 5) }
+        #expect(state.selectedRange(count: 5) == expected)
+    }
+
+    @Test func steppingInAnEmptyListSelectsNothing() {
+        state.extendSelection(by: 1, count: 0)
+        #expect(state.selection == 0)
+        #expect(state.selectionAnchor == nil)
+    }
+
+    @Test func steppingStartsFromTheRowThatIsStillThere() {
+        state.selection = 9
+        state.extendSelection(by: -1, count: 3)
+        #expect(state.selectedRange(count: 3) == 1...2)
+    }
 }

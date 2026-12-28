@@ -14,15 +14,25 @@ final class ClipboardManager {
 
     private let store: ClipboardStore
     private let settings: AppSettings
+    private let pasteboard: NSPasteboard
+    private let sourceBundleID: () -> String?
     private var timer: Timer?
     private var sessionTokens: [NotificationToken] = []
     private var lastChangeCount = 0
     private var isCapturing = false
     private var isCapturePaused = false
 
-    init(store: ClipboardStore, settings: AppSettings) {
+    /// The pasteboard carries no source, so a copy is attributed to the frontmost app.
+    init(
+        store: ClipboardStore, settings: AppSettings, pasteboard: NSPasteboard = .general,
+        sourceBundleID: @escaping () -> String? = {
+            NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        }
+    ) {
         self.store = store
         self.settings = settings
+        self.pasteboard = pasteboard
+        self.sourceBundleID = sourceBundleID
     }
 
     // Isolated so teardown can touch the main-actor timer; the poll block is already weak.
@@ -68,7 +78,7 @@ final class ClipboardManager {
     // Re-baselining first is what stops a clip made in another session reading as new on resume.
     private func startPolling() {
         guard isCapturing, timer == nil else { return }
-        lastChangeCount = NSPasteboard.general.changeCount
+        lastChangeCount = pasteboard.changeCount
         let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.poll() }
         }
@@ -100,7 +110,7 @@ final class ClipboardManager {
 
     // Load-bearing: a mismatched count means a foreign write the next poll must still see.
     func synchronizeAfterTinycastPasteboardMutation(changeCount: Int) {
-        guard NSPasteboard.general.changeCount == changeCount else { return }
+        guard pasteboard.changeCount == changeCount else { return }
         lastChangeCount = changeCount
     }
 
@@ -144,7 +154,7 @@ final class ClipboardManager {
     }
 
     private func poll() {
-        let pb = NSPasteboard.general
+        let pb = pasteboard
         guard !isCapturePaused, pb.changeCount != lastChangeCount else { return }
         lastChangeCount = pb.changeCount
 
@@ -153,8 +163,7 @@ final class ClipboardManager {
         // Never record secrets: skip copies tagged sensitive by any of the marker owners.
         if let types = pb.types, !Set(types).isDisjoint(with: Self.sensitiveTypes) { return }
 
-        // The pasteboard carries no source, so attribute it to the frontmost app.
-        let sourceBundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        let sourceBundleID = sourceBundleID()
         if let sourceBundleID, settings.clipboardDisabledApps.contains(sourceBundleID) { return }
 
         // Ahead of the text branch: Finder puts the file's *name* on `.string` beside its URL.

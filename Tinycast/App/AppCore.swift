@@ -109,7 +109,7 @@ final class AppCore {
 
             observeFeatureSwitches()
 
-            if !OnboardingState.hasOnboarded {
+            if !OnboardingState.hasOnboarded() {
                 onboardingCoordinator.showOnboarding()
             } else if launchedByUser {
                 paletteCoordinator.showPalette(mode: .launcher)
