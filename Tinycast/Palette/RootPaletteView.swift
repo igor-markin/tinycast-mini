@@ -307,7 +307,7 @@ struct RootPaletteView: View {
                     core.paletteCoordinator.expandFromCompact()
                     return .handled
                 }
-                return moveVertically(1)
+                return moveVertically(1, extending: press.modifiers.contains(.shift))
             }
             .onKeyPress(keys: [.upArrow], phases: [.down, .repeat]) { press in
                 if let reorder = movePinnedOrFavorite(-1, modifiers: press.modifiers) { return reorder }
@@ -318,7 +318,7 @@ struct RootPaletteView: View {
                     return .handled
                 }
                 if vm.isComposing { return .ignored }
-                return moveVertically(-1)
+                return moveVertically(-1, extending: press.modifiers.contains(.shift))
             }
             .onKeyPress(keys: [.leftArrow], phases: [.down, .repeat]) { press in
                 if vm.isControlListOpen { return .ignored }
@@ -880,8 +880,19 @@ struct RootPaletteView: View {
         scroll = ScrollIntent(kind: .follow)
     }
 
-    private func moveVertically(_ delta: Int) -> KeyPress.Result {
+    private func extendSelection(_ delta: Int, count: Int) {
+        guard count > 0 else { return }
+        let current = selection(count: count)
+        vm.extendSelection(from: current, to: min(max(current + delta, 0), count - 1))
+        scroll = ScrollIntent(kind: .follow)
+    }
+
+    private func moveVertically(_ delta: Int, extending: Bool) -> KeyPress.Result {
         let screen = screen
+        if extending, screen.allowsRangeSelection {
+            extendSelection(delta, count: screen.rows.count)
+            return .handled
+        }
         // A control editing with ↑/↓ keeps them; only ⇥ leaves it.
         guard !screen.ownsVerticalKeys(at: selection(in: screen)) else { return .ignored }
         move(delta, in: screen)

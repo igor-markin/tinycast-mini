@@ -134,7 +134,11 @@ enum ClipboardDefaultAction: String, CaseIterable, Identifiable, Sendable {
 
     /// What `chord` runs on `item` with this as the default; nil when it has no text to paste.
     func action(for chord: ClipboardChord, on item: ClipboardItem) -> Self? {
-        let hasPlainText = item.plainText != nil
+        action(for: chord, on: [item])
+    }
+
+    func action(for chord: ClipboardChord, on items: [ClipboardItem]) -> Self? {
+        let hasPlainText = items.contains { $0.plainText != nil }
         // An image has no text, so a plain-text default pastes it as it is.
         let resolved: Self = self == .pastePlainText && !hasPlainText ? .paste : self
         let action: Self =
@@ -666,6 +670,12 @@ final class ClipboardStore {
     /// Row index of `item` as currently listed, so the palette can follow a row that moved.
     func rowIndex(of item: ClipboardItem, in query: String, filter: ClipboardFilter) -> Int? {
         search(query, filter: filter).firstIndex { $0.id == item.id }
+    }
+
+    /// Where a reset lands: the newest copy, past the pins; a typed query lands on its first match.
+    func landingIndex(in query: String, filter: ClipboardFilter) -> Int {
+        guard query.trimmingCharacters(in: .whitespaces).isEmpty else { return 0 }
+        return search(query, filter: filter).firstIndex { !$0.isPinned } ?? 0
     }
 
     /// The Nth visible pinned entry under `query` and `filter`, where 0 is the first pinned row.

@@ -406,8 +406,8 @@ Pins change five things:
   palette selection to the row's new index in the _current_ results and bumps `palette.followToken`,
   which is what makes the list scroll the highlight back into view.
 - **Landing.** Every reset (opening the screen, clearing the query, changing the type filter) lands on
-  the first row: the first pin when there are pins, otherwise the newest clip. A typed query lands on
-  its first match, pinned or not.
+  the newest unpinned clip, past the pins, or on the first pin when nothing else is listed. A typed
+  query lands on its first match, pinned or not. `ClipboardStore.landingIndex` is the one answer.
 
 Pasting a pinned entry deliberately does **not** promote it: it holds its place in the Pinned
 section, so `promote` skips pinned rows instead of rewriting the row and its FTS entry for no
@@ -483,6 +483,27 @@ its maximum is a token.
 keyboard rules are [File Search's](file-search.md#quick-look). A captured image is titled **Image**,
 because its blob is named by UUID. A vanished file or image raises the HUD every action on that row uses,
 and deleting an entry closes the panel.
+
+## Multiple selection
+
+**⇧↑ / ⇧↓ and ⇧-click grow the highlight over neighbouring rows.** `PaletteState.selection` stays the
+moving end and `selectionAnchor` is the fixed one; every plain write to `selection` drops the anchor,
+so an arrow, a click, a new query or a moved row returns to one entry without any reset of its own.
+The footer states the count after the action, and the preview shows the row at the moving end.
+
+↵, ⌘↵, ⌃⌘↵, ⌥↵ and Delete act on every highlighted row, and ⌘K lists only those. Chords that act on
+one entry (pin, edit, Quick Look, Show in Finder, Copy Text, Move Up / Move Down) do nothing.
+
+**Entries go over top to bottom, as listed, in as few pastes as fit.** `ClipboardRun` joins
+neighbouring texts with a line break and puts neighbouring files on the pasteboard together; each image
+is a run of its own, because many apps take only the first image a pasteboard holds. A single run is
+one ⌘V. Several go one after another from `Paster.paste(_:store:into:delivery:on:post:)`, each waiting
+`PasteSequence.settleInterval` for the last one's read. A copy made meanwhile, or another app coming
+forward after an activating paste, ends the rest. A second multiple paste is dropped while one runs.
+
+Copy puts every run on the pasteboard at once, one item each. Paste as Plain Text turns files into
+their paths and leaves images as they are. A file or image gone from disk is reported and skipped.
+Paste and Copy promote the entries bottom up, so they lead the history in the order they were listed.
 
 ## Dragging out
 

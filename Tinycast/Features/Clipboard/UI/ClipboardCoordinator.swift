@@ -14,6 +14,8 @@ final class ClipboardCoordinator {
     /// One Copy Text at a time: a newer trigger cancels the helper an older one is waiting on.
     private var textTask: Task<Void, Never>?
     private var pasteSequence: PasteSequence?
+    /// The multiple selection going over; a second one waits for it rather than interleaving.
+    private var batchTask: Task<Void, Never>?
     private let editRunner: ClipboardEditRunner
 
     init(
@@ -115,6 +117,74 @@ final class ClipboardCoordinator {
         Paster.pasteContents(into: paletteCoordinator.targetApp, delivery: .inPlace)
     }
 
+    /// `activate(_:chord:)` over a multiple selection, given top to bottom as listed.
+    @discardableResult
+    func activate(_ items: [ClipboardItem], chord: ClipboardChord = .return) -> Bool {
+        guard let action = settings.clipboardDefaultAction.action(for: chord, on: items) else {
+            return false
+        }
+        perform(action, on: items)
+        return true
+    }
+
+    func perform(_ action: ClipboardDefaultAction, on items: [ClipboardItem]) {
+        switch action {
+        case .paste: paste(items)
+        case .copy: copyToClipboard(items)
+        case .pastePlainText: paste(items, asPlainText: true)
+        }
+    }
+
+    private func paste(_ items: [ClipboardItem], asPlainText: Bool = false) {
+        guard batchTask == nil else { return }
+        let present = available(items, asPlainText: asPlainText)
+        let target = paletteCoordinator.dismissForPaste()
+        guard !present.isEmpty else { return }
+        startBatch(
+            ClipboardRun.runs(of: present, asPlainText: asPlainText), into: target, delivery: .activate)
+        promote(present)
+    }
+
+    func pasteKeepingWindowOpen(_ items: [ClipboardItem]) {
+        guard batchTask == nil else { return }
+        let runs = ClipboardRun.runs(of: available(items))
+        startBatch(runs, into: paletteCoordinator.targetApp, delivery: .inPlace)
+    }
+
+    private func copyToClipboard(_ items: [ClipboardItem]) {
+        let present = available(items)
+        paletteCoordinator.hidePalette(restoreFocus: false)
+        guard Paster.write(ClipboardRun.runs(of: present), store: clipboardStore) else { return }
+        promote(present)
+    }
+
+    private func startBatch(
+        _ runs: [ClipboardRun], into target: NSRunningApplication?, delivery: Paster.Delivery
+    ) {
+        batchTask = Task {
+            defer { batchTask = nil }
+            try? await Paster.paste(runs, store: clipboardStore, into: target, delivery: delivery)
+        }
+    }
+
+    /// Bottom up, so the entries end up leading the history in the order they were listed.
+    private func promote(_ items: [ClipboardItem]) {
+        for item in items.reversed() { clipboardStore.promote(item) }
+        if let first = items.first { palette.selectClip(first, in: clipboardStore) }
+    }
+
+    /// The entries still there to hand over; the first one that is gone is reported.
+    private func available(_ items: [ClipboardItem], asPlainText: Bool = false) -> [ClipboardItem] {
+        let missing = items.filter { item in
+            if asPlainText, item.plainText != nil { return false }
+            guard let path = item.imagePath ?? item.filePath else { return false }
+            return !FileManager.default.fileExists(atPath: path)
+        }
+        if let first = missing.first { reportUnavailable(first) }
+        let missingIDs = Set(missing.map(\.id))
+        return items.filter { !missingIDs.contains($0.id) }
+    }
+
     /// Each press pastes the next older entry into the app in front, never promoting it.
     func pasteNextInSequence() {
         let now = Date()
@@ -163,8 +233,8 @@ final class ClipboardCoordinator {
         }
     }
 
-    func delete(_ item: ClipboardItem) {
-        clipboardStore.remove(item)
+    func delete(_ items: [ClipboardItem]) {
+        for item in items { clipboardStore.remove(item) }
         windowController.quickLook.close()
     }
 

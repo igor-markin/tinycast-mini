@@ -16,6 +16,8 @@ enum Paster {
 
     enum Delivery {
         case activate
+        /// Leaves focus alone, and posts only if the app is still in front.
+        case whileFrontmost
         case inPlace
     }
 
@@ -103,8 +105,8 @@ enum Paster {
                 completion?(false, count)
                 return
             }
-            if delivery == .activate, NSWorkspace.shared.frontmostApplication != app {
-                logger.error("Paste skipped: the target app did not come to the front")
+            if delivery != .inPlace, NSWorkspace.shared.frontmostApplication != app {
+                logger.error("Paste skipped: the target app is not in front")
                 completion?(false, count)
                 return
             }
@@ -146,6 +148,72 @@ enum Paster {
         }
         pb.setData(Data(), forType: ClipboardManager.internalType)
         return true
+    }
+
+    /// Every run on the board at once; entries whose file is gone are left out.
+    @MainActor @discardableResult
+    static func write(
+        _ runs: [ClipboardRun], store: ClipboardStore, to pb: NSPasteboard = .general
+    ) -> Bool {
+        let entries = runs.flatMap { pasteboardItems(for: $0, store: store) }
+        guard !entries.isEmpty else { return false }
+        for entry in entries { entry.setData(Data(), forType: ClipboardManager.internalType) }
+        pb.clearContents()
+        return pb.writeObjects(entries)
+    }
+
+    @MainActor
+    private static func pasteboardItems(
+        for run: ClipboardRun, store: ClipboardStore
+    ) -> [NSPasteboardItem] {
+        switch run {
+        case .text(let text):
+            let entry = NSPasteboardItem()
+            entry.setString(text, forType: .string)
+            return [entry]
+        case .image(let item):
+            guard let url = store.imageURL(for: item),
+                let data = try? Data(contentsOf: url, options: .mappedIfSafe)
+            else { return [] }
+            let entry = NSPasteboardItem()
+            entry.setData(data, forType: .png)
+            entry.setData(url.dataRepresentation, forType: .fileURL)
+            return [entry]
+        case .files(let items):
+            return items.compactMap { item in
+                guard let url = store.fileURL(for: item),
+                    FileManager.default.fileExists(atPath: url.path)
+                else { return nil }
+                let entry = NSPasteboardItem()
+                entry.setData(url.dataRepresentation, forType: .fileURL)
+                entry.setString(url.path, forType: .string)
+                return entry
+            }
+        }
+    }
+
+    /// One ⌘V per run. A copy made meanwhile, or another app coming forward, ends the rest.
+    @MainActor
+    static func paste(
+        _ runs: [ClipboardRun], store: ClipboardStore, into app: NSRunningApplication?,
+        delivery: Delivery, on board: NSPasteboard = .general,
+        post: @escaping @MainActor (pid_t) -> Bool = postCommandV
+    ) async throws {
+        var lastWrite: Int?
+        for run in runs {
+            if let lastWrite, board.changeCount != lastWrite { return }
+            guard write([run], store: store, to: board) else { continue }
+            // Activating again would pull back an app the reader has since left.
+            let step: Delivery = delivery == .activate && lastWrite != nil ? .whileFrontmost : delivery
+            lastWrite = board.changeCount
+            let delivered = await withCheckedContinuation { continuation in
+                pasteContents(
+                    into: app, delivery: step, on: board, post: post,
+                    completion: { posted, _ in continuation.resume(returning: posted) })
+            }
+            guard delivered else { return }
+            try await Task.sleep(for: .seconds(PasteSequence.settleInterval))
+        }
     }
 
     /// Only Accessibility gates the post, as upstream does. The post-event and Input Monitoring
