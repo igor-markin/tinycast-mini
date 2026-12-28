@@ -8,12 +8,16 @@ import Testing
 final class DialogTests {
     private let preferences: ScratchDefaults
     private let settings: AppSettings
-    private let shown = AsyncStream<DialogPanel>.makeStream()
+    private let shown = AsyncStream<Void>.makeStream()
+    private var panel: DialogPanel?
     private var presentation: [Bool] = []
     private lazy var controller = DialogController(
         settings: settings,
         onPresentationChanged: { [weak self] in self?.presentation.append($0) },
-        orderFront: { [shown] in shown.continuation.yield($0) })
+        orderFront: { [weak self] in
+            self?.panel = $0
+            self?.shown.continuation.yield()
+        })
 
     init() throws {
         preferences = try ScratchDefaults("dialogs")
@@ -81,8 +85,8 @@ final class DialogTests {
     }
 
     private func nextPanel() async throws -> DialogPanel {
-        var panels = shown.stream.makeAsyncIterator()
-        return try #require(await panels.next())
+        for await _ in shown.stream { break }
+        return try #require(panel)
     }
 
     private static func keyDown(_ code: Int, modifiers: NSEvent.ModifierFlags = []) throws -> NSEvent {

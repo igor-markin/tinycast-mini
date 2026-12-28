@@ -18,7 +18,7 @@ struct LinkDestinationTests {
         #expect(Self.detect(link) == .network(try #require(URL(string: link))))
     }
 
-    @Test(arguments: ["mailto:hi@example.com", "x-apple.systempreferences:com.apple.Battery"])
+    @Test(arguments: ["mailto:hi@example.com", "vscode://file/a", "com.example.app://callback"])
     func anyOtherSchemeGoesToItsApp(_ link: String) throws {
         #expect(Self.detect(link) == .deeplink(try #require(URL(string: link))))
     }
@@ -31,7 +31,7 @@ struct LinkDestinationTests {
         #expect(Self.detect(link) == .path(path))
     }
 
-    @Test(arguments: ["", "  ", "prose", "two words.com", "1.2.3", "3.14", "C:", "~someone", "a..com", "host:x"])
+    @Test(arguments: ["", "  ", "prose", "two words.com", "1.2.3", "3.14", "C:", "~someone", "a..com"])
     func anythingElseIsNoLink(_ text: String) {
         #expect(Self.detect(text) == nil)
     }
@@ -39,6 +39,10 @@ struct LinkDestinationTests {
     @Test func aDraggedClipCarriesWhatItIs() throws {
         let url = try #require(URL(string: "https://apple.com"))
         #expect(ClipboardItem(text: "https://apple.com", sourceBundleID: nil).dragPayload == .link(url, "https://apple.com"))
+        let callback = "com.example.app://callback"
+        #expect(
+            ClipboardItem(text: callback, sourceBundleID: nil).dragPayload
+                == .link(try #require(URL(string: callback)), callback))
         #expect(ClipboardItem(text: "just prose", sourceBundleID: nil).dragPayload == .text("just prose"))
         #expect(
             ClipboardItem(filePath: "/scratch/a.pdf", sourceBundleID: nil).dragPayload

@@ -36,12 +36,11 @@ struct FileSystemWatcherTests {
 
     private func watch(_ folder: URL) throws -> (AsyncStream<FileSystemWatcher.Event>, FileSystemWatcher) {
         let (events, continuation) = AsyncStream.makeStream(of: FileSystemWatcher.Event.self)
-        let watcher = try #require(
-            FileSystemWatcher(
-                paths: [folder.path], since: FSEventStreamEventId(kFSEventStreamEventIdSinceNow),
-                queue: DispatchQueue(label: "file-watcher-tests"),
-                handler: { batch in for event in batch { continuation.yield(event) } }))
-        return (events, watcher)
+        let watcher = FileSystemWatcher(
+            paths: [folder.path], since: FSEventStreamEventId(kFSEventStreamEventIdSinceNow),
+            queue: DispatchQueue(label: "file-watcher-tests"),
+            handler: { batch in for event in batch { continuation.yield(event) } })
+        return (events, try #require(watcher))
     }
 
     private static func reports(
