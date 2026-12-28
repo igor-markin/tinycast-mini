@@ -6,13 +6,22 @@ import SwiftUI
 final class DialogController: NSObject, NSWindowDelegate {
     private let settings: AppSettings
     private let onPresentationChanged: (Bool) -> Void
+    private let orderFront: (DialogPanel) -> Void
     private var panel: DialogPanel?
     private var accessory: DialogAccessory?
     private var continuation: CheckedContinuation<Int, Never>?
 
-    init(settings: AppSettings, onPresentationChanged: @escaping (Bool) -> Void) {
+    init(
+        settings: AppSettings, onPresentationChanged: @escaping (Bool) -> Void,
+        orderFront: @escaping (DialogPanel) -> Void = { panel in
+            // Non-activating like the palette: key focus without pulling the user out.
+            panel.makeKeyAndOrderFront(nil)
+            panel.orderFrontRegardless()
+        }
+    ) {
         self.settings = settings
         self.onPresentationChanged = onPresentationChanged
+        self.orderFront = orderFront
     }
 
     func confirm(
@@ -100,9 +109,7 @@ final class DialogController: NSObject, NSWindowDelegate {
             self.panel = panel
             accessory = request.accessory
             place(panel)
-            // Non-activating like the palette: key focus without pulling the user out.
-            panel.makeKeyAndOrderFront(nil)
-            panel.orderFrontRegardless()
+            orderFront(panel)
         }
     }
 

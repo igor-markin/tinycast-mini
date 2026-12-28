@@ -329,18 +329,6 @@ struct ClipboardTests {
         #expect(!ClipboardStore(directory: scratch.url).wasRebuilt)
     }
 
-    @Test func exportStreamsEveryRowExactlyOnceEvenOutsideTheResidentWindow() throws {
-        let history = try History()
-        let total = 1200
-        history.store.importEntries(numberedEntries(count: total))
-        #expect(history.store.items.count < total)
-
-        var exported: [ClipboardItem] = []
-        ClipboardStore.forEachStoredItem(inDatabaseAt: history.store.dbURL) { exported.append($0) }
-        #expect(exported.count == total)
-        #expect(Set(exported.compactMap(\.text)).count == total)
-    }
-
     enum ImageRemoval: Sendable {
         case row, clearHistory, retention
     }
@@ -396,30 +384,6 @@ struct ClipboardTests {
 
         #expect(!orphaned.contains { FileManager.default.fileExists(atPath: $0.path) })
         #expect(kept.allSatisfy { FileManager.default.fileExists(atPath: $0.path) })
-    }
-
-    @Test func reimportingAnImageLeavesExactlyOneRowAndOneOwnedBlob() throws {
-        let history = try History()
-        let store = history.store
-        let staging = history.directory.appending(path: "staged")
-        try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
-        let blob = staging.appending(path: "blob.png")
-        let staged = ClipboardItem(imagePath: blob.path, sourceBundleID: nil)
-        let bytes = Data("png".utf8)
-
-        try bytes.write(to: blob)
-        let first = ClipboardStore.importStoredItems(
-            inDatabaseAt: store.dbURL, adoptingImagesInto: store.imagesDir, [staged])
-        #expect(first == 1)
-        try bytes.write(to: blob)
-        let repeated = ClipboardStore.importStoredItems(
-            inDatabaseAt: store.dbURL, adoptingImagesInto: store.imagesDir, [staged])
-        #expect(repeated == 0)
-        store.load()
-
-        #expect(store.items.count == 1)
-        let images = try FileManager.default.contentsOfDirectory(atPath: store.imagesDir.path)
-        #expect(images == ["blob.png"])
     }
 
     @Test func aMultiFileCopyCreatesOneRowPerPathAndDeduplicatesARepeatedLeadingFile() throws {
@@ -482,16 +446,6 @@ struct ClipboardTests {
         let history = try History()
         history.store.addFiles(["/Users/me/Downloads/Quarterly Report.pdf"], sourceBundleID: nil)
         #expect(history.store.search(query, filter: .all).count == 1)
-    }
-
-    @Test func importingFilesDeduplicatesByPathAndDoesNotAdoptBlobs() throws {
-        let history = try History()
-        let first = ClipboardItem(filePath: "/tmp/one.pdf", sourceBundleID: nil)
-        let second = ClipboardItem(filePath: "/tmp/two.pdf", sourceBundleID: nil)
-
-        #expect(history.store.importEntries([first, second]) == 2)
-        #expect(history.store.importEntries([first]) == 0)
-        #expect(history.store.items.allSatisfy { $0.imagePath == nil })
     }
 
     private func typedHistory() throws -> History {

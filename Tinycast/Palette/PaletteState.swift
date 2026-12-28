@@ -148,6 +148,13 @@ final class PaletteState {
         selectionAnchor = anchor
     }
 
+    /// ⇧ with ↑/↓: one row further, stopping at either end of a list `count` long.
+    func extendSelection(by delta: Int, count: Int) {
+        guard count > 0 else { return }
+        let current = min(max(selection, 0), count - 1)
+        extendSelection(from: current, to: min(max(current + delta, 0), count - 1))
+    }
+
     /// Every highlighted row of a list `count` long; nil when it is empty.
     func selectedRange(count: Int) -> ClosedRange<Int>? {
         guard count > 0 else { return nil }

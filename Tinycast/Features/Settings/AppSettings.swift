@@ -23,6 +23,7 @@ enum PopToRootTimeout: Int, CaseIterable, Identifiable, Sendable {
 @Observable
 final class AppSettings {
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let domain: String?
     private typealias Key = AppSettingsKey
 
     /// What `AppIndex` scans, in scan order; editing it re-indexes, being observed.
@@ -249,7 +250,7 @@ final class AppSettings {
 
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
-        let stored = AppSettings()
+        let stored = AppSettings(defaults: defaults, domain: domain)
         for key in Key.allCases { adopt(key, from: stored) }
     }
 
@@ -321,6 +322,7 @@ final class AppSettings {
 
     init(defaults: UserDefaults = .standard, domain: String? = Bundle.main.bundleIdentifier) {
         self.defaults = defaults
+        self.domain = domain
         // The only feature switch that defaults on, so absence has to outrank a stored `false`.
         clipboardEnabled =
             defaults.object(forKey: Key.clipboardEnabled.rawValue) == nil

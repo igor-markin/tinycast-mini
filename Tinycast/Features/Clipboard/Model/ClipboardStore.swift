@@ -432,6 +432,11 @@ final class ClipboardStore {
         reinsert(item.with(createdAt: Date(), pinnedAt: nil))
     }
 
+    /// Bottom up, so the entries end up leading the history in the order they were listed.
+    func promote(_ items: [ClipboardItem]) {
+        for item in items.reversed() { promote(item) }
+    }
+
     func togglePinned(_ item: ClipboardItem) {
         if item.isPinned { unpin(item) } else { pin(item) }
     }

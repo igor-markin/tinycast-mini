@@ -47,7 +47,9 @@ enum LinkDestination: Hashable, Sendable {
         guard let colon = value.firstIndex(of: ":") else { return nil }
         let candidate = value[value.startIndex..<colon]
         guard let first = candidate.first, first.isLetter else { return nil }
-        guard candidate.dropFirst().allSatisfy({ $0.isLetter || $0.isNumber || $0 == "+" || $0 == "-" })
+        // A dot reads as a host unless `//` follows, so `example.com:8080/path` stays a website.
+        let allowed: Set<Character> = value[colon...].hasPrefix("://") ? ["+", "-", "."] : ["+", "-"]
+        guard candidate.dropFirst().allSatisfy({ $0.isLetter || $0.isNumber || allowed.contains($0) })
         else { return nil }
         // Excludes a Windows drive letter and a host:port, both commoner than what they shadow.
         guard candidate.count > 1 else { return nil }

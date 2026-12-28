@@ -882,8 +882,7 @@ struct RootPaletteView: View {
 
     private func extendSelection(_ delta: Int, count: Int) {
         guard count > 0 else { return }
-        let current = selection(count: count)
-        vm.extendSelection(from: current, to: min(max(current + delta, 0), count - 1))
+        vm.extendSelection(by: delta, count: count)
         scroll = ScrollIntent(kind: .follow)
     }
 

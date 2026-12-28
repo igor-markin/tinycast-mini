@@ -13,6 +13,15 @@ final class OnboardingShortcutSession {
         case spotlightOff
     }
 
+    /// Spotlight's shortcut belongs to all of macOS, so what reads and changes it is handed in.
+    struct Spotlight {
+        var current: @MainActor () -> KeyShortcut?
+        var setEnabled: @MainActor (Bool) -> Bool
+
+        static let system = Spotlight(
+            current: { SpotlightShortcut.current }, setEnabled: { SpotlightShortcut.setEnabled($0) })
+    }
+
     private enum Availability {
         case available
         /// Spotlight holds it and no Tinycast action does; other holders surface once it is off.
@@ -32,10 +41,15 @@ final class OnboardingShortcutSession {
     private var availability = Availability.available
     private var spotlightReplacement: SpotlightReplacement?
     @ObservationIgnored private let hotKeys: HotKeyManager
+    @ObservationIgnored private let spotlight: Spotlight
     @ObservationIgnored private let reportFailure: (String) -> Void
 
-    init(hotKeys: HotKeyManager, reportFailure: @escaping (String) -> Void) {
+    init(
+        hotKeys: HotKeyManager, spotlight: Spotlight = .system,
+        reportFailure: @escaping (String) -> Void
+    ) {
         self.hotKeys = hotKeys
+        self.spotlight = spotlight
         self.reportFailure = reportFailure
     }
 
@@ -98,12 +112,12 @@ final class OnboardingShortcutSession {
 
     func replaceSpotlight() {
         let binding = binding
-        guard let shortcut = binding.shortcut, SpotlightShortcut.current == shortcut else {
+        guard let shortcut = binding.shortcut, spotlight.current() == shortcut else {
             return refresh()
         }
-        guard SpotlightShortcut.setEnabled(false) else { return reportSpotlightFailure() }
+        guard spotlight.setEnabled(false) else { return reportSpotlightFailure() }
         guard isFree(binding) else {
-            if !SpotlightShortcut.setEnabled(true) { reportSpotlightFailure() }
+            if !spotlight.setEnabled(true) { reportSpotlightFailure() }
             availability = .taken
             return
         }
@@ -115,14 +129,14 @@ final class OnboardingShortcutSession {
     /// Restores the previous binding only while the launcher still uses Spotlight's shortcut.
     func undoSpotlightReplacement() {
         guard let replacement = spotlightReplacement else { return }
-        guard SpotlightShortcut.setEnabled(true) else { return reportSpotlightFailure() }
+        guard spotlight.setEnabled(true) else { return reportSpotlightFailure() }
         spotlightReplacement = nil
         if assignedBinding == .combo(replacement.shortcut) { assign(replacement.previousBinding) }
         refresh()
     }
 
     private func availability(of binding: HotKeyBinding) -> Availability {
-        if let shortcut = binding.shortcut, SpotlightShortcut.current == shortcut,
+        if let shortcut = binding.shortcut, spotlight.current() == shortcut,
             hotKeys.conflictOwner(of: binding, excluding: .togglePalette) == nil
         {
             return .heldBySpotlight
