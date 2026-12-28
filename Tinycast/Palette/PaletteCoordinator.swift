@@ -37,6 +37,12 @@ final class PaletteCoordinator {
         windowController.isVisible ? windowController.previousApp : FrontmostApp.current
     }
 
+    func dismissForPaste() -> NSRunningApplication? {
+        let target = targetApp
+        if isVisible { hidePalette(restoreFocus: false) }
+        return target
+    }
+
     /// The own window the palette covered, for anything acting on it after the palette hides.
     var previousOwnWindow: NSWindow? { windowController.previousOwnWindow }
 
