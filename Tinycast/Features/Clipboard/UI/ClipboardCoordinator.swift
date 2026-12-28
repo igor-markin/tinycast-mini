@@ -167,9 +167,8 @@ final class ClipboardCoordinator {
         }
     }
 
-    /// Bottom up, so the entries end up leading the history in the order they were listed.
     private func promote(_ items: [ClipboardItem]) {
-        for item in items.reversed() { clipboardStore.promote(item) }
+        clipboardStore.promote(items)
         if let first = items.first { palette.selectClip(first, in: clipboardStore) }
     }
 

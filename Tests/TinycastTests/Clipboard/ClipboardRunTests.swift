@@ -112,6 +112,15 @@ final class ClipboardRunTests {
         #expect(action.action(for: .controlCommand, on: [image, image]) == nil)
     }
 
+    // MARK: Promotion
+
+    @Test func aPastedSelectionLeadsTheHistoryInItsListedOrder() {
+        for text in ["oldest", "older", "middle", "newest"] { store.addText(text, sourceBundleID: nil) }
+        let selected = store.items.filter { ["oldest", "middle"].contains($0.text) }
+        store.promote(selected)
+        #expect(store.items.map(\.text) == ["middle", "oldest", "newest", "older"])
+    }
+
     // MARK: Landing
 
     @Test func aBlankQueryLandsOnTheNewestCopyPastThePins() throws {
