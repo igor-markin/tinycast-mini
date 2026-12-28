@@ -1,7 +1,7 @@
 # Migrations
 
-A migration repairs state that an older release left behind, such as a retired key in
-`settings.json` or an orphaned default. It ships in exactly one stable release and is then deleted,
+A migration repairs state that an older release left behind, such as a
+retired preference key. It ships in exactly one stable release and is then deleted,
 so the codebase never carries a history of its past formats.
 
 ## Invariants

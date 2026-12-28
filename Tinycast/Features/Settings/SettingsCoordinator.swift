@@ -42,10 +42,6 @@ final class SettingsCoordinator {
         showSettings(tab: .about)
     }
 
-    func showBackupSettings() {
-        showSettings(tab: .backup)
-    }
-
     func focusExisting() -> Bool {
         switch surface {
         case .window(let window): window.focus()

@@ -19,10 +19,6 @@ extension AppCore {
                 observe: { [launcherRanking] in _ = launcherRanking.revision },
                 reload: { [launcherRanking] in launcherRanking.reload() },
                 settle: { [launcherRanking] in await launcherRanking.flush() })
-        case .frequentEmoji:
-            .init(
-                observe: { [frequentEmoji] in _ = frequentEmoji.revision },
-                reload: { [frequentEmoji] in frequentEmoji.reload() })
         }
     }
 

@@ -4,9 +4,5 @@
 <dict>
 	<key>com.apple.security.app-sandbox</key>
 	<false/>
-	<!-- Without this the hardened runtime refuses every Apple event with no prompt to recover from.
-	     Finder's Get Info window is the one thing driven over Apple events. -->
-	<key>com.apple.security.automation.apple-events</key>
-	<true/>
 </dict>
 </plist>

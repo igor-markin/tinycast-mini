@@ -287,7 +287,7 @@ final class ClipboardStore {
           WHERE kind IN ('image', 'file');
         """
 
-    /// Internal, not private: a backup names both to stream the table and adopt its blobs.
+    /// Internal, not private: the suites stream the table and adopt blobs through them.
     let imagesDir: URL
     let dbURL: URL
     @ObservationIgnored private var db: OpaquePointer?
@@ -1127,7 +1127,7 @@ final class ClipboardStore {
         return hasher.finalize()
     }
 
-    /// Keeps the staged name, so a backup imported twice dedupes rather than copying every image.
+    /// Keeps the staged name, so a batch imported twice dedupes rather than copying every image.
     nonisolated private static func adoptionTarget(
         _ item: ClipboardItem, in directory: URL?
     ) -> ClipboardItem {

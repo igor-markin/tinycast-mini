@@ -17,24 +17,18 @@ test suites and the purity check in `./Scripts/lint.sh` are what hold them apart
 │ SearchRelevance · LauncherMatch · EntryNaming · ScriptRomanization ·       │
 │ LauncherOrder · LauncherSuggestions · LauncherRankingStore ·               │
 │ SearchScopes · FileSearch{Query,Result,Scope} ·                            │
-│ Calculator/* · EmojiCatalog · EmojiGridGeometry · PaletteRowIndex ·        │
-│ Uninstall{Target,SearchRoot,Rules,Protection,Plan} ·                       │
-│ DoubleTap{Modifier,Detector} · ClipboardStore · AppSettingsKey ·           │
-│ SettingsBackupCoverage · HotKeySpelling ·                                  │
-│ SettingsFile{JSON,Key,Value,Format,Binding,Issue,Identity}                 │
+│ DoubleTap{Modifier,Detector} · ClipboardStore · AppSettingsKey             │
 └──────────────────────────────────┬─────────────────────────────────────────┘
                                    │ consumed by
 ┌─ EFFECT ─────────────────────────▼─────────────────────────────────────────┐
 │ All platform I/O, one folder per feature.                                  │
-│ AppIndex · FileIndexer · SettingsPaneScanner · IconCache ·                 │
-│ UninstallScanner · UninstallRunner · Paster ·                              │
+│ AppIndex · FileIndexer · SettingsPaneScanner · IconCache · Paster ·        │
 │ HotKeyCenter · HyperKeyTap · KeyboardRemapper · ModifierTapMonitor ·       │
-│ SecureInputMonitor · RunningAppsMonitor ·                                  │
-│ SettingsFileRepository · SettingsFileMonitor                               │
+│ SecureInputMonitor · RunningAppsMonitor                                    │
 └──────────────────────────────────┬─────────────────────────────────────────┘
                                    │ published through
 ┌─ OBSERVABLE STATE ───────────────▼─────────────────────────────────────────┐
-│ 28 @MainActor @Observable stores, sessions, indices and State types        │
+│ 23 @MainActor @Observable stores, sessions, indices and State types        │
 └──────────────────────────────────┬─────────────────────────────────────────┘
                                    │ rendered by
 ┌─ VIEW ───────────────────────────▼─────────────────────────────────────────┐
@@ -46,9 +40,8 @@ In the folder tree those become `Model/`, `Service/`, and `UI/` plus `Settings/`
 in whichever of the two owns it.
 
 - **`Model/`: pure.** Foundation only, plus SQLite3 or CoreGraphics where the data demands it.
-  Everything from the environment is **injected**: `CalcEngine` takes `now` / `calendar` / `rates`,
-  `LauncherRankingStore` takes `now` and its file URL, and
-  `UninstallRules` is handed directory _names_ rather than URLs. This is the layer that **decides** things.
+  Everything from the environment is **injected**: `LauncherRankingStore` takes `now` and its file URL.
+  This is the layer that **decides** things.
 - **`Service/`: effects.** Stores, monitors, runners, scanners and AppKit glue. Every `AXUIElement`
   call, `CGEventTap`, `NSWorkspace.open` and `FileManager` walk
   lives here. This is the layer that **does** things.
@@ -58,34 +51,31 @@ The rule is checkable, which is the point: **a file under `Model/` may not impor
 and `./Scripts/lint.sh` fails when one does. A `Model/` type that a suite cannot build without the
 running app is the signal that an effect leaked into the decision layer.
 
-The boundary keeps effects out of decisions: `CalcEngine.evaluate` is handed a finished
-`CurrencyRates?` (the app passes `nil`) rather than reaching for one, which is what keeps it
-Foundation-only and testable. Confirmation gates live in the coordinator, never in the runner, which is
-why `UninstallRunner` stays testable without a UI while the "are you sure?" step still cannot be bypassed.
+The boundary keeps effects out of decisions. Confirmation gates live in the coordinator, never in the
+service that does the work, so the service stays testable without a UI while the "are you sure?" step
+still cannot be bypassed.
 
-Two things sit deliberately outside a feature folder: `Features/PaletteRowIndex.swift`, because the
-palette rather than any one feature owns the flat selection index, and `DesignSystem/` + `Platform/`,
-the shared primitives and system shims every feature draws on. Neither may depend on a feature.
+`DesignSystem/` + `Platform/`, the shared primitives and system shims every feature draws on, sit
+deliberately outside a feature folder. Neither may depend on a feature.
 
 ## Single-owner core
 
 `AppCore.shared` (`App/AppCore.swift`) is a `@MainActor` singleton owning every long-lived thing in the
 app: the stores (`AppIndex`, `ClipboardStore`, `FavoritesStore`, `VisibilityStore`, `AliasStore`,
-`LauncherRankingStore`, `FrequentEmojiStore`, `PinnedEmojiStore`), the managers and monitors
-(`ClipboardManager`, the opt-in `ClipboardTextIndexer`, the opt-in `SettingsFileRepository`,
-`HotKeyManager`, `HyperKeyManager`, `RunningAppsMonitor`), the shared state
-(`AppSettings`, `PaletteState`, `FileSearchSession`, `UninstallSession`), the ten feature coordinators
+`LauncherRankingStore`), the managers and monitors
+(`ClipboardManager`, the opt-in `ClipboardTextIndexer`, `HotKeyManager`, `HyperKeyManager`, `RunningAppsMonitor`), the shared state
+(`AppSettings`, `PaletteState`, `FileSearchSession`), the six feature coordinators
 and the window controllers.
 
 `AppDelegate.applicationDidFinishLaunching` calls `AppCore.shared.start(launchedByUser:)` and nothing
-else; the delegate only reads the launch Apple Event to tell a plain open from a login-item or URL
+else; the delegate only reads the launch Apple Event to tell a plain open from a login-item
 launch. That is the one wiring point, and `start` reads as the app's whole boot sequence in one screen.
 
 **Feature actions live on that feature's coordinator, and a view must never reach past a coordinator
 into a store to mutate it.** That is the rule; `AppCore` holds only the closure wiring that connects a
 hotkey to a coordinator. Views inject `AppCore` through `@Environment` and use it as the _locator_ for
 those coordinators: `core.clipboardCoordinator.paste(…)` is the shape, and the alternative
-is injecting ten coordinators separately for no gain. Reading a store off `AppCore` to render it is
+is injecting six coordinators separately for no gain. Reading a store off `AppCore` to render it is
 fine too; deciding something with one is what the rule forbids. `showNotice`, `confirm`,
 `reportFailure` and `showMessage` are forwarders on `AppCore` itself, so
 `DialogController` and `MessageHUDController` stay single-owned.
@@ -198,7 +188,7 @@ and nothing is copied.
 - **Focus.** macOS lets only the app the user just addressed bring another forward, so the child asks
   (`.activate`) once its window is up and the main app calls `activate(from:)`.
 - **State.** The main app owns shortcut writes, deletion of launcher items and their cross-store
-  references, and backup work. Settings asks for those changes and reads the resulting state through
+  references. Settings asks for those changes and reads the resulting state through
   the mirror. The live clipboard database opens only in the main app. For other preferences,
   `App/SharedStateMirror.swift` sends
   Settings' pending defaults edits to the main app, which orders them with its own edits and
@@ -206,7 +196,7 @@ and nothing is copied.
   collections are atomic. Settings reapplies later unacknowledged edits when a value arrives, so a
   pane keeps the user's latest input while the main app catches up. Each process writes the
   resulting values into its defaults before its stores reload, since cfprefsd delivers writes late.
-  The login item and the learning stores (ranking, frequent emoji) are domains, re-read whole; the ranking's write settles before the
+  The login item and the learned ranking are domains, re-read whole; the ranking's write settles before the
   peer is told. A store a pane writes outside defaults must be a `SharedDomain`, or the main app writes
   its stale copy back; `AppCore` binds every case in a switch, so a new one fails to build until both
   roles can re-read it.
@@ -214,16 +204,15 @@ and nothing is copied.
   and `AppSettings.reload()` switches over every `AppSettingsKey`, so a new key fails to build until it
   is adopted.
 - **Work only the main app can do** goes as a `SettingsAction`: resetting the launcher ranking, the
-  Hyper Key's diagnostics and restart, shortcut changes, clearing clipboard history, the file index, the
-  settings file, discarding a backup and the welcome guide. Backup operations use the same request and
-  reply lifecycle. Losing the connection finishes all pending requests. What only the main app
+  Hyper Key's diagnostics and restart, shortcut changes, clearing clipboard history, the file index
+  and the welcome guide. What only the main app
   knows comes back as `MainAppStatus`, rebuilt under observation and sent when it changes. Panes reach
   both through `MainAppLink` in the environment.
 - **Shortcut recording** pauses the main app's engines through `HotKeyManager.isRecordingInSettings`; the
   child's own `HotKeyManager` is loaded but never activated, so it registers nothing.
 ## Observation
 
-28 types are `@MainActor @Observable`. Nothing uses `ObservableObject` or `@Published`, and views read
+23 types are `@MainActor @Observable`. Nothing uses `ObservableObject` or `@Published`, and views read
 state through `@Environment` rather than `@EnvironmentObject`.
 
 Three things about this model are easy to get wrong:
@@ -275,7 +264,7 @@ Tinycast/
                     NotificationToken, AppPaths, Signposts, HealthTicker, Memo, ActivationPolicy,
                     PipeFraming, ProcessLink, ProcessDisplayName, LaunchedExecutable, QuickLookPolicy,
                     Images/
-  Resources/        Localizable.xcstrings, InfoPlist.xcstrings, EmojiKeywords/
+  Resources/        Localizable.xcstrings
   Palette/          the palette shell: PalettePanel, PaletteWindowController, RootPaletteView,
                     the PaletteScreen protocol, PaletteCoordinator, PaletteState, PaletteMode
   Windows/          the non-palette AppKit surfaces: AppWindowController, Dialog/, HUD/, About/
@@ -283,21 +272,18 @@ Tinycast/
   Migrations/       one-shot repairs, each deleted after one stable release (migrations.md); absent
                     while none is live
   Features/
-    PaletteRowIndex.swift   the flat selection index, palette-owned, so it sits at the top
-    Launcher/ Clipboard/ Calculator/ Emoji/ FileSearch/ Uninstall/ HotKeys/ DeepLinks/ Backup/
-    Onboarding/ Settings/
+    Launcher/ Clipboard/ FileSearch/ HotKeys/ Onboarding/ Settings/
         Model/      pure: what the suites pin hardest
         Service/    effects: stores, monitors, runners, AppKit glue
         UI/         screens, views, and the feature's coordinator
         Settings/   the feature's own panes
     Settings/       the Settings shell only: SettingsCoordinator, its window and process controllers,
                     the main app link, the root/sidebar/detail views, the chrome,
-                    navigation types, SettingsTab, AppSettings, AppSettingsKey, the settings file
-                    (Model/, Service/, SettingsFileSchema), and Panes/ for the two panes no feature
-                    owns
+                    navigation types, SettingsTab, AppSettings, AppSettingsKey, and Panes/ for the two panes no
+                    feature owns
 Tests/
   TinycastTests/    the Swift Testing suites, one per file, in folders mirroring Tinycast/
-Scripts/            the data generators, linting, formatting, editor setup
+Scripts/            linting, formatting, string sync, editor setup
 ```
 
 A larger feature splits into all four sub-folders; a small one stays flat, as `Onboarding/` does.

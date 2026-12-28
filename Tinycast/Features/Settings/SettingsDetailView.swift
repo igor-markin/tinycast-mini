@@ -12,9 +12,7 @@ struct SettingsDetailView: View {
             case .systemSettings: SystemSettingsSettingsView()
             case .fileSearch: FileSearchSettingsView()
             case .clipboard: ClipboardSettingsView()
-            case .emoji: EmojiSettingsView()
             case .permissions: PermissionsSettingsView()
-            case .backup: BackupSettingsView()
             case .about: AboutView()
             }
         }

@@ -129,7 +129,7 @@ is deliberately no `.string`, which a rich text field would take over the image.
 **Tiles and previews decode a copy, not the blob.** A PNG can't decode partially, so a 64px tile of a
 6K screenshot cost its full bitmap. The first draw of an owned image has `ClipboardTextHelper` write
 the `ImageDerivative` copy it needs, 256px for a row or 1080px for the preview, to
-`images/.thumbnails/` (excluded from backup); later draws decode those. Without a readable copy, from a
+`images/.thumbnails/`; later draws decode those. Without a readable copy, from a
 failed or timed-out helper or a size past 1080px, the original is decoded in the app as before.
 Copies are made and deleted on one serial `ImageDerivative.queue`, so a copy's delete waits out the
 copy in flight; the blob itself is still deleted at once. The helper's wait runs on that queue, off
@@ -137,13 +137,11 @@ the cooperative pool, with a 10 s deadline and the caller's cancellation. `load`
 blob is gone, which a quit before the queue ran can leave. Copies are keyed by the blob's whole file
 name. An image outside `images/` never gets copies.
 
-**A backup reads the whole table, not `items`.** `forEachStoredItem(inDatabaseAt:)` is `nonisolated`
-and opens a second connection, because the resident window stops at 1000 rows while the table is
-capped only by age: an export that read `items` would silently drop the rest of someone's history,
-and walking an uncapped table is not main-actor work. That connection is `SQLITE_OPEN_READWRITE`,
-not read-only: a read-only connection to a WAL database still has to create its `-shm` file, and
-fails confusingly when it cannot. It reads in `rowid` order, oldest first, so a streaming
-import rebuilds the same order it exported.
+**`forEachStoredItem(inDatabaseAt:)` reads the whole table, not `items`.** It is `nonisolated` and
+opens a second connection, because the resident window stops at 1000 rows while the table is capped
+only by age. That connection is `SQLITE_OPEN_READWRITE`, not read-only: a read-only connection to a WAL
+database still has to create its `-shm` file, and fails confusingly when it cannot. It reads in `rowid`
+order, oldest first.
 
 **A restore streams back the same way.** `importStoredItems(inDatabaseAt:adoptingImagesInto:_:)` is the
 one insert path a bulk import takes, `importEntries` included: it hashes the existing rows once into a
@@ -174,8 +172,7 @@ capture-time pruning from hitching.
 
 ## Image and PDF text search
 
-**Search text in images and PDFs is off by default.** The per-machine switch is excluded from
-settings backups. A cold disabled launch creates no OCR schema, indexer, search task or Vision request,
+**Search text in images and PDFs is off by default.** A cold disabled launch creates no OCR schema, indexer, search task or Vision request,
 and loads no extracted strings. Existing derived data stays on disk when disabled and is reused on
 reenabling; deletion and retention still remove it with its original item.
 
@@ -217,8 +214,7 @@ query or filter, palette dismissal, disabling, and any history mutation cancel w
 obsolete, and a request identity keeps a late answer from publishing. Publication follows the
 selected item by UUID; pinning and promoting keep the matches already on screen while it refreshes.
 Clearing or reloading rotates the extraction generation, and the insert selects its row rather than
-naming it, so it cannot recreate a deleted entry. Backups stream the original fields and never load
-OCR metadata.
+naming it, so it cannot recreate a deleted entry. 
 
 Work is bounded: files up to 32 MB, the first 64 PDF pages, a 4,194,304-pixel bitmap budget with a
 4096-pixel maximum edge, and 32 KB of UTF-8 text per item. An empty, unsupported, oversized or
@@ -231,8 +227,7 @@ are recognized in full-width 2048-pixel strips overlapping by 256 pixels, with V
 minimum text-height cutoff disabled so it cannot discard small text on a tall screenshot or page.
 Strips never split a line across columns, and each keeps only the lines centred in its half of an
 overlap, so a line is read once and the text keeps its reading order. A referenced file is read once
-when it is indexed; editing it later does not refresh the historical search text. Backups carry the
-original content and references, and a restored entry is recognized again.
+when it is indexed; editing it later does not refresh the historical search text.
 
 ## Copy Text from an image
 
@@ -329,7 +324,7 @@ a narrow filter over a broad query can show fewer rows than the history holds.
 
 A copied colour is drawn as the colour and can be copied back out in another notation. Two
 surfaces read one parser: the clipboard history, and the launcher, where pasting a colour answers
-with a card the way the calculator does.
+with a card.
 
 `ColorValue` (`Model/`, Foundation-only) is that parser. It takes the CSS spellings people copy
 (the four hex lengths, plus `rgb()`/`hsl()`/`oklch()` and their alpha forms in both the comma
@@ -374,11 +369,9 @@ narrow by design: anything past 64 UTF-8 bytes is not a colour, and no named col
 recognised, since a bare English word is prose far more often than CSS; and **a colour is never
 named**: `#D6D6D6` is a swatch and its digits, never _Silver_. `NSColorList` naming was built,
 measured and removed; it knew only the 59 names macOS ships, so most colours read as nothing, and
-CSS's own (`gainsboro`) are in no catalog at all. The card runs **after** the calculator, which
-costs nothing: no colour notation is also an expression.
+CSS's own (`gainsboro`) are in no catalog at all.
 
-`ColorCard` is built from the calculator card's own parts (`LeadCardColumn` and
-`.leadCard(selected:)`), so a lead card can't change height or hover with its kind. Its swatch is
+`ColorCard` is built from `LeadCardColumn` and `.leadCard(selected:)`. Its swatch is
 **stretched to the value column rather than sized**, since no notation has a fixed height.
 
 ## Pinned entries
@@ -476,11 +469,6 @@ field; see [palette.md](palette.md#the-keyboard-belongs-to-the-search-field).
 of a 359 pt content area, and the overflow pushed the bottom bar out and the panel taller. Every other
 preview kind already shrinks (an image scales to fit, text scrolls), so the player does too, and only
 its maximum is a token.
-
-**A backup carries the path, never the bytes.** `BackupClipboardItem.file` exports `text` and no
-blob, a file already gone at export time is counted missing, and a restore drops a row whose path
-does not exist on this Mac.
-Carrying file bytes would make a backup unbounded and defeat the point of referencing in place.
 
 ## Quick Look
 

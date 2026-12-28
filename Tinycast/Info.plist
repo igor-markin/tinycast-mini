@@ -20,51 +20,12 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
-	<key>TinycastURLScheme</key>
-	<string>$(TINYCAST_URL_SCHEME)</string>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleURLName</key>
-			<string>Tinycast Mini URL Scheme</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>$(TINYCAST_URL_SCHEME)</string>
-			</array>
-		</dict>
-	</array>
-	<!-- Exported, but deliberately no CFBundleDocumentTypes: claiming the type would make a
-	     double-clicked .tinycast launch straight into writing over someone's data. The identifier
-	     is fixed rather than per-channel so Dev and stable can read each other's exports. -->
-	<key>UTExportedTypeDeclarations</key>
-	<array>
-		<dict>
-			<key>UTTypeIdentifier</key>
-			<string>com.tinycast.backup</string>
-			<key>UTTypeDescription</key>
-			<string>Tinycast Mini Backup</string>
-			<key>UTTypeConformsTo</key>
-			<array>
-				<string>public.data</string>
-				<string>public.archive</string>
-			</array>
-			<key>UTTypeTagSpecification</key>
-			<dict>
-				<key>public.filename-extension</key>
-				<array>
-					<string>tinycast</string>
-				</array>
-			</dict>
-		</dict>
-	</array>
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac</key>
 	<true/>
-	<key>NSAppleEventsUsageDescription</key>
-	<string>Tinycast Mini asks Finder to open a file's Get Info window when you choose Show Info.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>Tinycast Mini, based on Tinycast © 2026 Abue Ammar. AGPL-3.0.</string>
 </dict>

@@ -20,9 +20,7 @@ extension SettingsAnchor {
     static let generalHyperKey = Self(tab: .general, title: "Hyper Key")
     static let generalAppearance = Self(tab: .general, title: "Appearance")
     static let generalCompactShortcuts = Self(tab: .general, title: "Compact Shortcuts")
-    static let generalCalculator = Self(tab: .general, title: "Calculator")
     static let generalGeneral = Self(tab: .general, title: "General")
-    static let generalDeepLinks = Self(tab: .general, title: "Deeplinks")
 
     static let applicationsSearchScopes = Self(tab: .applications, title: "Search Scopes")
     static let applicationsApplications = Self(tab: .applications, title: "Applications")
@@ -42,18 +40,11 @@ extension SettingsAnchor {
     static let clipboardDisabledApplications = Self(
         tab: .clipboard, title: "Excluded Applications")
 
-    static let emojiCommands = Self(tab: .emoji, title: "Commands")
-    static let emojiAppearance = Self(tab: .emoji, title: "Appearance")
-
     /// macOS 27.3 renamed the Accessibility grant to System & App Protection Override.
     static let permissionsAccessibility = Self(
         tab: .permissions, title: "System & App Protection Override")
     static let permissionsFullDiskAccess = Self(tab: .permissions, title: "Full Disk Access")
     static let permissionsInputMonitoring = Self(tab: .permissions, title: "Input Monitoring")
-
-    static let backupExport = Self(tab: .backup, title: "Export")
-    static let backupImport = Self(tab: .backup, title: "Import")
-    static let backupSettingsFile = Self(tab: .backup, title: "Settings File")
 
     static let aboutAbout = Self(tab: .about, title: "About")
     static let aboutLinks = Self(tab: .about, title: "Links")

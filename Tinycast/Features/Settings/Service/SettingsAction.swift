@@ -9,8 +9,6 @@ enum SettingsAction: Codable, Sendable {
     case clearClipboardHistory
     case rebuildFileIndex
     case refreshFileAccess
-    case setSettingsFile(SettingsFileChange)
-    case discardBackup(UUID)
     case showOnboarding
 
     var presentsWindow: Bool {
@@ -19,10 +17,4 @@ enum SettingsAction: Codable, Sendable {
         default: false
         }
     }
-}
-
-/// What the Backup pane decided about the settings file, after asking in its own window.
-enum SettingsFileChange: Codable, Sendable {
-    case stop
-    case start(importing: Bool)
 }

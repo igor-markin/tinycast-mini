@@ -12,7 +12,7 @@ const fs = require("fs");
 const path = require("path");
 
 const ROOT = path.join(__dirname, "..");
-const CATALOGS = ["Tinycast/Resources/Localizable.xcstrings", "Tinycast/Resources/InfoPlist.xcstrings"];
+const CATALOGS = ["Tinycast/Resources/Localizable.xcstrings"];
 
 // CLDR cardinal categories each language must spell out.
 const LANGUAGES = {

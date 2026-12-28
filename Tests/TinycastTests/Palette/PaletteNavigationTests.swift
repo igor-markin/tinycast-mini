@@ -31,8 +31,6 @@ struct PaletteNavigationTests {
     @Test func theBackStepRestoresTheScreenItsQueryAndItsSelection() {
         let state = Self.searchingLauncher()
         state.push(mode: .clipboard)
-        state.emojiCategoryFilter = .pinned
-        state.emojiGridColumnsOverride = .six
 
         #expect(state.pop())
         #expect(state.mode == .launcher)
@@ -46,19 +44,10 @@ struct PaletteNavigationTests {
         #expect(state.query == "clipboard")
     }
 
-    @Test func aFreshEmojiScreenRestoresAllCategoriesAndTheConfiguredGrid() {
-        let state = Self.searchingLauncher()
-        state.emojiCategoryFilter = .category(.flags)
-        state.emojiGridColumnsOverride = .ten
-        state.prepare(mode: .emoji)
-        #expect(state.emojiCategoryFilter == .all)
-        #expect(state.emojiGridColumnsOverride == nil)
-    }
-
     /// A list snapped to the top would throw away the very selection being restored.
     @Test func aBackStepScrollsTheRestoredRowIntoViewInsteadOfToTheTop() {
         let state = Self.searchingLauncher()
-        state.push(mode: .emoji)
+        state.push(mode: .clipboard)
         let reset = state.resetToken
         let follow = state.followToken
         #expect(state.pop())
@@ -70,7 +59,7 @@ struct PaletteNavigationTests {
         let state = Self.searchingLauncher()
         state.push(mode: .fileSearch)
         state.query = "quarterly report"
-        state.push(mode: .emoji)
+        state.push(mode: .clipboard)
         #expect(state.pop())
         #expect(state.mode == .fileSearch)
         #expect(state.query == "quarterly report")
@@ -92,7 +81,7 @@ struct PaletteNavigationTests {
     @Test func aSummonIsANewRootNotAStepOntoTheOldStack() {
         let state = Self.searchingLauncher()
         state.push(mode: .clipboard)
-        state.prepare(mode: .emoji)
+        state.prepare(mode: .fileSearch)
         #expect(!state.canGoBack)
     }
 

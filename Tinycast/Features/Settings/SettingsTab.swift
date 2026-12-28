@@ -1,6 +1,5 @@
 enum SettingsTab: CaseIterable, Identifiable {
-    case general, applications, systemSettings, clipboard, fileSearch, emoji, permissions, backup,
-        about
+    case general, applications, systemSettings, clipboard, fileSearch, permissions, about
     /// The case, never an index: a selectable `List` flattens section and row IDs together.
     var id: Self { self }
 
@@ -9,7 +8,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         self = tab
     }
 
-    /// `tinycast://settings/<slug>`; spelled out, so renaming a case never breaks a saved link.
+    /// Spelled out: it is what crosses to Settings' own process.
     var slug: String {
         switch self {
         case .general: "general"
@@ -17,9 +16,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .systemSettings: "system-settings"
         case .clipboard: "clipboard"
         case .fileSearch: "file-search"
-        case .emoji: "emoji"
         case .permissions: "permissions"
-        case .backup: "backup"
         case .about: "about"
         }
     }
@@ -31,9 +28,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .systemSettings: return String(localized: "System Settings")
         case .fileSearch: return String(localized: "File Search")
         case .clipboard: return String(localized: "Clipboard")
-        case .emoji: return String(localized: "Emoji & Symbols")
         case .permissions: return String(localized: "Permissions")
-        case .backup: return String(localized: "Backup")
         case .about: return String(localized: "About")
         }
     }
@@ -45,9 +40,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .systemSettings: return "gearshape.fill"
         case .fileSearch: return "doc.text.magnifyingglass"
         case .clipboard: return "list.clipboard.fill"
-        case .emoji: return "face.smiling.inverse"
         case .permissions: return "lock.shield.fill"
-        case .backup: return "arrow.up.arrow.down.circle.fill"
         case .about: return "info.circle.fill"
         }
     }
@@ -56,8 +49,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         switch self {
         case .general, .systemSettings, .about: return .gray
         case .permissions, .fileSearch: return .blue
-        case .applications, .backup: return .cyan
-        case .emoji: return .orange
+        case .applications: return .cyan
         case .clipboard: return .indigo
         }
     }
@@ -82,13 +74,13 @@ enum SettingsSection: CaseIterable, Identifiable {
         switch self {
         case .general: return [.general, .permissions]
         case .launcher: return [.applications, .systemSettings]
-        case .features: return [.clipboard, .fileSearch, .emoji]
-        case .advanced: return [.backup, .about]
+        case .features: return [.clipboard, .fileSearch]
+        case .advanced: return [.about]
         }
     }
 }
 
-/// By slug, the spelling saved links use, so a renamed case still decodes.
+/// By slug, the stable spelling.
 extension SettingsTab: Codable {
     init(from decoder: any Decoder) throws {
         let slug = try decoder.singleValueContainer().decode(String.self)

@@ -170,14 +170,14 @@ struct PaletteShortcutTests {
 
     @Test(arguments: [
         PaletteShortcut.commandDelete, .delete, .deleteAll, .pin, .favoriteSlot(0), .continueInChat,
-        .newItem, .settings, .copyCalculation
+        .newItem, .settings
     ])
     func theCompactBarAlsoActsOn(_ shortcut: PaletteShortcut) {
         #expect(!shortcut.requiresExpanded)
     }
 
     @Test(arguments: [
-        PaletteShortcut.delete, .deleteAll, .copyFile, .copyName, .copyPath, .copyText, .copyCalculation,
+        PaletteShortcut.delete, .deleteAll, .copyFile, .copyName, .copyPath, .copyText,
         .quickLook, .openInApp, .showDetails, .toggleFavorite, .hideFromSearch, .minimizeWindow, .newItem,
         .settings, .edit, .duplicate, .showInFinder
     ])

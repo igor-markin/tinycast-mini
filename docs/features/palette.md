@@ -10,10 +10,9 @@ The command palette is a borderless floating `NSPanel` hosting SwiftUI; see
   panel to fit content and the top edge drifts on the compact↔expanded swap. A user drag is the one
   frame change that starts elsewhere, and `windowDidMove` folds it back into the anchor so the
   controller stays the authority.
-- **The flat `selection` index must match the visible row order exactly**, including the inline
-  calculator card at index 0 when present. Selection is the single source of truth for highlight and
-  activation. `Features/PaletteRowIndex.swift` is that mapping and stays **Foundation-only and pure**
-  (no SwiftUI, no AppKit), so `PaletteSelectionTests` drives the shipped type rather than a copy.
+- **The flat `selection` index must match the visible row order exactly**, including the
+  color card at index 0 when present. Selection is the single source of truth for highlight and
+  activation.
   Section headers are not selectable and never consume an index.
 - **A menu owns native text input while it is open.** Its panel becomes key so the menu field gets an
   AppKit field editor; the palette field stays mounted and inert beneath it.
@@ -86,13 +85,11 @@ every screen but one: the clipboard lands past its pins
 | ------------- | ------------------ | ------------------------------------------------------- |
 | `.launcher`   | `LauncherScreen`   | `LauncherList`                                          |
 | `.clipboard`  | `ClipboardScreen`  | `ClipboardList` + preview                               |
-| `.emoji`      | `EmojiScreen`      | `EmojiGridView`                                         |
 | `.fileSearch` | `FileSearchScreen` | `FileSearchList` (see [file-search.md](file-search.md)) |
-| `.uninstall`  | `UninstallScreen`  | `UninstallList` (see [uninstall.md](uninstall.md))      |
 
 **Tab rings the two surfaces a reader opens directly: launcher ↔ clipboard**, unless the screen
 claims it through `tab(at:backwards:)`; every other mode stays off the ring, and is reached by a
-command or a global hotkey, with Uninstall only from a launcher app's Actions menu, scoped to that app. A stop that
+command or a global hotkey. A stop that
 is off leaves the ring: with Clipboard History disabled, Tab on the launcher stays on the launcher.
 
 ### Navigation
@@ -154,8 +151,7 @@ resets the stack instead of stacking a second screen; ringing round forever ther
 stack past one.
 
 The flat `selection` index is the single source of truth for highlight / activation and **must always
-match the visible row order**, including the card at index 0 when present: the calculator's (see
-[calculator.md](calculator.md)) or a color's, never both.
+match the visible row order**, including the color card at index 0 when present.
 
 ## The compact bar
 
@@ -164,12 +160,11 @@ empty query, drawn as glass shapes over a bare window: the header row in a capsu
 button per configured `AppSettings.compactBarCommands` entry whose feature
 `AppIndex.isCommandEnabled` reports on. General settings shows **Compact Shortcuts** only
 when Compact is selected: an ordered list of unique commands, with add, replace,
-remove and move controls. The default is Clipboard History, Emoji & Symbols and Search Files, all on for a new
-install, and those three are the only commands on offer. Disabled features retain their configured positions but disappear from the
+remove and move controls. The default is Clipboard History and Search Files, both on for a new
+install, and those two are the only commands on offer. Disabled features retain their configured positions but disappear from the
 bar until re-enabled; Settings still offers them, under **Off** in both menus and marked Off in the
 list, so a slot can be ready before its feature is.
-The ordered command identifiers persist in preferences, backups and `appearance.compactBarCommands`
-in settings.json. Invalid lists are rejected whole, and an empty array deliberately removes all slots.
+The ordered command identifiers persist in preferences. Invalid lists are rejected whole, and an empty array deliberately removes all slots.
 
 Search starts selected on every presentation. Left/Right traverses Search and the visible buttons,
 stopping at either end; Down expands Search or opens the selected button, and Return opens only a
@@ -178,7 +173,7 @@ boundary-arrow hook handles navigation without moving input focus away from Sear
 and modified arrows retain their normal editing behavior.
 
 Keyboard selection tints the existing glass circle and draws its glyph in white. Symbols use
-`SymbolImage`, including the appearance-aware outline for Emoji & Symbols. Settings keeps each icon
+`SymbolImage`. Settings keeps each icon
 beside its name in a command menu, with borderless move/remove controls at the trailing edge.
 The system glass material draws the selected face and contour together; no fill or stroke is painted
 over it. The glyph stays above `GlassEffectContainer` so a morph cannot smear it.
@@ -285,10 +280,6 @@ home detent clears that display's stored position.
 
 The lower expanded-centre detent also records its display separately, so restoring it recomputes
 the centre for the current visible frame and Interface Size instead of reusing an obsolete offset.
-
-The position and its detent are deliberately **not** in a settings backup; they are machine-local
-geometry, the same reason the Settings window autosaves its frame instead
-([backup.md](backup.md)).
 
 Which display the palette anchors to depends on the **Follow the cursor across displays**
 setting (`AppSettings.openOnCursorScreen`, on by default):
@@ -397,7 +388,7 @@ The textarea routes undo/redo to its own manager, since the panel is non-activat
 `RootPaletteView` holds a single `OpenMenu?` rather than a flag per menu, so "at most one is open" is
 structural instead of a pair of `onChange` handlers pushing each other closed. The ⌘K Actions menu
 hangs `.bottomTrailing`, the app menu `.bottomLeading`, and everything drawn as a header control
-(the clipboard type filter, the file-search filter and the emoji category) hangs
+(the clipboard type filter and the file-search filter) hangs
 `.belowHeaderTrailing`, under its own button. A menu stays within the display's usable frame.
 `menuContent` resolves the open case to one `PaletteMenuContent` (a row count, a row action
 and a view built on demand), so ↑/↓, plain ↵, Esc and the click-away catcher serve every menu without
@@ -424,8 +415,7 @@ taller than its default cap ends its viewport mid-row, so the fold never lands o
 title, and both hairlines are one device pixel.
 The app menu lists About and Settings, then Quit, under the version header.
 Built-in action menus mark boundaries between opening or copying, managing the item, settings, and
-deletion. Menus offering one kind of action, such as calculator copies, color formats, or emoji
-transfers, keep their rows in one group.
+deletion. Menus offering one kind of action, such as color formats, keep their rows in one group.
 
 Every launcher Action Menu has a native, row-height search field. Footer menus place it below their
 rows; header menus place it above them. `ActionMenuSearchQuery` folds the shared fuzzy query once per
@@ -515,9 +505,6 @@ handled in `PalettePanel.sendEvent` before `super` hands the event to the respon
   `onKeyPress(keys: ["."])` never fires. Pin (⌘.) therefore arrives through `onCommandShortcut`,
   which bumps `PaletteState.pinChordToken`; `RootPaletteView` observes that and resolves the row
   through the current screen, so **which** row gets pinned still comes from `screen.rows` alone.
-- **Emoji zoom chords.** `⌘0`, `⌘+` and `⌘-` take the same `onCommandShortcut` path on the emoji
-  screen, Shift allowed since `+` is a shifted `=`. They bump `PaletteState.emojiGridZoomToken`, and
-  `EmojiScreen.zoom` applies the same bounded change as its Actions rows.
 - **Chords the window server keeps for itself.** ⌘esc is the one that bites: macOS binds it before
   any app sees it, so unlike ⌘. there is no keystroke left for `sendEvent` to intercept; a handler
   in the responder chain compiles, runs never, and looks like a palette bug. `CommandEscapeTap`
@@ -537,12 +524,7 @@ whether macOS has claimed the chord, before assuming the handler is wrong.
 ## Emacs navigation chords
 
 ⌃N/⌃P and ⌃F/⌃B navigate exactly as ↓/↑ and →/← do. The collapsed bar uses the horizontal pair
-to select Search or a shortcut; on the emoji grid all four step the selection. Other screens leave
-the horizontal pair to the caret.
-
-A grid takes only a bare ←/→, and only while it shows two or more items. With ⇧, ⌥, ⌘ or ⌃ the
-arrow always reaches the field editor, so ⌥←, ⌘← and ⌘⇧← move or select in the query, and with one
-result or none a bare arrow moves the caret too: there is nothing to step to.
+to select Search or a shortcut. The expanded palette leaves the horizontal pair to the caret.
 
 None of them reach `onKeyPress` on their own: AppKit's key-binding table hands the field editor
 `moveDown:` / `moveUp:` / `moveForward:` / `moveBackward:` first, and in a one-line field the vertical
@@ -550,9 +532,9 @@ pair walks the caret to the end or the start rather than moving anything.
 
 `PalettePanel.sendEvent` therefore rewrites each chord into its arrow and re-dispatches, ahead of every
 other rule it applies. Nothing else changes: the arrow handlers in `RootPaletteView` are the only
-navigation code, so compact shortcut selection, expand-on-↓, the grid's row and column steps, menu
-highlight movement and the scroll-into-view intent all follow for free. Expanded non-grid screens
-keep ⌃F/⌃B because `moveHorizontally` leaves →/← `.ignored` there, and the field editor moves by a character
+navigation code, so compact shortcut selection, expand-on-↓, menu
+highlight movement and the scroll-into-view intent all follow for free. Expanded screens
+keep ⌃F/⌃B because the handlers leave →/← `.ignored` there, and the field editor moves by a character
 exactly as the chord natively would. A chord carrying any modifier beyond ⌃ (⌃⇧Q, say) is left alone.
 
 Character shortcut handlers accept every key so SwiftUI still calls them when the active input
@@ -598,6 +580,5 @@ is still visible, otherwise by activating `previousApp`, so a paste or the next 
 app the user came from.
 
 The same show also mirrors that app into `PaletteState.pasteTarget` (a `PasteTarget`: localized
-name + bundle path), so Clipboard and Emoji can name it: the footer pill reads "Paste to <app>" and
-the ⌘K paste rows carry the app's icon. Resolved once per summon, never per render, and deliberately
+name + bundle path), so the paste rows can name it and carry the app's icon. Resolved once per summon, never per render, and deliberately
 not cleared by `prepare` (pop-to-root resets the screen, not the target).

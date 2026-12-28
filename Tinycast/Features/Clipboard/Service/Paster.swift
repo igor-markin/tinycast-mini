@@ -77,21 +77,6 @@ enum Paster {
     }
 
     @MainActor
-    static func copyString(_ text: String) {
-        writeString(text)
-    }
-
-    /// String counterpart of `pasteInPlace`; the palette stays frontmost.
-    @MainActor
-    static func pasteStringInPlace(_ text: String, into app: NSRunningApplication?) {
-        writeString(text)
-        guard let pid = app?.processIdentifier else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + directPostDelay) {
-            postCommandV(toPid: pid)
-        }
-    }
-
-    @MainActor
     private static func writeString(_ text: String) {
         let pb = NSPasteboard.general
         pb.clearContents()

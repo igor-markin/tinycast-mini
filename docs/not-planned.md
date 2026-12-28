@@ -47,7 +47,7 @@ launchers. We accept that to keep the app simple.
   **⚠️ If these cases keep breaking, we may remove translated app names and show English names
   only.** **Instead:** add the Chinese name as an alias in Settings → Applications.
   ([#1640](https://github.com/abue-ammar/tinycast/issues/1640), [#1649](https://github.com/abue-ammar/tinycast/issues/1649))
-- **Keyboard layouts other than US QWERTY.** Paste and emoji press keys by their position
+- **Keyboard layouts other than US QWERTY.** Paste presses keys by their position
   on a US keyboard. On Colemak, Dvorak and similar layouts this can trigger the wrong shortcut.
   Shortcuts also don't match by layout. ([#65](https://github.com/abue-ammar/tinycast/issues/65), [#1214](https://github.com/abue-ammar/tinycast/issues/1214), [#1404](https://github.com/abue-ammar/tinycast/issues/1404))
 - **App names in another language.** App names follow your Mac's language. **Instead:** set your
@@ -92,14 +92,6 @@ launchers. We accept that to keep the app simple.
 - **A separate screenshot browser.** **Instead:** filter history by images and search the text in
   them. ([#1211](https://github.com/abue-ammar/tinycast/issues/1211), [#1619](https://github.com/abue-ammar/tinycast/issues/1619))
 
-## Calculator
-
-- **A normal space as a thousands separator** (like `1 000 000`). A space already has a job: `1hr 30`
-  and `5 feet 3 inches` must keep working. Commas and dots follow your region under Settings →
-  General → Calculator → Number format. ([#1319](https://github.com/abue-ammar/tinycast/issues/1319))
-- **`_` as a number separator** (like `1_000`). ([#1196](https://github.com/abue-ammar/tinycast/issues/1196))
-- **Calculate the text you selected.** Each feature stays separate. ([#1505](https://github.com/abue-ammar/tinycast/issues/1505))
-
 ## Settings and looks
 
 - **A theme editor or a custom font.** ([#640](https://github.com/abue-ammar/tinycast/issues/640), [#781](https://github.com/abue-ammar/tinycast/issues/781))
@@ -135,7 +127,6 @@ These are on hold, not ruled out.
 
 - **Contacts search.** ([#1503](https://github.com/abue-ammar/tinycast/issues/1503))
 - **Open files in a Finder replacement.** ([#1494](https://github.com/abue-ammar/tinycast/issues/1494))
-- **Emoji names in the picker.** Long names don't fit yet. ([#965](https://github.com/abue-ammar/tinycast/issues/965))
 
 ---
 

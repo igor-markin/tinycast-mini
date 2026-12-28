@@ -112,20 +112,6 @@ struct GeneralSettingsView: View {
             HyperKeySettingsSection()
 
             Section {
-                Picker(selection: $settings.calcNumberStyle) {
-                    ForEach(CalcNumberStyle.allCases) { style in
-                        let sample = core.regionNumberFormat.format(for: style).localized("1,234,567.89")
-                        Text(verbatim: "\(style.title) (\(sample))").tag(style)
-                    }
-                } label: {
-                    SettingsRowTitle(.generalCalculator, "Number format")
-                    Text("With a decimal comma, use ; to separate arguments.")
-                }
-            } header: {
-                SettingsSectionHeader(.generalCalculator)
-            }
-
-            Section {
                 Toggle(isOn: $settings.launcherShowsSuggestions) {
                     SettingsRowTitle(.generalSearch, "Show suggestions")
                     Text("Shows your most-used items when the search field is empty.")
@@ -150,8 +136,6 @@ struct GeneralSettingsView: View {
             } header: {
                 SettingsSectionHeader(.generalSearch)
             }
-
-            AllowedDeepLinksSection()
         }
         .formStyle(.grouped)
         .settingsScrollTarget(.general)

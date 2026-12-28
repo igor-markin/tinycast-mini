@@ -37,10 +37,6 @@ final class SettingsAppDelegate: NSObject, NSApplicationDelegate {
         AppCore.shared.startSettings()
     }
 
-    func application(_ application: NSApplication, open urls: [URL]) {
-        for url in urls { AppCore.shared.mainApp?.open(url) }
-    }
-
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         AppCore.shared.settingsCoordinator.showSettings()
         return true

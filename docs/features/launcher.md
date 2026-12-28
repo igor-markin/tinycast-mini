@@ -8,8 +8,7 @@ Copies sharing a bundle ID keep app-wide aliases, visibility, ranking, favorites
 Favorites and Suggestions show the representative, while the other copies remain in ordinary results.
 Version subtitles distinguish copies; equal or missing versions also show the containing folder.
 Return opens the selected path with running-application substitution disabled, so a different running
-version cannot replace it. Restart also reopens the selected path. Uninstall is unavailable while
-indexed copies share the bundle ID, because their support files and preferences may be shared.
+version cannot replace it. Restart also reopens the selected path.
 
 The `AppInstallationTests` suite covers the shipped index, app-wide preferences and localized app
 names. Launching, quitting and restarting a chosen copy is checked by hand, in the
@@ -32,8 +31,8 @@ names. Launching, quitting and restarting a chosen copy is checked by hand, in t
 - **One command, one pane, one switch.** `SettingsTab.ownedCommands` is the whole table of which pane
   lists a command's shortcut, alias and launcher checkbox. A feature that names its commands there
   already decides whether they exist, so the category switch for commands neither lists nor gates them:
-  two switches over one row is how somebody ends up with a feature on and its shortcut dead. Clipboard,
-  File Search and Emoji own commands today; no pane lists the rest.
+  two switches over one row is how somebody ends up with a feature on and its shortcut dead. Clipboard
+  and File Search own commands today; no pane lists the rest.
 - **The ranking lives in pure files.** `Model/LauncherMatch.swift` (the scorer),
   `Model/LauncherOrder.swift` (the comparator) and `Model/LauncherSuggestions.swift` are
   Foundation-only and pure. `FuzzTests` exercises the shipped code. Changing a rule means changing
@@ -59,7 +58,7 @@ names. Launching, quitting and restarting a chosen copy is checked by hand, in t
 `SearchScopes` (`Launcher/Model/SearchScopes.swift`) owns the paths; the list is user-editable in
 Settings → Applications → Search Scopes and persisted as `AppSettings.searchScopes`.
 A scope is either a directory or a single `.app`
-bundle, stored tilde-abbreviated so the UI reads cleanly and a settings backup stays portable.
+bundle, stored tilde-abbreviated so the UI reads cleanly.
 
 Enumeration descends **one subfolder deep**: a scope's own `.app` children, plus any inside an
 immediate subfolder, are indexed. That catches vendor-folder installs like
@@ -320,10 +319,6 @@ would move the row being edited out from under its own field editor. `FeatureCom
 the same field on a pane-owned command, and each dims the field when the entry is hidden from
 launcher search, whose entry the ranker never sees.
 
-Aliases ride along in a settings backup (`launcherAliases`), and deleting what an alias points at
-(uninstalling an app) removes it
-with the entry's other per-entry preferences.
-
 ### Alternate names
 
 `CFBundleAlternateNames` is how Apple names an app's other names: `iCal` for Calendar, `Address Book`
@@ -399,13 +394,13 @@ Tinycast Mini itself:
 2. entries with a score above 1 and no bound shortcut, in empty-list order: a shortcut is already the
    faster way in;
 3. while fewer than five, built-in commands with no alias or shortcut, by
-   `CommandID.suggestionPriority`: Clipboard History, Search Files, then Search Emoji & Symbols. A command whose feature is off is absent from the
+   `CommandID.suggestionPriority`: Clipboard History, then Search Files. A command whose feature is off is absent from the
    index, so it is never offered.
 
 A suggested entry leaves its kind section below, so no row appears twice. `AppIndex.Results` carries
 `favoriteCount`, `suggestionCount` and, for a typed query, `matchCount`, which
 `LauncherScreen` hands to `LauncherList` for its leading headers. **Show suggestions** in Settings › General › Search turns the section
-off (`launcherShowsSuggestions`, carried by a settings backup). `HotKeyManager.revision` is part of
+off (`launcherShowsSuggestions`). `HotKeyManager.revision` is part of
 `AppIndex`'s results key, because binding a shortcut takes an entry out of the section.
 
 ## Pane-owned commands
@@ -417,8 +412,8 @@ and three places read it: `FeatureCommandsSection` draws the pane's rows from it
 category gate for it in both `isVisible` and `allowsHotKey`. Stamping the entry rather than sniffing its
 id is what keeps "which pane owns this" out of the entry-ID namespace.
 
-Three panes own commands today: Clipboard (Clipboard History and Paste Sequentially), File Search
-(Search Files) and Emoji (Search Emoji & Symbols). The rest (the two backup commands, Tinycast Mini
+Two panes own commands today: Clipboard (Clipboard History and Paste Sequentially) and File Search
+(Search Files). The rest (Tinycast Mini
 Settings, About and Quit) belong to no pane.
 
 A pane's list is also its display order, so `CommandID`'s declaration order is grouped by owner.
@@ -449,7 +444,7 @@ whose icon moved.
 ## Favorites
 
 `FavoritesStore.keys` is the shared order for launcher entries, files and folders. The existing
-`favoriteApps` preference and settings-backup field hold the whole list. App and command keys keep
+`favoriteApps` preference holds the whole list. App and command keys keep
 their current spelling; file keys are absolute `file:///` URLs, with a trailing slash identifying a
 folder. Resolving a saved file reads no filesystem metadata and needs no loaded index. Favorites keep
 the saved path: renaming or moving a file requires adding its new location, and an unavailable path

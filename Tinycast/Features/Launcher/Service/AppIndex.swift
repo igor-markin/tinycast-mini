@@ -102,7 +102,7 @@ struct AppEntry: Identifiable, Hashable, Sendable {
         case .systemSettings:
             return bundleID.map { .settingsPane(bundleID: $0) }
         case .command:
-            return HotKeyAction(entryID: id)
+            return CommandID(rawValue: id)?.hotKeyAction
         }
     }
 

@@ -151,7 +151,7 @@ struct AppInstallationTests {
         #expect(store.keys.count == 4)
     }
 
-    @Test func backupKeysRestoreMixedOrderAndAppOnlyOrderingOmitsFiles() throws {
+    @Test func replacedKeysRestoreMixedOrderAndAppOnlyOrderingOmitsFiles() throws {
         let mixed = try MixedFavorites()
         mixed.store.replace(keys: [
             mixed.folder.favoriteKey, "unavailable-app", mixed.app.preferenceKey, mixed.file.favoriteKey
