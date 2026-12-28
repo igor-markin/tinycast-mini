@@ -15,7 +15,8 @@ It keeps the native SwiftUI and AppKit launcher and removes everything else.
 
 - **Launcher:** applications, System Settings panes and built-in commands, with aliases, favorites,
   hotkeys, learned ranking and the Hyper Key.
-- **Clipboard history:** text, images and files, pinning, paste with Enter, paste sequentially.
+- **Clipboard history:** text, images and files, pinning, paste with Enter, selecting several entries
+  with Shift, paste sequentially.
 - **File search:** an on-disk index built out of process.
 
 ## What was removed
