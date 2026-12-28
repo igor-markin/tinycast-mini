@@ -534,7 +534,7 @@ pair walks the caret to the end or the start rather than moving anything.
 other rule it applies. Nothing else changes: the arrow handlers in `RootPaletteView` are the only
 navigation code, so compact shortcut selection, expand-on-↓, menu
 highlight movement and the scroll-into-view intent all follow for free. Expanded screens
-keep ⌃F/⌃B because `moveHorizontally` leaves →/← `.ignored` there, and the field editor moves by a character
+keep ⌃F/⌃B because the handlers leave →/← `.ignored` there, and the field editor moves by a character
 exactly as the chord natively would. A chord carrying any modifier beyond ⌃ (⌃⇧Q, say) is left alone.
 
 Character shortcut handlers accept every key so SwiftUI still calls them when the active input
