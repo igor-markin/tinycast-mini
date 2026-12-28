@@ -14,27 +14,29 @@ enum Paster {
     /// Shorter: no activation to wait on, only the pasteboard write reaching the target's process.
     private static let directPostDelay: TimeInterval = 0.05
 
-    /// Write the item and paste it into `previousApp`, activating it so ⌘V lands there.
+    enum Delivery {
+        case activate
+        /// Leaves focus alone, and posts only if the app is still in front.
+        case whileFrontmost
+        case inPlace
+    }
+
     @MainActor @discardableResult
     static func paste(
-        _ item: ClipboardItem, store: ClipboardStore, previousApp: NSRunningApplication?
+        _ item: ClipboardItem, store: ClipboardStore, into target: NSRunningApplication?
     ) -> Bool {
-        guard write(item, store: store) else { return false }
-        store.promote(item)
-        previousApp?.activate()
-        DispatchQueue.main.asyncAfter(deadline: .now() + activationDelay) {
-            postCommandV()
-        }
+        guard copy(item, store: store) else { return false }
+        pasteContents(into: target)
         return true
     }
 
     /// Paste only the item's text, so a file arrives as its path and the receiver's style applies.
     @MainActor @discardableResult
     static func pastePlainText(
-        _ item: ClipboardItem, store: ClipboardStore, previousApp: NSRunningApplication?
+        _ item: ClipboardItem, store: ClipboardStore, into target: NSRunningApplication?
     ) -> Bool {
         guard let text = item.plainText else { return false }
-        pasteString(text, previousApp: previousApp)
+        pasteString(text, into: target)
         store.promote(item)
         return true
     }
@@ -57,23 +59,16 @@ enum Paster {
         return pb.setString(text, forType: .string)
     }
 
-    /// String counterpart of `paste`, marker-stamped so the text doesn't re-enter history.
     @MainActor
-    static func pasteString(_ text: String, previousApp: NSRunningApplication?) {
+    static func pasteString(_ text: String, into target: NSRunningApplication?) {
         writeString(text)
-        previousApp?.activate()
-        DispatchQueue.main.asyncAfter(deadline: .now() + activationDelay) {
-            postCommandV()
-        }
+        pasteContents(into: target)
     }
 
     @MainActor
-    static func pasteFile(_ url: URL, previousApp: NSRunningApplication?) {
+    static func pasteFile(_ url: URL, into target: NSRunningApplication?) {
         PasteboardFiles.write(url, to: .general)
-        previousApp?.activate()
-        DispatchQueue.main.asyncAfter(deadline: .now() + activationDelay) {
-            postCommandV()
-        }
+        pasteContents(into: target)
     }
 
     @MainActor
@@ -85,18 +80,38 @@ enum Paster {
         pb.setData(Data(), forType: ClipboardManager.internalType)
     }
 
-    /// Paste into `app` without activating or promoting, so the palette and its rows hold still.
-    @MainActor @discardableResult
-    static func pasteInPlace(
-        _ item: ClipboardItem, store: ClipboardStore, into app: NSRunningApplication?
-    ) -> Bool {
-        guard write(item, store: store) else { return false }
-        if let pid = app?.processIdentifier {
-            DispatchQueue.main.asyncAfter(deadline: .now() + directPostDelay) {
-                postCommandV(toPid: pid)
-            }
+    /// Posts ⌘V to the recorded app only, and only while the pasteboard still holds this write.
+    @MainActor
+    static func pasteContents(
+        into app: NSRunningApplication?, delivery: Delivery = .activate,
+        on board: NSPasteboard = .general,
+        post: @escaping @MainActor (pid_t) -> Bool = postCommandV,
+        completion: (@MainActor (Bool, Int) -> Void)? = nil
+    ) {
+        let count = board.changeCount
+        guard let app, !app.isTerminated else {
+            logger.error("Paste skipped: no running app to paste into")
+            completion?(false, count)
+            return
         }
-        return true
+        let pid = app.processIdentifier
+        if delivery == .activate { app.activate() }
+        let delay = delivery == .activate ? activationDelay : directPostDelay
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            guard board.changeCount == count, !app.isTerminated,
+                NSRunningApplication(processIdentifier: pid) == app
+            else {
+                logger.error("Paste skipped: the clipboard or the target app changed")
+                completion?(false, count)
+                return
+            }
+            if delivery != .inPlace, NSWorkspace.shared.frontmostApplication != app {
+                logger.error("Paste skipped: the target app is not in front")
+                completion?(false, count)
+                return
+            }
+            completion?(post(pid), count)
+        }
     }
 
     /// Whether anything was written; a vanished item leaves the pasteboard untouched.
@@ -181,76 +196,57 @@ enum Paster {
     @MainActor
     static func paste(
         _ runs: [ClipboardRun], store: ClipboardStore, into app: NSRunningApplication?,
-        activating: Bool
+        delivery: Delivery, on board: NSPasteboard = .general,
+        post: @escaping @MainActor (pid_t) -> Bool = postCommandV
     ) async throws {
-        if activating { app?.activate() }
-        let pid = app?.processIdentifier
         var lastWrite: Int?
         for run in runs {
-            let isFirst = lastWrite == nil
-            if let lastWrite, NSPasteboard.general.changeCount != lastWrite { return }
-            guard write([run], store: store) else { continue }
-            let changeCount = NSPasteboard.general.changeCount
-            lastWrite = changeCount
-            try await Task.sleep(for: .seconds(activating && isFirst ? activationDelay : directPostDelay))
-            guard NSPasteboard.general.changeCount == changeCount else { return }
-            if activating {
-                guard isFirst || FrontmostApp.current?.processIdentifier == pid else { return }
-                postCommandV()
-            } else if let pid {
-                postCommandV(toPid: pid)
+            if let lastWrite, board.changeCount != lastWrite { return }
+            guard write([run], store: store, to: board) else { continue }
+            // Activating again would pull back an app the reader has since left.
+            let step: Delivery = delivery == .activate && lastWrite != nil ? .whileFrontmost : delivery
+            lastWrite = board.changeCount
+            let delivered = await withCheckedContinuation { continuation in
+                pasteContents(
+                    into: app, delivery: step, on: board, post: post,
+                    completion: { posted, _ in continuation.resume(returning: posted) })
             }
+            guard delivered else { return }
             try await Task.sleep(for: .seconds(PasteSequence.settleInterval))
         }
-    }
-
-    @MainActor
-    static func postCommandV(toPid pid: pid_t? = nil) {
-        postCommand(key: CGKeyCode(kVK_ANSI_V), toPid: pid)
-    }
-
-    /// Synthesize ⌘C, for reading a selection an app will not surface over Accessibility.
-    @MainActor
-    static func postCommandC(toPid pid: pid_t? = nil) {
-        postCommand(key: CGKeyCode(kVK_ANSI_C), toPid: pid)
     }
 
     /// Only Accessibility gates the post, as upstream does. The post-event and Input Monitoring
     /// checks are logged, never enforced: on macOS 27 `CGPreflightPostEventAccess` can report
     /// false while the keystroke is still delivered, and gating on it dropped every paste.
     @MainActor
-    private static func postCommand(key: CGKeyCode, toPid pid: pid_t?) {
+    static func postCommandV(toPid pid: pid_t) -> Bool {
         let accessibility = Permissions.ensureAccessibility()
         let postEvents = CGPreflightPostEventAccess()
         let listenEvents = CGPreflightListenEventAccess()
-        let target = pid.map { "pid " + String($0) } ?? "HID tap"
         logger.notice(
             """
-            Posting ⌘ key \(key, privacy: .public) to \(target, privacy: .public): \
+            Posting ⌘V to pid \(pid, privacy: .public): \
             accessibility=\(accessibility, privacy: .public) postEvents=\(postEvents, privacy: .public) \
             inputMonitoring=\(listenEvents, privacy: .public)
             """)
         guard accessibility else {
             logger.error("Paste skipped: Accessibility is not granted to Tinycast Mini")
-            return
+            return false
         }
         let source = CGEventSource(stateID: .combinedSessionState)
+        let key = CGKeyCode(kVK_ANSI_V)
 
         guard let down = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: true),
             let up = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: false)
-        else { return }
+        else { return false }
 
         down.flags = .maskCommand
         up.flags = .maskCommand
         down.setIntegerValueField(.eventSourceUserData, value: tinycastEventTag)
         up.setIntegerValueField(.eventSourceUserData, value: tinycastEventTag)
-
-        if let pid {
-            down.postToPid(pid)
-            up.postToPid(pid)
-        } else {
-            down.post(tap: .cghidEventTap)
-            up.post(tap: .cghidEventTap)
-        }
+        down.postToPid(pid)
+        up.postToPid(pid)
+        return true
     }
 }

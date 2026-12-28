@@ -73,6 +73,37 @@ final class ClipboardRunTests {
         #expect(board.string(forType: .string) == "untouched")
     }
 
+    // MARK: Pasting
+
+    @Test func runsArePastedInOrderIntoTheTargetApp() async throws {
+        let target = NSRunningApplication.current
+        var pasted: [String?] = []
+        try await Paster.paste(
+            [.text("first"), .text("second")], store: store, into: target, delivery: .inPlace,
+            on: board,
+            post: { [board] pid in
+                #expect(pid == target.processIdentifier)
+                pasted.append(board.string(forType: .string))
+                return true
+            })
+        #expect(pasted == ["first", "second"])
+    }
+
+    @Test(arguments: [true, false])
+    func aNewCopyOrABlockedPasteEndsTheRest(_ copiesMeanwhile: Bool) async throws {
+        var posts = 0
+        try await Paster.paste(
+            [.text("first"), .text("second")], store: store, into: .current, delivery: .inPlace,
+            on: board,
+            post: { [board] _ in
+                posts += 1
+                if copiesMeanwhile { Paster.copyPlainText("new copy", to: board) }
+                return copiesMeanwhile
+            })
+        #expect(posts == 1)
+        #expect(board.string(forType: .string) == (copiesMeanwhile ? "new copy" : "first"))
+    }
+
     // MARK: Chords
 
     @Test func aSelectionHoldingAnyTextOffersPlainText() {

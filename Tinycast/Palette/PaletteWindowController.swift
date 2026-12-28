@@ -173,11 +173,6 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
         return true
     }
 
-    @discardableResult
-    func pasteKeepingWindowOpen(_ item: ClipboardItem, store: ClipboardStore) -> Bool {
-        Paster.pasteInPlace(item, store: store, into: previousApp)
-    }
-
     // MARK: - NSWindowDelegate
 
     /// Not for a dialog or a modal: hiding tears down a running command.
