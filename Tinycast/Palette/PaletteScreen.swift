@@ -70,6 +70,8 @@ private extension MenuPanelCorner {
     var actsWithoutRows: Bool { get }
     /// Where an open, a new query or a new filter puts the highlight; past row 0 it is centred.
     var landingSelection: Int { get }
+    /// True when ⇧ with ↑/↓ grows the highlight over several rows.
+    var allowsRangeSelection: Bool { get }
 
     /// False when the selection can't be acted on, which hides the footer pill and swallows ⌘K.
     func hasPrimaryAction(at selection: Int) -> Bool
@@ -110,6 +112,7 @@ extension PaletteScreen {
     var hidesSearchField: Bool { false }
     var actsWithoutRows: Bool { false }
     var landingSelection: Int { 0 }
+    var allowsRangeSelection: Bool { false }
     func ownsVerticalKeys(at selection: Int) -> Bool { false }
     func tabTarget(from selection: Int, backwards: Bool) -> Int? { nil }
     func tab(at selection: Int, backwards: Bool) -> Bool { false }

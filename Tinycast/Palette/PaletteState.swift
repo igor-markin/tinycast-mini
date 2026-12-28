@@ -15,7 +15,9 @@ final class PaletteState {
     private(set) var backStack: [PaletteFrame] = []
     var query: String = "" { didSet { restoredSelection = nil } }
     @ObservationIgnored private(set) var restoredSelection: Int?
-    var selection: Int = 0
+    var selection: Int = 0 { didSet { selectionAnchor = nil } }
+    /// The fixed end of a ⇧ range; every plain write to `selection` drops it.
+    private(set) var selectionAnchor: Int?
     /// True while an IME holds marked text, which leaves `query` empty. The panel publishes it.
     var isComposing = false
     var clipboardFilter: ClipboardFilter = .all {
@@ -153,6 +155,20 @@ final class PaletteState {
     func rewriteQuery(_ text: String) {
         query = text
         queryRewriteToken = UUID()
+    }
+
+    func extendSelection(from current: Int, to index: Int) {
+        let anchor = selectionAnchor ?? current
+        selection = index
+        selectionAnchor = anchor
+    }
+
+    /// Every highlighted row of a list `count` long; nil when it is empty.
+    func selectedRange(count: Int) -> ClosedRange<Int>? {
+        guard count > 0 else { return nil }
+        let head = min(max(selection, 0), count - 1)
+        let anchor = min(max(selectionAnchor ?? head, 0), count - 1)
+        return min(head, anchor)...max(head, anchor)
     }
 
     func preserveSelection() {

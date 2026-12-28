@@ -5,7 +5,9 @@ struct ClipboardList: View {
 
     @Environment(\.metrics) private var metrics
     let results: [ClipboardItem]
+    /// The row the keyboard moves, which the list scrolls to.
     let selectedID: ClipboardItem.ID?
+    let highlightedIDs: Set<ClipboardItem.ID>
     /// Changes only when the list should scroll, so mouse selection never yanks it.
     let scroll: ScrollIntent
     let onSelect: (ClipboardItem) -> Void
@@ -61,7 +63,7 @@ struct ClipboardList: View {
                             SectionHeader(title: title, isFirst: row.id == rows.first?.id)
                         case .item(let item, let slot):
                             ClipboardRow(
-                                item: item, selected: item.id == selectedID,
+                                item: item, selected: highlightedIDs.contains(item.id),
                                 imageURL: store.imageURL(for: item),
                                 ownsImage: store.ownsImage(of: item), slot: slot
                             )
