@@ -122,18 +122,6 @@ struct RankingTests {
         await store.flush()
     }
 
-    @Test func importKeepsOnlyLiveEntriesWithKeys() async {
-        let now = clock.now.addingTimeInterval(228 * day)
-        clock.now = now
-        store.replace([
-            "kept": LauncherVisit(anchor: now + day, openedAt: now, searchTerms: ["k"]),
-            "stale": LauncherVisit(anchor: now - day, openedAt: now - 90 * day, searchTerms: []),
-            "": LauncherVisit(anchor: now + day, openedAt: now, searchTerms: [])
-        ])
-        #expect(Array(store.visits.keys) == ["kept"])
-        await store.flush()
-    }
-
     private func usage(_ key: String) -> LauncherUsage {
         store.snapshot().usage(for: key)
     }

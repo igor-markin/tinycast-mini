@@ -22,12 +22,9 @@ extension View {
             .environment(core.favorites)
             .environment(core.visibility)
             .environment(core.aliases)
-            .environment(core.emojiIndex)
-            .environment(core.frequentEmoji)
             .environment(core.fileSearch)
             .environment(core.runningApps)
             .environment(core.hotKeys)
-            .environment(core.uninstall)
             .motionScope()
     }
 }

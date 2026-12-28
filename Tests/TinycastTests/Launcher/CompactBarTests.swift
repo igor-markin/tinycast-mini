@@ -6,17 +6,17 @@ import Testing
 @MainActor
 struct CompactBarTests {
     static let defaults = CommandID.defaultCompactBarCommands
-    static let chosen: [CommandID] = [.searchFiles, .clipboardHistory, .searchEmoji]
+    static let chosen: [CommandID] = [.searchFiles, .clipboardHistory]
     static let key = AppSettingsKey.compactBarCommands.rawValue
 
     // MARK: The commands
 
     @Test func theAlwaysOnCommandsLeadTheDefault() {
-        #expect(Self.defaults == [.clipboardHistory, .searchEmoji, .searchFiles])
+        #expect(Self.defaults == [.clipboardHistory, .searchFiles])
     }
 
-    @Test func threeDestinationsAreSupported() {
-        #expect(CommandID.compactBarOptions.count == 3)
+    @Test func twoDestinationsAreSupported() {
+        #expect(CommandID.compactBarOptions.count == 2)
     }
 
     @Test func anEmptyListMeansNoShortcuts() {
@@ -93,53 +93,5 @@ struct CompactBarTests {
         let scratch = try ScratchDefaults("compact-bar")
         scratch.defaults.set([String](), forKey: Self.key)
         #expect(Self.stored(in: scratch.defaults) == [])
-    }
-
-    // MARK: settings.json
-
-    /// Holds the value the way `AppSettings` does; `accept` restates the schema's rule for the key.
-    @MainActor
-    final class Holder {
-        var commands = CommandID.defaultCompactBarCommands
-
-        var binding: SettingsFileBinding {
-            SettingsFileBinding(.compactBarCommands, self, \.commands) {
-                CommandID.validCompactBarCommands($0) ? $0 : nil
-            }
-        }
-    }
-
-    @Test func theBindingAcceptsTheConfiguredOrder() {
-        let holder = Holder()
-        #expect(holder.binding.write(Self.chosen.settingsJSON).isEmpty)
-        #expect(holder.commands == Self.chosen)
-    }
-
-    @Test func theBindingAcceptsZeroShortcuts() {
-        let holder = Holder()
-        #expect(holder.binding.write(.array([])).isEmpty)
-        #expect(holder.commands.isEmpty)
-    }
-
-    @Test func aSettingsFileRoundTripKeepsTheIdentifiers() throws {
-        let holder = Holder()
-        holder.commands = Self.chosen
-        let encoded = SettingsFileFormat.render([.compactBarCommands: holder.binding.read()])
-        let decoded = try SettingsFileFormat.parse(encoded)
-        #expect(decoded.values[.compactBarCommands] == Self.chosen.settingsJSON)
-    }
-
-    @Test(arguments: [
-        SettingsFileJSON.array([.string("unknown")]),
-        .array([.string(CommandID.quit.rawValue)]),
-        .array([.string(CommandID.searchEmoji.rawValue), .string(CommandID.searchEmoji.rawValue)]),
-        Array(CommandID.allCases.prefix(5)).settingsJSON,
-        .bool(false)
-    ])
-    func anInvalidSettingLeavesTheConfigurationIntact(_ json: SettingsFileJSON) {
-        let holder = Holder()
-        holder.commands = Self.chosen
-        #expect(!holder.binding.write(json).isEmpty)
-        #expect(holder.commands == Self.chosen)
     }
 }

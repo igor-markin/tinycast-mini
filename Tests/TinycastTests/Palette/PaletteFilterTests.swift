@@ -19,23 +19,19 @@ struct PaletteFilterTests {
             mode: .clipboard, expected: .clipboardFilter),
         Press(
             testDescription: "file search has a header filter of its own",
-            mode: .fileSearch, expected: .fileSearchFilter),
-        Press(
-            testDescription: "the emoji picker exposes its category selector",
-            mode: .emoji, expected: .emojiCategory)
+            mode: .fileSearch, expected: .fileSearchFilter)
     ])
     func aScreenWithAHeaderMenuOpensIt(_ press: Press) {
         #expect(press.action == press.expected)
     }
 
     /// Every other mode was untouched by ⌘P before and has to stay that way.
-    @Test(arguments: [PaletteMode.launcher, .uninstall])
-    func aScreenWithoutAHeaderFilterLeavesCommandPWithTheField(_ mode: PaletteMode) {
-        #expect(PaletteFilterAction.resolve(collapsed: false, mode: mode) == .ignored)
+    @Test func aScreenWithoutAHeaderFilterLeavesCommandPWithTheField() {
+        #expect(PaletteFilterAction.resolve(collapsed: false, mode: .launcher) == .ignored)
     }
 
     /// Collapsed there is no header to hang a button off, so no filter may open.
-    @Test(arguments: [PaletteMode.clipboard, .fileSearch, .emoji, .launcher])
+    @Test(arguments: [PaletteMode.clipboard, .fileSearch, .launcher])
     func theCompactBarOpensNoFilter(_ mode: PaletteMode) {
         #expect(PaletteFilterAction.resolve(collapsed: true, mode: mode) == .ignored)
     }

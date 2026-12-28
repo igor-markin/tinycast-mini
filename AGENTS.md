@@ -1,9 +1,8 @@
 # Tinycast Mini
 
 A native macOS menu-bar launcher: fuzzy app launcher, global and per-app hotkeys, a text/image
-clipboard history, file search, an inline calculator, an emoji picker, app uninstall, backup and
-restore, and deeplinks. SwiftUI + AppKit, running as an accessory with no Dock icon (`LSUIElement`).
-Zero third-party dependencies. The app makes no network requests.
+clipboard history and file search. SwiftUI + AppKit, running as an accessory with no Dock icon
+(`LSUIElement`). Zero third-party dependencies. The app makes no network requests.
 
 ## Posture: modern-first, always
 
@@ -45,14 +44,14 @@ system-wide chord, and HIToolbox's TIS APIs remain the public input-source mecha
 | `Tinycast/Features/`     | one folder per feature; larger ones split `Model/` `Service/` `UI/` `Settings/`         |
 | `Tinycast/Migrations/`   | one-shot repairs of state an older release left behind, each deleted after one release  |
 | `Tests/TinycastTests/`   | the `TinycastTests` target: Swift Testing suites, one per file, mirroring `Tinycast/`   |
-| `Scripts/`               | every executable script: data generators, linting, editor setup              |
+| `Scripts/`               | every executable script: linting, formatting, string sync, editor setup       |
 
 | Read it before you                                         | Doc                                                          |
 | ---------------------------------------------------------- | ------------------------------------------------------------ |
 | change how anything is wired or owned                      | [architecture.md](docs/architecture.md)                      |
 | write Swift: naming, style, concurrency, budgets, comments | [standards.md](docs/standards.md)                            |
 | claim a change is done                                     | [testing.md](docs/testing.md)                                |
-| build, run or regenerate data                              | [development.md](docs/development.md)                        |
+| build, run or lint                                         | [development.md](docs/development.md)                        |
 | add or restyle any view                                    | [ui.md](docs/ui.md)                                          |
 | touch one feature's internals                              | [features/](docs/features/) (each opens with its invariants) |
 | remove or rename anything persisted                        | [migrations.md](docs/migrations.md)                          |
@@ -93,9 +92,6 @@ feature's doc, under its own `## Invariants`.
 - **`AppEntry.Kind` is the only thing that says what an entry is.** One case per launcher section and
   per `VisibilityStore` category; never re-derive a category by sniffing an entry ID. Which _pane_
   lists a command is a separate fact, and `SettingsTab.ownedCommands` is the only place that states it.
-- **Generated files are never hand-edited.** `EmojiData.generated.swift` and
-  `Resources/EmojiKeywords/` come from `node Scripts/gen-emoji.js`, `CurrencyData.generated.swift` from `node Scripts/gen-currencies.js`, and
-  `CountryZoneData.generated.swift` from `node Scripts/gen-countries.js`.
 - **`DesignSystem/Scrolling/EdgeDissolve.swift` and `ThinScrollbar.swift` are off-limits.** Both are
   tuned by eye against the palette's floating bars, so any edit is a visual regression. Needing to touch
   one to fix a scroll bug means the real fix belongs elsewhere.
@@ -109,9 +105,6 @@ feature's doc, under its own `## Invariants`.
 - **Every symbol icon comes from the icon pack.** Settings tabs and built-in commands
   pair an SF Symbol with an `IconTint` in their catalog. All draw as `IconTile`. To add one, follow
   [ui.md#adding-an-icon](docs/ui.md#adding-an-icon).
-- **A new preference also gets a `SettingsFileKey`** and its binding in `SettingsFileSchema`, so the
-  opt-in `settings.json` mirror carries it; the exhaustive switch fails the build until it is bound.
-  See [settings-file.md](docs/features/settings-file.md).
 - **A type's suffix says what it _is_**: `Store`, `Coordinator`, `Controller`, `Manager`, `Engine`,
   `Policy` and the rest each name a specific responsibility. **Semantic correctness always wins over
   suffix consistency:** pick the suffix that describes the type honestly, add a new one when none fits,

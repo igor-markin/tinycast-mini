@@ -39,10 +39,9 @@ struct PaletteTabTests {
     }
 
     /// A sub-screen is reached by a command or a hotkey, so Tab leaves rather than ringing on.
-    @Test(arguments: [PaletteMode.emoji, .fileSearch, .uninstall])
-    func aSubScreenExitsToTheLauncher(_ mode: PaletteMode) {
+    @Test func aSubScreenExitsToTheLauncher() {
         #expect(
-            PaletteTabAction.resolve(mode: mode, clipboardEnabled: true) == .carryQuery(.launcher))
+            PaletteTabAction.resolve(mode: .fileSearch, clipboardEnabled: true) == .carryQuery(.launcher))
     }
 
     /// One press per stop from the launcher has to land back on it, or the ring is a dead end.

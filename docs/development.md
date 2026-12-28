@@ -1,6 +1,6 @@
 # Development
 
-The local loop: set up, build, run, regenerate. Verifying a change is [testing.md](testing.md).
+The local loop: set up, build, run, lint. Verifying a change is [testing.md](testing.md).
 
 ## Requirements
 
@@ -8,7 +8,7 @@ The local loop: set up, build, run, regenerate. Verifying a change is [testing.m
 - Xcode 27: it provides the SwiftUI macro plugin and the SDK.
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen), and for linting:
   `brew install swiftlint`.
-- Node, for the generators and the stub script some test suites start. It is the only
+- Node, for the lint checks and the stub script some test suites start. It is the only
   scripting runtime here; building the app still needs none of it.
 
 ## First-time setup
@@ -49,10 +49,8 @@ executable name stays fixed even when a build overrides the app's product name.
 Debug builds are a separate channel: **`Tinycast Mini Dev.app`**, bundle id
 `dev.markin.tinycast-mini.dev`.
 Every persisted thing is keyed by bundle id: `~/Library/Preferences/<id>.plist` (settings and hotkey
-bindings), `~/Library/Application Support/<id>/` (the onboarding marker, clipboard history, launch
-ranking and frequent emoji), `~/Library/Caches/<id>/` (staged backups), the opt-in
-`~/.config/tinycast-mini-dev/settings.json` (`tinycast-mini` on stable), the `tinycast-mini-dev://`
-link scheme (`tinycast-mini://` on stable), the `SMAppService`
+bindings), `~/Library/Application Support/<id>/` (the onboarding marker, clipboard history and
+launch ranking), the `SMAppService`
 login item, and the Accessibility / Input Monitoring (TCC) grants, so a local build can neither read
 nor clobber an installed app's state, and both run side by side.
 
@@ -125,7 +123,7 @@ tests only in SwiftPM packages, so there run a suite with
 ```
 
 [SwiftLint](https://github.com/realm/SwiftLint) is the only code-quality tool here. `.swiftlint.yml` at
-the repo root excludes the generated files and the two off-limits files in `DesignSystem/Scrolling/`.
+the repo root excludes the two off-limits files in `DesignSystem/Scrolling/`.
 The comment policy in [standards.md](standards.md#comments) is deliberately not among its rules.
 
 `lint.sh` also runs `check-localizations.js`, which fails on a string missing from any language, a
@@ -156,11 +154,10 @@ To see a language without changing the setting, launch the Debug build with
 and this script cannot disagree. `.swift-format` at the repo root tunes it to this tree; without it the
 stock config defaults to 2-space indent and rewrites all 200 files.
 
-Every `*.generated.swift` file is excluded: formatting one is hand-editing it, and the next
-`node Scripts/gen-emoji.js` would revert it. swift-format also refuses any file that does not parse, so
+swift-format refuses any file that does not parse, so
 a failure from either command is a syntax error rather than a tooling problem, and it is why ⌘S looks
 like it does nothing while a file is mid-edit with unbalanced braces.
-The two protected scrolling primitives, `EdgeDissolve.swift` and `ThinScrollbar.swift`, are also excluded.
+The two protected scrolling primitives, `EdgeDissolve.swift` and `ThinScrollbar.swift`, are excluded.
 
 **Think twice before leaning on this.** A formatter was rejected here on measured evidence, and that
 stands: running it over the tree touched 68 files, and 67 of those changed more than whitespace.
@@ -170,40 +167,9 @@ formatter**, on measured evidence. Formatting is
 Xcode's re-indent (⌃I), as it always has been. Two consequences worth knowing:
 
 - `empty_count` is **disabled**, and `isEmpty`-style rewrites are unsafe here generally:
-  `LauncherRankingRecord` and `PaletteRowIndex` have a `count` that is a hit count, not a collection
-  count. A rule that rewrites `count > 0` to `!isEmpty` on them does not compile.
+  `LauncherRankingRecord` has a `count` that is a hit count, not a collection
+  count. A rule that rewrites `count > 0` to `!isEmpty` on it does not compile.
 - `force_try` is an error; `force_cast` only warns, because the AX and AppKit bridges have four
   legitimate ones.
 
 Errors block, warnings do not. No CI runs this script, so run it locally.
-
-## Generated data
-
-Three Swift files are emitted by scripts and must never be hand-edited. Each downloads its source, so
-run them online:
-
-```sh
-node Scripts/gen-emoji.js            # -> Tinycast/Features/Emoji/Model/EmojiData.generated.swift
-                                     #    + Tinycast/Resources/EmojiKeywords/<language>.txt
-node Scripts/gen-currencies.js       # -> Tinycast/Features/Calculator/Model/CurrencyData.generated.swift
-node Scripts/gen-countries.js        # -> Tinycast/Features/Calculator/Model/CountryZoneData.generated.swift
-```
-
-`gen-emoji.js` also writes one CLDR keyword pack per language in its `KEYWORD_LOCALES`; adding a
-language is one line there. Pass a directory to keep the downloads between runs:
-`node Scripts/gen-emoji.js /tmp/emoji-sources`.
-
-`gen-countries.js` joins IANA's `zone.tab` with CLDR's `en` territory names on the ISO 3166 code. Re-run
-it when IANA adds or moves a country's zone; see [calculator.md](features/calculator.md#time-zones).
-
-`gen-currencies.js` joins three sources on the ISO code: the **fiat rate feed**'s own quote list,
-**Unicode CLDR**'s `en` currency data, which supplies display names, signs and the singular/plural
-noun, and **CLDR's supplemental currency data**, which says which codes are still spent anywhere. That
-last one is not optional: the feed carries no retirement metadata and quotes codes their countries
-abandoned years ago. Both CLDR files are read from the pinned `cldr-json` checkout rather than the
-host's `Intl`, whose output shifts with the local ICU version and would make the file unreproducible.
-
-Only unambiguous data is emitted. Anything two currencies claim (`dollars`, `pounds`, `krona`) is
-left out and decided by hand in `CalcCurrency.contested`. The crypto tickers aren't generated at all:
-they have no external source of truth, so `CalcCurrency.crypto` is hand-written. Re-run the script when
-a currency is added or retired; nothing breaks in the meantime.

@@ -11,7 +11,6 @@ enum SharedChange: Codable, Sendable {
 enum SharedDomain: String, Codable, CaseIterable, Sendable {
     case launchAtLogin
     case launcherRanking
-    case frequentEmoji
 }
 
 /// Keeps two roles' copies of shared state in step: a change says what to re-read, never how.

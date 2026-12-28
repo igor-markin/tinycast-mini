@@ -14,13 +14,11 @@ final class SettingsProcessController {
     private var lastStatus: MainAppStatus?
     /// Read only when the pane asks, as the in-process pane did: the scans are not free.
     private var hyperKeyInspection = HyperKeyInspection()
-    private var calls: [UUID: Task<Void, Never>] = [:]
     /// Bumped as each process ends, so its status observer cannot outlive it.
     private var generation = 0
     private var pendingShow: (id: UUID, request: SettingsRequest)?
     private var hasShown = false
     private var isClosing = false
-    private var stagedBackup: (preview: BackupPreview, staging: BackupStaging)?
 
     init(core: AppCore) {
         self.core = core
@@ -85,11 +83,6 @@ final class SettingsProcessController {
         case .changed(let change): mirror?.apply(change)
         case .recordingShortcut(let recording): core.hotKeys.isRecordingInSettings = recording
         case .perform(let action): perform(action)
-        case .call(let id, let call): start(call, id: id)
-        case .cancelCall(let id):
-            calls.removeValue(forKey: id)?.cancel()
-            if stagedBackup?.preview.id == id { discardStagedBackup() }
-        case .openURL(let url): core.handleOpenURL(url)
         case .activate(let id):
             hasShown = true
             if pendingShow?.id == id { pendingShow = nil }
@@ -119,9 +112,6 @@ final class SettingsProcessController {
         mirror = nil
         lastStatus = nil
         hyperKeyInspection = HyperKeyInspection()
-        calls.values.forEach { $0.cancel() }
-        calls = [:]
-        discardStagedBackup()
         generation += 1
         // A Settings process that died mid-recording would otherwise leave every shortcut off.
         core.hotKeys.isRecordingInSettings = false
@@ -129,7 +119,7 @@ final class SettingsProcessController {
             launch(reopen)
         } else if showFailure {
             core.showMessage(
-                SettingsWire.Failure.disconnected.localizedDescription, tone: .danger)
+                String(localized: "Lost the connection to Tinycast Mini."), tone: .danger)
         }
     }
 
@@ -153,70 +143,9 @@ final class SettingsProcessController {
             core.fileSearchCoordinator.rebuildIndex()
         case .refreshFileAccess:
             core.fileIndexer.refreshAccess()
-        case .setSettingsFile(.stop):
-            core.stopSettingsFile()
-        case .setSettingsFile(.start(let importing)):
-            core.startSettingsFile(importing: importing)
-        case .discardBackup(let id):
-            if stagedBackup?.preview.id == id { discardStagedBackup() }
         case .showOnboarding:
             core.onboardingCoordinator.showOnboarding()
         }
-    }
-
-    private func start(_ call: SettingsWire.Call, id: UUID) {
-        guard let link, !isClosing, calls[id] == nil else { return }
-        calls[id] = Task { [weak self, weak link] in
-            guard let self, let link else { return }
-            let reply: SettingsWire.Reply
-            do {
-                try Task.checkCancellation()
-                switch call {
-                case .backup(let call): reply = try await performBackup(call, id: id)
-                }
-            } catch is CancellationError {
-                reply = .cancelled
-            } catch {
-                reply = .failure(error.localizedDescription)
-            }
-            calls[id] = nil
-            guard self.link === link, !isClosing else { return }
-            mirror?.flush()
-            link.send(.reply(id, reply))
-        }
-    }
-
-    private func performBackup(_ call: BackupSettingsCall, id: UUID) async throws -> SettingsWire.Reply {
-        switch call {
-        case .prepare(let file):
-            let generation = generation
-            let (staging, preview) = try await BackupActions.openBackup(at: file, id: id)
-            guard generation == self.generation, !Task.isCancelled, !isClosing else {
-                staging.discard()
-                throw CancellationError()
-            }
-            discardStagedBackup()
-            stagedBackup = (preview, staging)
-            return .backupPreview(preview)
-        case .apply(let id, let categories):
-            guard let stagedBackup, stagedBackup.preview.id == id else { throw CancellationError() }
-            self.stagedBackup = nil
-            defer { stagedBackup.staging.discard() }
-            let selected = categories.intersection(stagedBackup.preview.manifest.categories)
-            let summary = await Task {
-                await BackupApplier.apply(selected, from: stagedBackup.staging.bundle, to: core)
-            }.value
-            return .backupMessage(BackupActions.summaryText(summary))
-        case .export(let destination, let categories):
-            let result = try await BackupActions.exportBackup(
-                core: core, categories: categories, to: destination)
-            return .backupMessage(BackupActions.exportText(result))
-        }
-    }
-
-    private func discardStagedBackup() {
-        stagedBackup?.staging.discard()
-        stagedBackup = nil
     }
 
     private func inspectHyperKey(diagnostics: Bool) {

@@ -8,7 +8,6 @@ final class LauncherCoordinator {
     private let paletteCoordinator: PaletteCoordinator
     private let settingsCoordinator: SettingsCoordinator
     private let fileSearchCoordinator: FileSearchCoordinator
-    /// The backup commands only, which need the live stores to gather from and apply to.
     private unowned let core: AppCore
 
     init(
@@ -60,16 +59,8 @@ final class LauncherCoordinator {
             paletteCoordinator.togglePalette(mode: .clipboard)
         case .pasteSequentially:
             core.clipboardCoordinator.pasteNextInSequence()
-        case .searchEmoji:
-            paletteCoordinator.togglePalette(mode: .emoji)
         case .searchFiles:
             fileSearchCoordinator.show()
-        case .exportSettings:
-            dismissPalette()
-            Task { await BackupActions.runExportCommand(core: core) }
-        case .importSettings:
-            dismissPalette()
-            Task { await BackupActions.runImportCommand(core: core) }
         case .settings:
             dismissPalette()
             settingsCoordinator.showSettings()
@@ -96,19 +87,6 @@ final class LauncherCoordinator {
     func showInFinder(_ app: AppEntry) {
         paletteCoordinator.hidePalette(restoreFocus: false)
         AppLauncher.showInFinder(app.url)
-    }
-
-    func deepLink(for app: AppEntry) -> URL? {
-        core.deepLinkCoordinator.url(forEntryID: app.id)
-    }
-
-    func deepLink(for action: HotKeyAction) -> URL? {
-        action.entryID.flatMap { core.deepLinkCoordinator.url(forEntryID: $0) }
-    }
-
-    func copyDeepLink(_ url: URL) {
-        paletteCoordinator.hidePalette(restoreFocus: false)
-        core.deepLinkCoordinator.copy(url)
     }
 
     /// Focus is never handed back: the relaunch takes it, or the app that refused has it.

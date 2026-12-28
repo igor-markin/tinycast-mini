@@ -21,8 +21,8 @@ struct SettingsHistoryTests {
         history.select(.general)
         #expect(!history.canGoBack)
 
-        history.select(.backup)
-        history.select(.backup)
+        history.select(.permissions)
+        history.select(.permissions)
         history.goBack()
         #expect(history.current == .general)
     }
@@ -30,7 +30,7 @@ struct SettingsHistoryTests {
     @Test func backAndForwardWalkTheSameEntries() {
         var history = SettingsHistory(current: .general)
         history.select(.fileSearch)
-        history.select(.emoji)
+        history.select(.clipboard)
 
         history.goBack()
         #expect(history.current == .fileSearch)
@@ -40,14 +40,14 @@ struct SettingsHistoryTests {
 
         history.goForward()
         history.goForward()
-        #expect(history.current == .emoji)
+        #expect(history.current == .clipboard)
         #expect(!history.canGoForward)
     }
 
     @Test func selectingAfterGoingBackReplacesTheForwardPath() {
         var history = SettingsHistory(current: .general)
         history.select(.fileSearch)
-        history.select(.emoji)
+        history.select(.clipboard)
         history.goBack()
         history.goBack()
 
@@ -94,7 +94,7 @@ struct SettingsHistoryTests {
 
     @Test(arguments: [
         ("hyper", SettingsTab.general), ("caps lock", .general), ("launch at login", .general),
-        ("paste history", .clipboard), ("skin tone", .emoji)
+        ("paste history", .clipboard)
     ])
     func knownSearchTermsFindTheirPaneFirst(_ query: String, _ tab: SettingsTab) throws {
         let first = try #require(SettingsSearchCatalog.results(for: query).first)

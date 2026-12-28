@@ -9,17 +9,12 @@ final class MainAppLink {
     @ObservationIgnored private let link: ProcessLink<SettingsWire.ToMainApp, SettingsWire.ToSettings>
     @ObservationIgnored private let mirror: SharedStateMirror
     @ObservationIgnored private unowned let core: AppCore
-    private struct PendingCall {
-        let reply: CheckedContinuation<SettingsWire.Reply, Error>
-    }
-
     private enum CloseState {
         case open
         case waiting((() -> Void)?)
         case ready
     }
 
-    @ObservationIgnored private var calls: [UUID: PendingCall] = [:]
     @ObservationIgnored private var closeTimeout: Task<Void, Never>?
     @ObservationIgnored private var closeState = CloseState.open
 
@@ -59,59 +54,12 @@ final class MainAppLink {
         NSRunningApplication(processIdentifier: getppid())?.activate(from: .current)
     }
 
-    func prepareBackup(at url: URL) async throws -> BackupPreview {
-        guard case .backupPreview(let preview) = try await request(.backup(.prepare(url))) else {
-            throw CocoaError(.coderReadCorrupt)
-        }
-        return preview
-    }
-
-    func runBackup(_ call: BackupSettingsCall) async throws -> String {
-        guard case .backupMessage(let message) = try await request(.backup(call)) else {
-            throw CocoaError(.coderReadCorrupt)
-        }
-        return message
-    }
-
-    private func request(_ call: SettingsWire.Call) async throws -> SettingsWire.Reply {
-        try Task.checkCancellation()
-        guard acceptsRequests else { throw SettingsWire.Failure.disconnected }
-        mirror.flush()
-        let id = UUID()
-        let reply = try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { continuation in
-                calls[id] = PendingCall(reply: continuation)
-                link.send(.call(id, call))
-            }
-        } onCancel: {
-            Task { @MainActor [weak self] in self?.cancel(id) }
-        }
-        try Task.checkCancellation()
-        switch reply {
-        case .cancelled: throw CancellationError()
-        case .failure(let message): throw SettingsWire.Failure(errorDescription: message)
-        default: return reply
-        }
-    }
-
-    private func cancel(_ id: UUID) {
-        link.send(.cancelCall(id))
-        calls.removeValue(forKey: id)?.reply.resume(throwing: CancellationError())
-    }
-
     private func didClose() {
-        let pending = calls.values
-        calls.removeAll()
-        for call in pending { call.reply.resume(throwing: SettingsWire.Failure.disconnected) }
         if case .open = closeState {
             core.terminate()
         } else {
             finishClosing()
         }
-    }
-
-    func open(_ url: URL) {
-        link.send(.openURL(url))
     }
 
     func beginClosing() {
@@ -149,8 +97,6 @@ final class MainAppLink {
             link.send(.activate(id))
         case .changed(let change):
             mirror.apply(change)
-        case .reply(let id, let reply):
-            calls.removeValue(forKey: id)?.reply.resume(returning: reply)
         case .readyToClose:
             finishClosing()
         case .status(let status):

@@ -11,24 +11,17 @@ contradicts the code is a defect, so fix it in the commit that made it wrong.
 | [architecture.md](architecture.md) | How the app is wired: the layers, who owns what, the windows, the Observation model, the folder tree    | a layer boundary, an owner, or the tree changes |
 | [standards.md](standards.md)       | How code here is written: posture, naming, style, concurrency, performance budgets, comments            | a convention changes, or a check is added       |
 | [testing.md](testing.md)           | How to verify a change: the definition of done, the test suite, purity checks, budgets, the manual sweep | a suite moves, or a budget changes             |
-| [development.md](development.md)   | The local loop: setup, build, dev channel, editor, format/lint, generated data                          | the local toolchain changes                     |
+| [development.md](development.md)   | The local loop: setup, build, dev channel, editor, format/lint                                          | the local toolchain changes                     |
 | [signing.md](signing.md)           | The local self-signed identity                                                                          | the signing setup changes                       |
 | [ui.md](ui.md)                     | The design system: tokens, panel chrome, row grammar, glass, dialogs and HUDs                           | a token or a presentation rule changes          |
 
 ## Features
 
-One document per feature, covering its invariants and internals. A few span more than one source
-folder: `palette.md` covers `Tinycast/Palette/`, `backup.md` covers two. Every one of them **must**
-open with an `## Invariants` section; read it before changing anything in that area.
+One document per feature, covering its invariants and internals. `palette.md`
+covers `Tinycast/Palette/`. Every one of them **must** open with an `## Invariants` section; read it before changing anything in that area.
 
 [palette](features/palette.md) ·
 [launcher](features/launcher.md) ·
 [clipboard](features/clipboard.md) ·
-[calculator](features/calculator.md) ·
-[emoji](features/emoji.md) ·
 [file search](features/file-search.md) ·
-[hotkeys](features/hotkeys.md) ·
-[deeplinks](features/deeplinks.md) ·
-[uninstall](features/uninstall.md) ·
-[backup](features/backup.md) ·
-[settings file](features/settings-file.md)
+[hotkeys](features/hotkeys.md)

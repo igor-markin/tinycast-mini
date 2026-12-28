@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The launcher's colour card, built from the calculator card's parts so it reads as one answer.
+/// The launcher's colour card, leading the results of a query that names a colour.
 struct ColorCard: View {
     @Environment(\.metrics) private var metrics
     let color: ColorValue

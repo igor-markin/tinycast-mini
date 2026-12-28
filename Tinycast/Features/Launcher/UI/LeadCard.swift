@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Fill and hover for every lead card, so none can answer a selection differently from another.
+/// Fill and hover for the lead card.
 private struct LeadCardChrome: ViewModifier {
     @Environment(\.metrics) private var metrics
     let selected: Bool
@@ -25,7 +25,6 @@ private struct LeadCardChrome: ViewModifier {
 }
 
 extension View {
-    /// Padding stays each card's own: a meeting card is deliberately shorter than an answer.
     func leadCard(selected: Bool) -> some View {
         modifier(LeadCardChrome(selected: selected))
     }
@@ -40,7 +39,7 @@ struct LeadCardColumn: View {
     var body: some View {
         VStack(spacing: metrics.spacing.md) {
             Text(text)
-                .font(metrics.typography.calcResult.weight(weight))
+                .font(metrics.typography.leadCardValue.weight(weight))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             if let badge { LeadCardBadge(text: badge) }

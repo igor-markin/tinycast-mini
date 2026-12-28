@@ -16,8 +16,6 @@ enum PaletteShortcut: Equatable {
     case copyPath
     /// ⇧⌘T.
     case copyText
-    /// ⇧⌘↵, matched by the Return handler rather than `resolve`.
-    case copyCalculation
     /// ⇧⌘V.
     case pasteFile
     /// ⌘Y.
@@ -96,15 +94,14 @@ enum PaletteShortcut: Equatable {
             .hideApp, .restart, .edit, .duplicate, .showInFinder:
             true
         case .commandDelete, .delete, .deleteAll, .pin, .favoriteSlot, .continueInChat, .newItem,
-            .settings, .copyCalculation:
+            .settings:
             false
         }
     }
 
     var closesMenu: Bool {
         switch self {
-        case .delete, .deleteAll, .copyFile, .copyName, .copyPath, .copyText, .copyCalculation,
-            .quickLook, .openInApp, .showDetails, .toggleFavorite, .hideFromSearch, .minimizeWindow,
+        case .delete, .deleteAll, .copyFile, .copyName, .copyPath, .copyText, .quickLook, .openInApp, .showDetails, .toggleFavorite, .hideFromSearch, .minimizeWindow,
             .newItem, .settings, .edit, .duplicate, .showInFinder:
             true
         case .commandDelete, .pasteFile, .quit, .forceQuit, .hideApp, .restart, .pin, .favoriteSlot,

@@ -22,16 +22,12 @@ enum Theme {
         static let sectionHeaderBottom: CGFloat = 4
         /// Space above every header but the first, reading as the previous section's close.
         static let sectionSpacing: CGFloat = 12
-        /// Emoji tiles need a little more separation so adjacent category grids stay distinct.
-        static let emojiSectionSpacing: CGFloat = 14
     }
 
     enum Radius {
         static let panel: CGFloat = 26
         static let row: CGFloat = 10
         static let formField: CGFloat = 10
-        /// Emoji tiles are roomier than list rows, so their corners take one larger step.
-        static let emojiCell: CGFloat = 12
         static let menu: CGFloat = 6
         static let menuRow: CGFloat = 10
         /// A header pop-up button; the footer's action pills stay capsules.
@@ -100,19 +96,12 @@ enum Theme {
         static let heroKeyCap: CGFloat = 22
         static let menuButton: CGFloat = 36
         static let hairline: CGFloat = 1
-        /// The uninstall list's leading checkbox / lock glyph.
-        static let checkbox: CGFloat = 16
         static let clipboardListWidth: CGFloat = 290
-        /// Symmetric clearance between the emoji grid and both panel edges.
-        static let emojiGridInset: CGFloat = 16
-        static let emojiCell: CGFloat = 56
         static let formFieldFocusStroke: CGFloat = 2
         static let actionMenuWidth: CGFloat = 320
         /// The clipboard type filter's menu, sized for six short rows.
         static let clipboardFilterMenuWidth: CGFloat = 200
         static let fileSearchFilterMenuWidth: CGFloat = 200
-        /// Fits "Shapes & Punctuation", the longest category title.
-        static let emojiCategoryMenuWidth: CGFloat = 220
         /// Stated, not padded: the cap below counts rows, so a capped menu would land mid-row.
         static let menuRowHeight: CGFloat = menuIcon + Spacing.md * 2
         static let menuRowSpacing: CGFloat = 1
@@ -145,9 +134,6 @@ enum Theme {
         static let settingsRowIcon: CGFloat = 20
         static let settingsRowButton: CGFloat = 24
         static let settingsControlHeight: CGFloat = 28
-        static let emojiSkinToneGlyph: CGFloat = 13
-        /// One density preview; five fit across the Emoji settings detail pane.
-        static let emojiSettingsGridPreview: CGFloat = 72
         /// The confirmation HUD's width ceiling, and its distance above the screen bottom.
         static let hudMaxWidth: CGFloat = 420
         static let hudEdgeOffset: CGFloat = 48
@@ -224,7 +210,7 @@ enum Theme {
         static let sectionHeader = Font.subheadline.weight(.medium)
         /// A borderless panel's own title, which names the surface rather than a section inside it.
         static let panelTitle = Font.headline
-        static let calcResult = Font.title
+        static let leadCardValue = Font.title
         static let keyCap = Font.caption
         /// Pair with the matching `Size` for `KeyCapChip.Scale`.
         static let compactKeyCap = Font.caption2
@@ -429,11 +415,6 @@ enum Theme {
         /// Selection fill, shared by every list so they look identical.
         static let selection = ramp(dark: 0.10, light: 0.09)
         static let rowHover = ramp(dark: 0.05, light: 0.045)
-        static let emojiCell = ramp(dark: 0.045, light: 0.04)
-        static let emojiHoverBorder = ramp(dark: 0.42, light: 0.34)
-        static let emojiSelectionBorder = ramp(dark: 0.92, light: 0.72)
-        static let emojiInnerBorder = adaptive(
-            dark: .srgbInk(0, alpha: 0.72), light: .srgbInk(1, alpha: 0.72))
         static let menuHover = ramp(dark: 0.10, light: 0.09)
         static let separator = ramp(dark: 0.10, light: 0.12)
         /// Small control surfaces: kbd chips, glyph tiles.

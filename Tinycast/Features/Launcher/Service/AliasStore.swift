@@ -38,19 +38,4 @@ final class AliasStore {
         revision &+= 1
         defaults.set(aliases, forKey: Self.defaultsKey)
     }
-
-    func removeKeys(_ keys: Set<String>) {
-        let remaining = aliases.filter { !keys.contains($0.key) }
-        guard remaining.count != aliases.count else { return }
-        aliases = remaining
-        revision &+= 1
-        defaults.set(aliases, forKey: Self.defaultsKey)
-    }
-
-    func replace(_ new: [String: String]) {
-        // An import obeys the same rule as typing: blank means none, or it lands unclearable.
-        aliases = new.filter { !$0.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-        revision &+= 1
-        defaults.set(aliases, forKey: Self.defaultsKey)
-    }
 }

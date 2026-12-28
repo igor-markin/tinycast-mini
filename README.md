@@ -4,7 +4,7 @@
 </h1>
 
 <p align="center">
-  A lean fork of Tinycast: app launcher, clipboard history, file search and emoji.<br>
+  A lean fork of Tinycast: app launcher, clipboard history and file search.<br>
   No telemetry, no cloud, no AI.
 </p>
 
@@ -17,24 +17,18 @@ It keeps the native SwiftUI and AppKit launcher and removes everything else.
   hotkeys, learned ranking and the Hyper Key.
 - **Clipboard history:** text, images and files, pinning, paste with Enter, paste sequentially.
 - **File search:** an on-disk index built out of process.
-- **Emoji picker** with frequent and pinned emoji.
-- **Calculator** in the search field: math, units, dates and time zones. Currency conversion works
-  only between amounts in the same currency, because the fork fetches no exchange rates.
-- **Uninstall** an application with its leftovers.
-- **Backup** of settings and shortcuts, clipboard history and learned ranking, plus an optional
-  `~/.config/tinycast-mini/settings.json`.
-- **Deeplinks** on the `tinycast-mini://` scheme.
 
 ## What was removed
 
 iCloud Sync, system actions, the Commands tab (camera, Define, calculator history, Open in Browser),
 quicklinks, Apple Shortcuts, fallback commands, snippets, window management, rooms and layouts,
 navigation, notes, the calendar and meeting join, dictation, AI chat and MCP, quick actions, Raycast
-extensions and Raycast import, update checks, support prompts, and the website.
+extensions and Raycast import, the emoji picker, the calculator, app uninstall, backup and the settings
+file, deeplinks, update checks, support prompts, and the website.
 
 ## Network
 
-The app makes no network requests of its own: no update checks, no exchange rates, no analytics. It
+The app makes no network requests of its own: no update checks, no analytics. It
 opens links only when you click them.
 
 ## Build

@@ -7,18 +7,6 @@ import Testing
 
 @MainActor
 struct HotKeyTests {
-    /// Enough of a US layout to spell with; the app reads its own through `ASCIIKeyboardLayout`.
-    private static let usKeys = [
-        kVK_ANSI_K: "k", kVK_ANSI_1: "1", kVK_ANSI_Keypad1: "1", kVK_ANSI_Slash: "/", kVK_ANSI_Equal: "="
-    ]
-    nonisolated private static let hyperModifiers = controlKey | optionKey | shiftKey | cmdKey
-    private static let plain = HotKeySpelling(characters: usKeys, hyperModifiers: nil)
-    private static let withHyper = HotKeySpelling(characters: usKeys, hyperModifiers: hyperModifiers)
-
-    nonisolated private static func combo(_ keyCode: Int, _ modifiers: Int) -> HotKeyBinding {
-        .combo(KeyShortcut(carbonKeyCode: keyCode, carbonModifiers: modifiers))
-    }
-
     nonisolated private static func shortcut(_ flags: NSEvent.ModifierFlags) -> KeyShortcut {
         KeyShortcut(carbonKeyCode: kVK_ANSI_G, carbonModifiers: KeyShortcut.carbonModifiers(from: flags))
     }
@@ -30,51 +18,6 @@ struct HotKeyTests {
 
     private static func roundTripped(_ binding: HotKeyBinding) throws -> HotKeyBinding {
         try JSONDecoder().decode(HotKeyBinding.self, from: JSONEncoder().encode(binding))
-    }
-
-    // MARK: Spelling
-
-    @Test(arguments: [
-        (combo(kVK_LeftArrow, controlKey | optionKey), "ctrl+option+left", false),
-        (combo(kVK_ANSI_K, shiftKey | cmdKey), "shift+cmd+k", false),
-        (combo(kVK_Space, optionKey), "option+space", false), (combo(kVK_F5, 0), "f5", false),
-        (combo(kVK_ANSI_Slash, cmdKey), "cmd+/", false),
-        (combo(kVK_UpArrow, kEventKeyModifierFnMask | controlKey), "fn+ctrl+up", false),
-        (combo(kVK_ANSI_Keypad1, cmdKey), "cmd+keypad-1", false), (combo(kVK_ANSI_1, cmdKey), "cmd+1", false),
-        (combo(110, controlKey), "ctrl+key-110", false), (.doubleTap(.command), "double-tap cmd", false),
-        (.doubleTap(.control), "double-tap ctrl", false), (.globe, "globe", false),
-        (.doubleGlobe, "double-tap globe", false), (combo(kVK_ANSI_K, hyperModifiers), "hyper+k", true),
-        (combo(kVK_ANSI_K, controlKey | optionKey | cmdKey), "ctrl+option+cmd+k", true)
-    ])
-    func bindingSpellsAndReadsBack(_ binding: HotKeyBinding, _ text: String, _ hasHyperKey: Bool) {
-        let spelling = hasHyperKey ? Self.withHyper : Self.plain
-        #expect(spelling.text(for: binding) == text)
-        #expect(spelling.binding(from: text) == binding)
-    }
-
-    @Test(arguments: [
-        (" Command+Shift+K ", combo(kVK_ANSI_K, shiftKey | cmdKey)),
-        ("alt+space", combo(kVK_Space, optionKey)),
-        ("double-tap command", .doubleTap(.command))
-    ])
-    func modifiersReadInAnyOrderCaseAndAlias(_ text: String, _ binding: HotKeyBinding) {
-        #expect(Self.plain.binding(from: text) == binding)
-    }
-
-    @Test func withoutAHyperKeyTheChordIsSpelledOut() {
-        #expect(
-            Self.plain.text(for: Self.combo(kVK_ANSI_K, Self.hyperModifiers)) == "ctrl+option+shift+cmd+k")
-        #expect(Self.plain.binding(from: "hyper+k") == nil)
-    }
-
-    @Test func aLayoutsPlusKeyIsSpelledAfterTheSeparator() {
-        let spelling = HotKeySpelling(characters: [kVK_ANSI_Equal: "+"], hyperModifiers: nil)
-        #expect(spelling.binding(from: "cmd++") == Self.combo(kVK_ANSI_Equal, cmdKey))
-    }
-
-    @Test(arguments: ["k", "shift+k", "cmd+", "cmd+nope", "cmd+key-999", "double-tap fn", "left cmd+k"])
-    func whatTheRecorderRefusesDoesNotRead(_ text: String) {
-        #expect(Self.plain.binding(from: text) == nil)
     }
 
     // MARK: Globe
@@ -201,13 +144,6 @@ struct HotKeyTests {
     func sidedBindingsPersistWithoutLosingTheirSide(_ key: ModifierKey) throws {
         #expect(try Self.roundTripped(key.singleBinding) == key.singleBinding)
         #expect(try Self.roundTripped(key.doubleBinding) == key.doubleBinding)
-    }
-
-    @Test(arguments: ModifierKey.allCases)
-    func sidedBindingsRoundTripInTheSettingsFile(_ key: ModifierKey) {
-        for binding in [key.singleBinding, key.doubleBinding] {
-            #expect(Self.plain.binding(from: Self.plain.text(for: binding)) == binding)
-        }
     }
 
     @Test(arguments: ModifierKey.allCases)

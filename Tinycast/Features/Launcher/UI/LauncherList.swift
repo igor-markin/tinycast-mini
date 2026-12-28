@@ -11,8 +11,8 @@ struct LauncherList: View {
     let matchCount: Int
     /// Changes only when the list should scroll, so mouse selection never yanks it.
     let scroll: ScrollIntent
-    /// The card at flat index 0, when one leads. At most one ever does.
-    var card: LeadCard?
+    /// The colour card at flat index 0, when the query names a colour.
+    var color: ColorValue?
     var cardSelected = false
     var onActivateCard: () -> Void = {}
     var onCardActions: () -> Void = {}
@@ -30,36 +30,16 @@ struct LauncherList: View {
         let onActions: (Int) -> Void
     }
 
-    /// Calc answers a typed query and the card an empty one, so only one ever leads.
-    enum LeadCard: Equatable {
-        case calc(CalcResult)
-        case color(ColorValue)
-
-        var sectionTitle: String {
-            switch self {
-            case .calc: return String(localized: "Calculator")
-            case .color: return String(localized: "Color")
-            }
-        }
-
-        var rowID: String {
-            switch self {
-            case .calc: return "calc-card"
-            case .color: return "color-card"
-            }
-        }
-    }
-
     private enum Row: Identifiable {
         case header(String)
-        case card(LeadCard)
+        case color(ColorValue)
         case app(AppEntry)
         case favorite(FavoritesStore.Item, index: Int)
         case file(FileSearchResult, index: Int)
         var id: String {
             switch self {
             case .header(let title): return "header-" + title
-            case .card(let card): return card.rowID
+            case .color: return "color-card"
             case .app(let app): return app.id
             case .favorite(let favorite, _): return favorite.id
             case .file(let result, _): return "file-" + result.id
@@ -68,7 +48,7 @@ struct LauncherList: View {
     }
 
     private var firstRowSelected: Bool {
-        if card != nil { return cardSelected }
+        if color != nil { return cardSelected }
         return selectedRowID != nil && selectedRowID == (favorites.first?.id ?? results.first?.id)
     }
 
@@ -80,7 +60,7 @@ struct LauncherList: View {
 
     private var rows: [Row] {
         var rows: [Row] = []
-        if let card { rows = [.header(card.sectionTitle), .card(card)] }
+        if let color { rows = [.header(String(localized: "Color")), .color(color)] }
         let suggestions = results.prefix(suggestionCount)
         let matches = results.dropFirst(suggestionCount).prefix(matchCount)
         let rest = results.dropFirst(suggestionCount + matchCount)
@@ -119,7 +99,7 @@ struct LauncherList: View {
     var body: some View {
         let rows = rows
         return Group {
-            if results.isEmpty && favorites.isEmpty && card == nil && files == nil {
+            if results.isEmpty && favorites.isEmpty && color == nil && files == nil {
                 EmptyResults(text: String(localized: "No apps found"))
             } else {
                 ScrollViewReader { proxy in
@@ -129,8 +109,8 @@ struct LauncherList: View {
                                 switch row {
                                 case .header(let title):
                                     SectionHeader(title: title, isFirst: row.id == rows.first?.id)
-                                case .card(let card):
-                                    LeadCardView(card: card, selected: cardSelected)
+                                case .color(let color):
+                                    ColorCard(color: color, selected: cardSelected)
                                         .contentShape(Rectangle())
                                         .onTapGesture(perform: onActivateCard)
                                         .onRightClick(perform: onCardActions)
@@ -211,21 +191,6 @@ struct LauncherList: View {
         return RowDrag(
             item: { .file(app.url, image: IconCache.cached(app.iconSource, fileURL: app.url)) },
             dropped: onDropped)
-    }
-}
-
-/// Draws whichever card leads; each feature still owns how its own card looks.
-private struct LeadCardView: View {
-    let card: LauncherList.LeadCard
-    let selected: Bool
-
-    var body: some View {
-        switch card {
-        case .calc(let result):
-            CalculatorCard(result: result, selected: selected)
-        case .color(let color):
-            ColorCard(color: color, selected: selected)
-        }
     }
 }
 
