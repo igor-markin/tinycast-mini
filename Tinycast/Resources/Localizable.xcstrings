@@ -23253,6 +23253,58 @@
         }
       }
     },
+    "Tinycast Mini couldn’t confirm the Caps Lock mapping." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast Mini konnte die Zuordnung der Feststelltaste nicht bestätigen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast Mini no ha podido verificar la reasignación de la tecla Bloq Mayús."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast Mini n’a pas pu vérifier la réaffectation de la touche de verrouillage des majuscules."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast MiniはCaps Lockキーの割り当てを確認できませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast Mini가 Caps Lock 키 매핑을 확인할 수 없습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Tinycast Mini não conseguiu verificar o mapeamento da tecla Caps Lock."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast Mini не удалось подтвердить переназначение клавиши Caps Lock."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast Mini 无法确认大写锁定键的映射。"
+          }
+        }
+      }
+    },
     "Tinycast Settings" : {
       "localizations" : {
         "de" : {
@@ -25424,58 +25476,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS 或其他 App"
-          }
-        }
-      }
-    },
-    "macOS refused to remap the keyboard." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS hat die Neubelegung der Tastatur abgelehnt."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS rechazó la reasignación del teclado."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS a refusé de réaffecter le clavier."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOSがキーボードの再割り当てを拒否しました。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS가 키보드 재매핑을 거부했습니다."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O macOS recusou o remapeamento do teclado."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS отказалась переназначить клавиатуру."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 拒绝重新映射键盘。"
           }
         }
       }
