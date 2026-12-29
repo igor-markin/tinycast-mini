@@ -13,7 +13,7 @@ final class ShortcutCaptureSession {
     enum Mode: Equatable {
         /// A clicked recorder field: every key is captured, and a commit ends the recording.
         case field
-        /// Onboarding's open listener: plain keys pass through, and macOS's shortcuts count too.
+        /// Onboarding's open listener: plain keys pass through.
         case live
     }
 
@@ -257,9 +257,7 @@ final class ShortcutCaptureSession {
             pressedCurrentBinding = true
             return
         }
-        if let owner = hotKeys.conflictOwner(
-            of: binding, excluding: action, includingExternal: mode == .live)
-        {
+        if let owner = hotKeys.conflictOwner(of: binding, excluding: action, includingExternal: true) {
             flashConflict(Conflict(binding: binding, owner: owner))
             return
         }

@@ -73,7 +73,11 @@ final class AppSettings {
     }
 
     var launchAtLogin: Bool {
-        didSet { LaunchAtLogin.set(launchAtLogin) }
+        didSet {
+            guard !LaunchAtLogin.set(launchAtLogin) else { return }
+            // A turn later, or the switch would keep showing what macOS refused.
+            Task { reloadLaunchAtLogin() }
+        }
     }
 
     /// The launcher icon's visibility; dragging the icon out of the menu bar turns it off.

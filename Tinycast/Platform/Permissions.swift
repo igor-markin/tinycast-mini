@@ -5,6 +5,17 @@ import IOKit.hidsystem
 @preconcurrency import ApplicationServices
 
 enum Permissions {
+    /// What this macOS calls the Accessibility grant, renamed in 27.0 and again in 27.3.
+    static let accessibilityName = accessibilityGrantName(on: ProcessInfo.processInfo.operatingSystemVersion)
+
+    static func accessibilityGrantName(on version: OperatingSystemVersion) -> LocalizedStringResource {
+        switch (version.majorVersion, version.minorVersion) {
+        case (...26, _): "Accessibility"
+        case (27, ...2): "Device Control and Data Access"
+        default: "System & App Protection Override"
+        }
+    }
+
     static func isAccessibilityTrusted() -> Bool {
         AXIsProcessTrusted()
     }
@@ -48,12 +59,6 @@ enum Permissions {
     @MainActor
     static func openInputMonitoringSettings() {
         openPrivacySettings(anchor: "Privacy_ListenEvent")
-    }
-
-    /// Posting a synthetic key such as ⌘V: checked apart from Accessibility, though on macOS 27.3
-    /// both come with the one System & App Protection Override switch.
-    static func canPostEvents() -> Bool {
-        CGPreflightPostEventAccess()
     }
 
     /// The documented way in for posting keys: preflight first, and ask only when it says no,

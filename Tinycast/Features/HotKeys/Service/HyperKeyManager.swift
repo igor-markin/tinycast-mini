@@ -123,10 +123,12 @@ final class HyperKeyManager: HealthCheckable {
         guard instanceLock.acquire() else { return block(by: otherInstanceName) }
         setRoute(route)
         guard tap.install() else { return retryLater(.needsAccessibility) }
-        if key == .capsLock, remapper.mapping == nil { tap.unlatchCapsLock() }
+        let isFirstMapping = remapper.mapping == nil
         // A modifier needs no remap, so cleanup still pending on some keyboard cannot block it.
         let update = remapper.apply(route.remap)
         guard update != .failed || route.remap == nil else { return retryLater(.remapUnavailable) }
+        // Only once the remap holds: a refused one retries each second and leaves the key to the user.
+        if key == .capsLock, isFirstMapping { tap.unlatchCapsLock() }
         if update == .unconfirmed {
             healthTicker?.subscribe(self)
         } else {

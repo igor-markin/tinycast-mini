@@ -22,8 +22,8 @@ return `OSStatus` synchronously, preserving event order.
 Onboarding's last step listens instead of waiting for a click: `startListening(for:)` opens a
 `.live` capture that stays on while the window is key. It records combinations and double taps as
 they are typed, lets plain keys such as Return reach the window, and reads a press of the current
-binding as a try, which ends onboarding. Only it checks combinations against enabled macOS shortcuts
-and probes for a conflicting Carbon registration. When Spotlight holds the shortcut and no
+binding as a try, which ends onboarding. Every recorder checks combinations against enabled macOS
+shortcuts and probes for a conflicting Carbon registration. When Spotlight holds the shortcut and no
 Tinycast action does, onboarding offers Replace Spotlight: `SpotlightShortcut` turns that symbolic
 hotkey off live and in `com.apple.symbolichotkeys`, so it stays off after the next login. Tinycast
 takes the shortcut only if nothing else holds it once Spotlight is off, and otherwise turns Spotlight
@@ -72,7 +72,9 @@ Bindings persist as JSON strings under `hotkey.<action>` UserDefaults keys, comp
 `HotKeyAction.defaultsKey`, which doubles as the `HotKeyCenter` registration id. The set of bound
 bundle IDs lives in `boundAppBundleIDs` and is re-registered on launch. After every `AppIndex` scan,
 `HotKeyManager.removeAppBindings` clears the binding of an app that is gone from both the index and
-LaunchServices: its Settings row went with it, so nothing else could clear the chord. Requiring both
+LaunchServices: its Settings row went with it, so nothing else could clear the chord. It waits until
+the app has been missing for a week (`missingBoundAppsSince`), because an app on an unmounted disk or
+one being replaced looks the same. Requiring both
 keeps a dropped search scope from deleting a working shortcut, and running on unchanged scans too
 covers LaunchServices still resolving an app for a few seconds after it is trashed.
 
@@ -393,6 +395,8 @@ that prompts for it. Once the key is working, Tinycast responds to system events
 The one-second watchdog retries `apply()` while waiting for a grant, a refused remap or a blocker.
 An active key with an unconfirmed initial mapping gets a single follow-up check. The HID remap
 outlives the process, so `applicationWillTerminate` takes it off every keyboard before exiting.
+`AppDelegate` turns SIGTERM, SIGINT and SIGHUP into that same quit. Force Quit and a crash cannot be
+caught: the next launch repairs the key, and the README names the command that does it by hand.
 
 ## Recorder
 

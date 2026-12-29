@@ -293,6 +293,51 @@ struct HotKeyDispatchTests {
         #expect(transitions == [true, true, false])
     }
 
+    @Test func aModifierTapCountsOnlyOutsideSecureInput() {
+        var secure = false
+        var triggers = 0
+        let monitor = ModifierTapMonitor(
+            installer: .init(create: { _, _, _ in nil }, enable: { _, _ in }),
+            isSecureInputActive: { secure })
+        monitor.onTrigger = { _ in triggers += 1 }
+        monitor.update(bound: [.doubleTap(.shift)])
+        func tapShift() {
+            // The generic Shift flag beside Left Shift's own bit, as Quartz reports the key.
+            let flags = CGEventFlags.maskShift.rawValue | 0x2
+            monitor.process(isFlagsChanged: true, flagsRaw: flags, keyCode: kVK_Shift)
+            monitor.process(isFlagsChanged: true, flagsRaw: 0, keyCode: kVK_Shift)
+        }
+        secure = true
+        tapShift()
+        tapShift()
+        #expect(triggers == 0)
+        secure = false
+        tapShift()
+        #expect(triggers == 0)
+        tapShift()
+        #expect(triggers == 1)
+        monitor.update(bound: [])
+    }
+
+    @Test func anAbsentAppKeepsItsBindingForAWeek() throws {
+        let scratch = try ScratchDefaults("hotkey-missing-app")
+        let (manager, _) = Self.manager(on: scratch.defaults)
+        let action = HotKeyAction.app(bundleID: "com.example.external")
+        manager.setBinding(.combo(Self.combo), for: action)
+        let start = Date(timeIntervalSinceReferenceDate: 0)
+        let day: TimeInterval = 24 * 60 * 60
+        manager.removeAppBindings(now: start) { _ in true }
+        manager.removeAppBindings(now: start + 6 * day) { _ in true }
+        #expect(manager.binding(for: action) != nil)
+        // Seen again, so the week starts over.
+        manager.removeAppBindings(now: start + 6.5 * day) { _ in false }
+        manager.removeAppBindings(now: start + 8 * day) { _ in true }
+        #expect(manager.binding(for: action) != nil)
+        manager.removeAppBindings(now: start + 16 * day) { _ in true }
+        #expect(manager.binding(for: action) == nil)
+        #expect(manager.boundBundleIDs.isEmpty)
+    }
+
     @Test func removingOneBindingThroughItsOwnerKeepsTheOtherItemsIndex() throws {
         let scratch = try ScratchDefaults("hotkey-cross-process")
         let action = Self.sampleApp
