@@ -3,10 +3,10 @@ import AppKit
 enum AppLauncher {
 
     @MainActor
-    static func launch(_ url: URL, allowsRunningApplicationSubstitution: Bool = true) {
+    static func launch(_ url: URL) async throws {
         let configuration = NSWorkspace.OpenConfiguration()
-        configuration.allowsRunningApplicationSubstitution = allowsRunningApplicationSubstitution
-        NSWorkspace.shared.openApplication(at: url, configuration: configuration)
+        configuration.allowsRunningApplicationSubstitution = false
+        _ = try await NSWorkspace.shared.openApplication(at: url, configuration: configuration)
     }
 
     @MainActor
@@ -36,9 +36,10 @@ enum AppLauncher {
     }
 
     @MainActor
-    static func openSettingsPane(bundleID: String) {
-        guard let url = URL(string: "x-apple.systempreferences:" + bundleID) else { return }
-        NSWorkspace.shared.open(url)
+    @discardableResult
+    static func openSettingsPane(bundleID: String) -> Bool {
+        guard let url = URL(string: "x-apple.systempreferences:" + bundleID) else { return false }
+        return NSWorkspace.shared.open(url)
     }
 
     /// Focus the app if it isn't frontmost, hide it if it is, launch it if it isn't running.
@@ -78,12 +79,12 @@ enum AppLauncher {
 
     /// A refused quit — a save sheet left standing — relaunches nothing.
     @MainActor
-    static func restart(bundleID: String, url: URL) async {
+    static func restart(bundleID: String, url: URL) async throws {
         let target = url.resolvingSymlinksInPath().standardizedFileURL
         let running = runningApplications(bundleID: bundleID, at: target)
         guard !running.isEmpty, !Task.isCancelled, await quitAwaitingExit(running), !Task.isCancelled
         else { return }
-        launch(target, allowsRunningApplicationSubstitution: false)
+        try await launch(target)
     }
 
     @MainActor

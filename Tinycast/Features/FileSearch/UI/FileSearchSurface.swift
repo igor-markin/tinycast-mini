@@ -1,52 +1,94 @@
+import Darwin
 import SwiftUI
 
 struct FileSearchSurface: View {
     let url: URL
-    @State private var sniffed: Sniffed?
+    @State private var inspected: Inspected?
 
-    /// The head of a file whose extension left its kind open, read once per selection.
-    private struct Sniffed: Sendable {
+    /// What one look at the file found, taken once per selection.
+    private struct Inspected: Sendable {
         let url: URL
-        let kind: FileSearchPreviewKind
-        let text: String?
+        /// Nil for a file whose contents are still in the cloud.
+        let kind: FileSearchPreviewKind?
+        var text: String?
     }
 
     /// Enough of a source file to read, and a bound on what a binary costs to rule out.
     private nonisolated static let headLimit = 256 * 1024
+    /// How long the last preview may stand in, so a quick look never blinks between two files.
+    private static let staleGrace = Duration.milliseconds(150)
 
     var body: some View {
-        surface.task(id: url) { await sniff() }
+        surface.task(id: url) { await inspect() }
     }
 
     @ViewBuilder private var surface: some View {
-        let sniffed = self.sniffed?.url == url ? self.sniffed : nil
-        switch FileSearchPreviewKind(pathExtension: url.pathExtension) ?? sniffed?.kind {
-        case .quickLook: QuickLookSurface(url: url)
-        case .pdf: PDFSurface(url: url)
-        case .media: FileSearchMediaPlayer(url: url)
-        case .text: PlainTextSurface(text: sniffed?.text ?? "")
-        case nil: Color.clear
+        if let inspected {
+            switch inspected.kind {
+            case .quickLook: QuickLookSurface(url: inspected.url)
+            case .pdf: PDFSurface(url: inspected.url)
+            case .media: FileSearchMediaPlayer(url: inspected.url)
+            case .text: PlainTextSurface(text: inspected.text ?? "")
+            case nil: NotDownloaded()
+            }
+        } else {
+            Color.clear
         }
     }
 
-    private func sniff() async {
-        guard FileSearchPreviewKind(pathExtension: url.pathExtension) == nil else { return }
+    private func inspect() async {
         let url = url
-        let read = await Task.detached(priority: .userInitiated) { Self.readHead(of: url) }.value
+        let expiry = Task {
+            try await Task.sleep(for: Self.staleGrace)
+            inspected = nil
+        }
+        let found = await withTaskCancellationHandler {
+            await Task.detached(priority: .userInitiated) { Self.inspect(url) }.value
+        } onCancel: {
+            expiry.cancel()
+        }
+        expiry.cancel()
         // Cancelling the selection does not stop the read, so a late one must not land on the next.
         guard !Task.isCancelled else { return }
-        sniffed = read
+        inspected = found
     }
 
-    private nonisolated static func readHead(of url: URL) -> Sniffed {
+    private nonisolated static func inspect(_ url: URL) -> Inspected {
+        // Reading any of it would make the provider download all of it, just for a highlighted row.
+        guard !isDataless(url) else { return Inspected(url: url, kind: nil) }
+        if let kind = FileSearchPreviewKind(pathExtension: url.pathExtension) {
+            return Inspected(url: url, kind: kind)
+        }
         guard let handle = try? FileHandle(forReadingFrom: url) else {
-            return Sniffed(url: url, kind: .quickLook, text: nil)
+            return Inspected(url: url, kind: .quickLook)
         }
         defer { try? handle.close() }
         let head = (try? handle.read(upToCount: headLimit)) ?? Data()
         let kind = FileSearchPreviewKind(
             pathExtension: url.pathExtension, head: head, isWholeFile: head.count < headLimit)
         let text = kind == .text ? String(decoding: head, as: UTF8.self) : nil
-        return Sniffed(url: url, kind: kind, text: text)
+        return Inspected(url: url, kind: kind, text: text)
+    }
+
+    private nonisolated static func isDataless(_ url: URL) -> Bool {
+        var info = stat()
+        guard stat(url.path, &info) == 0 else { return false }
+        return info.st_flags & UInt32(SF_DATALESS) != 0
+    }
+}
+
+private struct NotDownloaded: View {
+
+    @Environment(\.metrics) private var metrics
+
+    var body: some View {
+        VStack(spacing: metrics.spacing.md) {
+            Image(systemName: "icloud.and.arrow.down")
+                .font(.system(.largeTitle))
+                .symbolRenderingMode(.hierarchical)
+            Text("Not downloaded")
+        }
+        .foregroundStyle(.tertiary)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

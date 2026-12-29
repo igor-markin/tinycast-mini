@@ -867,7 +867,13 @@ struct RootPaletteView: View {
 
     /// Every reset lands here, so handlers that fire together agree in whatever order they run.
     private func land(restoringSelection: Bool = false) {
-        let restored = restoringSelection ? vm.restoredSelection : nil
+        let screen = screen
+        let restored: Int?
+        if restoringSelection, let launcher = screen as? LauncherScreen {
+            restored = vm.restoredLauncherSelection(in: launcher.rows)
+        } else {
+            restored = restoringSelection ? vm.restoredSelection : nil
+        }
         let landing = restored.map { min($0, max(screen.rows.count - 1, 0)) } ?? screen.landingSelection
         vm.selection = landing
         scroll = ScrollIntent(kind: restored != nil ? .follow : landing == 0 ? .top : .center)

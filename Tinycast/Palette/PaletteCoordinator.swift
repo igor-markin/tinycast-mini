@@ -92,7 +92,7 @@ final class PaletteCoordinator {
         // A restored empty field has nothing to keep open, so compact mode summons the bar again.
         if !windowController.isVisible, queryIsBlank { palette.forceExpanded = false }
         windowController.show()
-        if palette.mode == .fileSearch { fileSearch.search(palette.query) }
+        if palette.mode == .fileSearch { fileSearch.search(palette.query, filter: palette.fileSearchFilter) }
         // Re-scan on open so an app uninstalled since the last scan drops out of the launcher.
         if palette.mode == .launcher {
             Task { await appIndex.refresh() }

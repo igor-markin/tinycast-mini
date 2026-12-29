@@ -41,11 +41,29 @@ struct FileSearchPolicy: Sendable, Equatable {
         homeDirectory = URL(filePath: request.homeDirectory, directoryHint: .isDirectory)
         // Not standardized: that drops a leading `/private`, and the crawl compares real paths.
         homePath = homeDirectory.path
-        roots = FileSearchScope.roots(for: request.scopes, homeDirectory: homeDirectory)
-        ignore = FileSearchIgnoreList(patterns: request.ignorePatterns, homeDirectory: homeDirectory)
+        let ignore = FileSearchIgnoreList(
+            patterns: request.ignorePatterns, homeDirectory: homeDirectory)
+        self.ignore = ignore
+        roots = FileSearchScope.roots(for: request.scopes, homeDirectory: homeDirectory) {
+            Self.crawl(of: $0, reaches: $1, ignore: ignore, includesHidden: request.includesHiddenFiles)
+        }
         let visibility = request.includesHiddenFiles ? "hidden" : "visible"
         fingerprint = Self.fnv1a(
             ([visibility] + roots + ["\0"] + request.ignorePatterns).joined(separator: "\n"))
+    }
+
+    /// What the crawl skips on its way down: hidden names, ignored folders and other disks.
+    private static func crawl(
+        of outer: String, reaches inner: String, ignore: FileSearchIgnoreList, includesHidden: Bool
+    ) -> Bool {
+        var folder = outer
+        for name in inner.dropFirst(outer.count).split(separator: "/") {
+            let path = folder == "/" ? "/" + name : folder + "/" + name
+            if name.hasPrefix("."), !includesHidden { return false }
+            if folder == "/Volumes" || ignore.excludes(name: String(name), path: path) { return false }
+            folder = path
+        }
+        return true
     }
 
     static func == (lhs: Self, rhs: Self) -> Bool { lhs.request == rhs.request }

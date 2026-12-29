@@ -294,6 +294,34 @@ struct FileSearchTests {
             ).roots.isEmpty)
     }
 
+    @Test(
+        arguments: [
+            (["~", "~/.config"], false, ["/Users/test", "/Users/test/.config"]),
+            (["~", "~/.config"], true, ["/Users/test"]),
+            (["~", "~/.config", "~/.config/nvim"], false, ["/Users/test", "/Users/test/.config"]),
+            (
+                ["~", "~/Library/Application Support/Obsidian"], true,
+                ["/Users/test", "/Users/test/Library/Application Support/Obsidian"]
+            ),
+            (["/", "/Volumes/SSD"], true, ["/", "/Volumes/SSD"]),
+            (["~", "~/Documents"], false, ["/Users/test"])
+        ] as [([String], Bool, [String])])
+    func aNestedScopeTheOuterCrawlSkipsIsARootOfItsOwn(
+        _ scopes: [String], _ hidden: Bool, _ expected: [String]
+    ) {
+        let policy = FileSearchPolicy(
+            scopes: scopes, ignorePatterns: FileSearchIgnoreList.defaults,
+            includesHiddenFiles: hidden, homeDirectory: home)
+        #expect(policy.roots == expected)
+    }
+
+    @Test func aPathBelongsToItsInnermostRoot() {
+        let roots = ["/Users/test", "/Users/test/.config"]
+        #expect(FileSearchScope.root(of: "/Users/test/.config/a", in: roots) == 1)
+        #expect(FileSearchScope.root(of: "/Users/test/.configs", in: roots) == 0)
+        #expect(FileSearchScope.root(of: "/etc", in: roots) == nil)
+    }
+
     @Test func policyFingerprintTracksTheSettingsUsedByTheCrawl() {
         let first = policy()
         let same = policy()

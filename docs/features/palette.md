@@ -104,7 +104,8 @@ root**: ⌘Space over an open clipboard opens the root search with nothing behin
 stacking the launcher over the screen it replaced. Nothing per-feature encodes this.
 
 `PaletteState` holds the screens below `mode` as `[PaletteFrame]` (mode, query and selection, enough
-that returning looks like never having left) and offers four motions over it:
+that returning looks like never having left). Launching an entry also saves its row ID, because recording
+the visit can reorder the launcher; a return looks the ID up again. It offers four motions over them:
 
 | Motion                     | Meaning                                                                    |
 | -------------------------- | -------------------------------------------------------------------------- |

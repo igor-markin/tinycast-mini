@@ -45,10 +45,13 @@ nonisolated enum FileIndexCrawler {
 
     /// Real paths, since that is how FSEvents reports them.
     private static func roots(of policy: FileSearchPolicy) -> [Root] {
-        policy.roots.compactMap { root in
+        var seen = Set<String>()
+        return policy.roots.compactMap { root in
             guard let resolved = realpath(root, nil) else { return nil }
             defer { free(resolved) }
             let path = String(cString: resolved)
+            // `/tmp` and `/private/tmp` are one folder, which must not be listed twice.
+            guard seen.insert(path).inserted else { return nil }
             return (path, policy.prior(of: path))
         }
     }
