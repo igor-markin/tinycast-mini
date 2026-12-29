@@ -269,10 +269,7 @@ enum SettingsSearchCatalog {
             ]),
         .init(
             .permissionsFullDiskAccess, "Full Disk Access",
-            keywords: ["files", "folders", "privacy", "grant", "fda"]),
-        .init(
-            .permissionsInputMonitoring, "Input Monitoring",
-            keywords: ["paste", "enter", "keystrokes", "post events", "privacy", "grant"])
+            keywords: ["files", "folders", "privacy", "grant", "fda"])
     ]
 
     private static let about: [SettingsSearchEntry] = [

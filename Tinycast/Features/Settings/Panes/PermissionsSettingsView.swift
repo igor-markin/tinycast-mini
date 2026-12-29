@@ -6,7 +6,6 @@ struct PermissionsSettingsView: View {
     @Environment(MainAppLink.self) private var mainApp
     @State private var accessibilityTrusted = Permissions.isAccessibilityTrusted()
     @State private var fullDiskAccess = Permissions.hasFullDiskAccess()
-    @State private var inputMonitoring = Permissions.hasInputMonitoring()
     private let refreshTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -50,38 +49,6 @@ struct PermissionsSettingsView: View {
                 LabeledContent {
                     HStack(spacing: Theme.Spacing.lg) {
                         HStack(spacing: Theme.Spacing.xs) {
-                            Image(systemName: inputMonitoringStatus.symbol)
-                                .accessibilityHidden(true)
-                            Text(inputMonitoringStatus.title)
-                        }
-                        .foregroundStyle(inputMonitoringStatus.tint)
-                        Button(inputMonitoring ? "Open…" : "Grant Access…") {
-                            // The request adds Tinycast Mini to the list; Settings opens when it is refused.
-                            if inputMonitoring || !Permissions.requestInputMonitoring() {
-                                Permissions.openInputMonitoringSettings()
-                            }
-                            refresh()
-                        }
-                        .help("Opens Privacy & Security › Input Monitoring.")
-                    }
-                } label: {
-                    HStack(spacing: Theme.Spacing.lg) {
-                        SettingsSymbolTile(symbol: "keyboard.fill", tint: .indigo, scale: .feature)
-                        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                            SettingsRowTitle(.permissionsInputMonitoring, "Input Monitoring")
-                            Text("Allows pasting into browsers and the Hyper Key.")
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            } header: {
-                SettingsSectionHeader(.permissionsInputMonitoring)
-            }
-
-            Section {
-                LabeledContent {
-                    HStack(spacing: Theme.Spacing.lg) {
-                        HStack(spacing: Theme.Spacing.xs) {
                             Image(systemName: fullDiskAccessStatus.symbol)
                                 .accessibilityHidden(true)
                             Text(fullDiskAccessStatus.title)
@@ -116,10 +83,6 @@ struct PermissionsSettingsView: View {
         grantStatus(accessibilityTrusted)
     }
 
-    private var inputMonitoringStatus: (title: String, symbol: String, tint: Color) {
-        grantStatus(inputMonitoring)
-    }
-
     private var fullDiskAccessStatus: (title: String, symbol: String, tint: Color) {
         grantStatus(fullDiskAccess)
     }
@@ -138,7 +101,5 @@ struct PermissionsSettingsView: View {
             fullDiskAccess = diskAccess
             mainApp.send(.refreshFileAccess)
         }
-        let monitoring = Permissions.hasInputMonitoring()
-        if monitoring != inputMonitoring { inputMonitoring = monitoring }
     }
 }

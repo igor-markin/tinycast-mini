@@ -2,8 +2,8 @@
 
 Tinycast Mini signs every build with a **stable self-signed identity** called
 `Tinycast Mini Self-Signed`. Keeping the _same_ identity on every build is what makes macOS remember
-the Accessibility and Input Monitoring grants across rebuilds; ad-hoc signing changes every build and
-macOS forgets them. There is no Developer ID, notarization or release pipeline: the fork is built
+the Accessibility grant across rebuilds; ad-hoc signing changes every build and macOS forgets it.
+There is no Developer ID, notarization or release pipeline: the fork is built
 locally.
 
 ## Create the `Tinycast Mini Self-Signed` identity (once)
@@ -42,5 +42,4 @@ security find-identity -p codesigning | grep "Tinycast Mini Self-Signed"
 `find-identity -v` lists it as invalid (`CSSMERR_TP_NOT_TRUSTED`) because nothing vouches for a
 self-signed certificate. `codesign` signs with it anyway, and that is all a local build needs.
 
-Now local builds (Xcode, `xcodebuild`) sign with it, and you grant Accessibility and Input Monitoring
-once.
+Now local builds (Xcode, `xcodebuild`) sign with it, and you grant Accessibility once.

@@ -50,9 +50,9 @@ SwiftLint (`brew install xcodegen swiftlint`).
 
 Run the tests with `xcodebuild -project Tinycast.xcodeproj -scheme Tinycast test`.
 
-On first launch, grant **Accessibility** (pasting into other apps) and, for the Hyper Key,
-**Input Monitoring** in Settings › Permissions. macOS 27.0 to 27.2 calls Accessibility **Device
-Control and Data Access**, and macOS 27.3 and later **System & App Protection Override**.
+On first launch, grant **Accessibility** in Settings › Permissions: pasting into other apps, the Hyper
+Key and modifier-only shortcuts need it. macOS 27.0 to 27.2 calls it **Device Control and Data
+Access**, and macOS 27.3 and later **System & App Protection Override**.
 
 If Tinycast Mini crashed or was force quit and Caps Lock stopped working, open the app again, or
 clear every key remap with `hidutil property --set '{"UserKeyMapping":[]}'`.

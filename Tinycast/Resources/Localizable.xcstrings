@@ -2345,58 +2345,6 @@
         }
       }
     },
-    "Allows pasting into browsers and the Hyper Key." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ermöglicht das Einsetzen in Browsern und die Hyper-Taste."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permite pegar en navegadores y usar la tecla Hyper."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permet de coller dans les navigateurs et d’utiliser la touche Hyper."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ブラウザへのペーストとHyperキーを許可します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "브라우저에 붙여넣기와 Hyper 키를 허용합니다."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permite colar em navegadores e usar a tecla Hyper."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Позволяет вставлять в браузеры и использовать клавишу Hyper."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "允许在浏览器中粘贴以及使用 Hyper 键。"
-          }
-        }
-      }
-    },
     "Allows pasting, the Hyper Key and shortcuts made only of modifier keys." : {
       "localizations" : {
         "de" : {
@@ -10798,58 +10746,6 @@
         }
       }
     },
-    "Input Monitoring" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eingabeüberwachung"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Monitorización de entrada"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Surveillance de l’entrée"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "入力監視"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "입력 모니터링"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Monitoramento de Entrada"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Мониторинг ввода"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "输入监控"
-          }
-        }
-      }
-    },
     "Insert Placeholder" : {
       "localizations" : {
         "de" : {
@@ -15493,58 +15389,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开“隐私与安全性”›“%@”。"
-          }
-        }
-      }
-    },
-    "Opens Privacy & Security › Input Monitoring." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Öffnet „Datenschutz & Sicherheit“ › „Eingabeüberwachung“."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre Privacidad y seguridad › Monitorización de entrada."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvre Confidentialité et sécurité › Surveillance de l’entrée."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「プライバシーとセキュリティ」›「入力監視」を開きます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "개인정보 보호 및 보안 › 입력 모니터링을 엽니다."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre Privacidade e Segurança › Monitoramento de Entrada."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Открывает «Конфиденциальность и безопасность» › «Мониторинг ввода»."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开“隐私与安全性”›“输入监控”。"
           }
         }
       }
