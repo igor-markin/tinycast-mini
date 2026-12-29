@@ -49,18 +49,6 @@ enum Permissions {
         IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
     }
 
-    /// Asks macOS for Input Monitoring once: the first call shows the system prompt and adds
-    /// Tinycast Mini to the list in Privacy & Security; later calls only report the answer.
-    @discardableResult
-    static func requestInputMonitoring() -> Bool {
-        CGPreflightListenEventAccess() || CGRequestListenEventAccess()
-    }
-
-    @MainActor
-    static func openInputMonitoringSettings() {
-        openPrivacySettings(anchor: "Privacy_ListenEvent")
-    }
-
     /// The documented way in for posting keys: preflight first, and ask only when it says no,
     /// so a granted app never sees a prompt and a denied one is not asked on every paste.
     @discardableResult

@@ -43,7 +43,6 @@ extension SettingsAnchor {
     static let permissionsAccessibility = Self(
         tab: .permissions, title: Permissions.accessibilityName)
     static let permissionsFullDiskAccess = Self(tab: .permissions, title: "Full Disk Access")
-    static let permissionsInputMonitoring = Self(tab: .permissions, title: "Input Monitoring")
 
     static let aboutAbout = Self(tab: .about, title: "About")
     static let aboutLinks = Self(tab: .about, title: "Links")
