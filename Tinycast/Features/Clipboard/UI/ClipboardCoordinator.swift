@@ -40,6 +40,9 @@ final class ClipboardCoordinator {
             store: clipboardStore, palette: palette,
             editText: { [unowned core] in await core.editClipboardText($0) },
             showMessage: { [unowned core] in core.showMessage($0, tone: $1) })
+        clipboardStore.onWriteFailure = { [unowned core] in
+            core.showMessage(String(localized: "Couldn’t save to clipboard history"), tone: .danger)
+        }
     }
 
     /// Off means the poller stops, the database closes and nothing new is ever recorded.
@@ -57,7 +60,23 @@ final class ClipboardCoordinator {
         clipboardManager.start()
         core.applyClipboardTextSearch()
         // Deferred off the launch path: the palette fills in behind the SQLite read and prune.
-        Task { clipboardStore.load() }
+        Task {
+            clipboardStore.load()
+            reportOpening()
+        }
+    }
+
+    private func reportOpening() {
+        guard settings.clipboardEnabled else { return }
+        if !clipboardStore.isOpen {
+            core.showMessage(
+                String(
+                    localized: "Clipboard history couldn’t be opened. New copies last until you quit."),
+                tone: .danger)
+        } else if clipboardStore.wasRebuilt {
+            core.showMessage(
+                String(localized: "Clipboard history was damaged and has started over"), tone: .danger)
+        }
     }
 
     func followSearchResults(query: String, previous: [ClipboardItem], current: [ClipboardItem]) {
@@ -97,7 +116,7 @@ final class ClipboardCoordinator {
     func paste(_ item: ClipboardItem) {
         let target = paletteCoordinator.dismissForPaste()
         // A paste promotes the item, so follow it and keep the moved row highlighted.
-        if Paster.paste(item, store: clipboardStore, into: target) {
+        if Paster.paste(item, store: clipboardStore, into: target, completion: reportDelivery) {
             palette.selectClip(item, in: clipboardStore)
         } else {
             reportUnavailable(item)
@@ -107,14 +126,28 @@ final class ClipboardCoordinator {
     /// A file's path stays valid text after the file goes, so this never reports it missing.
     func pasteAsPlainText(_ item: ClipboardItem) {
         let target = paletteCoordinator.dismissForPaste()
-        if Paster.pastePlainText(item, store: clipboardStore, into: target) {
+        if Paster.pastePlainText(
+            item, store: clipboardStore, into: target, completion: reportDelivery)
+        {
             palette.selectClip(item, in: clipboardStore)
         }
     }
 
     func pasteKeepingWindowOpen(_ item: ClipboardItem) {
         guard Paster.write(item, store: clipboardStore) else { return reportUnavailable(item) }
-        Paster.pasteContents(into: paletteCoordinator.targetApp, delivery: .inPlace)
+        Paster.pasteContents(
+            into: paletteCoordinator.targetApp, delivery: .inPlace, completion: reportDelivery)
+    }
+
+    /// A newer copy means the reader has moved on, so only a paste still on the board is reported.
+    private func reportDelivery(_ posted: Bool, changeCount: Int) {
+        guard !posted, NSPasteboard.general.changeCount == changeCount else { return }
+        reportRefusedPaste()
+    }
+
+    private func reportRefusedPaste() {
+        core.showMessage(
+            String(localized: "Couldn’t paste. The item is on the clipboard."), tone: .danger)
     }
 
     /// `activate(_:chord:)` over a multiple selection, given top to bottom as listed.
@@ -163,7 +196,9 @@ final class ClipboardCoordinator {
     ) {
         batchTask = Task {
             defer { batchTask = nil }
-            try? await Paster.paste(runs, store: clipboardStore, into: target, delivery: delivery)
+            let delivered = try? await Paster.paste(
+                runs, store: clipboardStore, into: target, delivery: delivery)
+            if delivered == false { reportRefusedPaste() }
         }
     }
 
@@ -204,8 +239,7 @@ final class ClipboardCoordinator {
                 completion: { [weak self] delivered, count in
                     guard let self, !delivered, NSPasteboard.general.changeCount == count else { return }
                     pasteSequence?.retryLastPaste(changeCount: count)
-                    core.showMessage(
-                        String(localized: "Couldn’t paste. The item is on the clipboard."), tone: .danger)
+                    reportRefusedPaste()
                 })
             return
         }
@@ -256,7 +290,9 @@ final class ClipboardCoordinator {
     /// Reachable with the feature off, so what was kept before can still be erased afterwards.
     func clearHistory() {
         clipboardStore.open()
-        clipboardStore.clearAll()
+        if !clipboardStore.clearAll() {
+            core.showMessage(String(localized: "Couldn’t clear clipboard history"), tone: .danger)
+        }
         if !settings.clipboardEnabled { clipboardStore.close() }
     }
 

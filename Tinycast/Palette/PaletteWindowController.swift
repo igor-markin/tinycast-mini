@@ -60,6 +60,8 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
     func show() {
         Signposts.interval("PaletteWindowController.show") {
             isPoppedToRoot = false
+            // The poll is up to half a second behind, and a paste would overwrite what it missed.
+            core.clipboardManager.prepareForTinycastPasteboardMutation()
             core.palette.focusToken = UUID()
             // Summoned over one of our own windows: there is no external paste or focus target.
             let frontmost = FrontmostApp.current

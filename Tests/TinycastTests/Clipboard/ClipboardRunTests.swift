@@ -92,7 +92,7 @@ final class ClipboardRunTests {
     @Test(arguments: [true, false])
     func aNewCopyOrABlockedPasteEndsTheRest(_ copiesMeanwhile: Bool) async throws {
         var posts = 0
-        try await Paster.paste(
+        let delivered = try await Paster.paste(
             [.text("first"), .text("second")], store: store, into: .current, delivery: .inPlace,
             on: board,
             post: { [board] _ in
@@ -101,6 +101,7 @@ final class ClipboardRunTests {
                 return copiesMeanwhile
             })
         #expect(posts == 1)
+        #expect(delivered == copiesMeanwhile, "only a refused paste is a failure to report")
         #expect(board.string(forType: .string) == (copiesMeanwhile ? "new copy" : "first"))
     }
 

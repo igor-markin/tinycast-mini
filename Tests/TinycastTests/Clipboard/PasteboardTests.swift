@@ -77,6 +77,34 @@ struct PasteboardTests {
         #expect(board.string(forType: .string) == (hasTarget ? "new copy" : "staged"))
     }
 
+    /// Counts the looks at the front app, so a slow one is waited for and a stuck one is not.
+    @Test(.timeLimit(.minutes(1)), arguments: [(3, true), (Int.max, false)])
+    func aSlowAppIsWaitedForButNotForever(_ frontAfter: Int, _ posts: Bool) async throws {
+        let board = boards.make()
+        try #require(Paster.copyPlainText("staged", to: board))
+        var activations = 0
+        var looks = 0
+        var sent = 0
+        let focus = Paster.TargetFocus(
+            activate: { _ in activations += 1 },
+            isInFront: { _ in
+                looks += 1
+                return looks >= frontAfter
+            })
+        let posted: Bool = await withCheckedContinuation { continuation in
+            Paster.pasteContents(
+                into: .current, delivery: .activate, on: board, focus: focus,
+                post: { _ in
+                    sent += 1
+                    return true
+                },
+                completion: { posted, _ in continuation.resume(returning: posted) })
+        }
+        #expect(posted == posts)
+        #expect(sent == (posts ? 1 : 0))
+        #expect(activations == 1)
+    }
+
     // MARK: Reading files
 
     /// The reported bug: Finder puts the display name on `.string` beside `public.file-url`.

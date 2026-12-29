@@ -151,7 +151,11 @@ final class FileSearchCoordinator {
     }
 
     func pasteFile(_ result: FileSearchResult) {
-        Paster.pasteFile(result.url, into: paletteCoordinator.dismissForPaste())
+        Paster.pasteFile(result.url, into: paletteCoordinator.dismissForPaste()) { [core] posted, count in
+            guard !posted, NSPasteboard.general.changeCount == count else { return }
+            core.showMessage(
+                String(localized: "Couldn’t paste. The item is on the clipboard."), tone: .danger)
+        }
     }
 
     func trash(_ result: FileSearchResult) {

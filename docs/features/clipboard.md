@@ -29,9 +29,15 @@
   boundary, and `ClipboardTests` exercises the shipped store. Its SQLite teardown uses `isolated deinit`.
 - **An image capture keeps the generation from its pasteboard poll.** Clear History and store close
   retire it across conversion and file writing; a stale capture inserts nothing and leaves no blob.
-- A database that cannot be opened is deleted and recreated. That is sound because a history is
-  captured rather than authored, and there is no UI for an unavailable clipboard. It is **not** a licence to treat the file as disposable: it lives in
-  Application Support precisely because nothing else can put it back. The rebuild sets `wasRebuilt`.
+- **Only a damaged database is replaced, and it is set aside rather than deleted.** Corruption or an
+  unusable schema moves the file to `clipboard.sqlite3.damaged` and starts over with `wasRebuilt` set;
+  Clear History deletes that copy. A full disk, a lock or an I/O error leaves the file alone: the
+  history then lasts for the session and a HUD says so. Pins and edits are the reader's own work.
+- **A failed write is reported, never swallowed.** `onWriteFailure` fires once per run of failures. A
+  delete or Clear History that fails keeps its rows, since they would return at the next launch.
+- **Copied HTML is read by `HTMLText`, never by WebKit**, which would fetch the images it names.
+- **A copy belongs to the app that was in front when it was made.** The poll can run after a switch,
+  so `captureLeftBehind(by:)` reads the pasteboard as an app leaves, and showing the palette reads it too.
 - **Rowid order is the history's recency.** `promote` moves a row to a fresh rowid, so the newest
   entry always has the highest one.
 - **A link or an address is derived from the text, never persisted.** `ClipboardItem.Kind` holds
@@ -67,10 +73,10 @@ arrives in. A bare screenshot carries no file URL and still falls through to the
 branch untouched.
 
 **Rich text is the last resort.** A copy with no file URL, plain text or image, such as a web page's
-HTML-only Clipboard API write, is converted through `NSAttributedString`, RTF before HTML, and
+HTML-only Clipboard API write, is converted by `NSAttributedString` for RTF, then `HTMLText`, and
 recorded as a plain text entry. It sits after the image branch because a browser's image copy
-carries an `<img>` fragment beside the pixels. The HTML importer runs WebKit on the main actor, so
-fragments over 256 KB are skipped to bound the stall.
+carries an `<img>` fragment beside the pixels. It is read on the main actor, so fragments over
+256 KB are skipped to bound the stall.
 
 `ClipboardManager.fileURLs(on:volatileRoots:)` takes both the pasteboard and the roots as
 parameters, so `PasteboardTests` can drive an `NSPasteboard.withUniqueName()` and its own scratch
@@ -117,8 +123,8 @@ are mirrored in the observable `items` window; FTS search reaches older rows.
 may reclaim it at any time without telling the app, so a history kept there survives neither a restore
 nor a full disk, while the retention setting offers **Forever** and a pin is an explicit act.
 
-A database that won't open is deleted and recreated (worst case the store degrades to session-only
-in-memory history).
+A damaged database is set aside and recreated; one that only cannot be opened now stays, and the
+store degrades to a session-only in-memory history.
 
 Image capture (TIFF→PNG re-encode + blob write) runs off the main actor via detached tasks; row
 inserts, original-text search, and pruning stay on the main actor.
@@ -418,9 +424,9 @@ selection, so ↓ then ⌥↵ pastes a run of entries in order. `Paster.write` t
 pasteboard. Regular paste, plain-text paste and copy promote the entry.
 
 `Paster.pasteContents` sends ⌘V to the recorded app's pid, never to whatever is in front. Return
-activates that app first and posts only if it came to the front within 80 ms; ⌥↵ keeps the palette
-open and skips both. With no running target the item stays on the clipboard for a manual paste, and
-a newer copy cancels a pending post.
+activates that app first and posts once it is in front, giving a slow one about half a second; ⌥↵
+keeps the palette open and skips both. A paste that could not be sent leaves the item on the
+clipboard and says so in a HUD, and a newer copy cancels a pending post without one.
 
 The ten palette slots shared with launcher favorites address this visible Pinned block too. A slot
 uses the current query and type filter, so its first entry is the first visible pin; a missing slot is

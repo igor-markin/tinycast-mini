@@ -71,6 +71,15 @@ final class ClipboardManager {
                     queue: .main
                 ) { [weak self] _ in
                     MainActor.assumeIsolated { self?.startPolling() }
+                }, center: center),
+            NotificationToken(
+                center.addObserver(
+                    forName: NSWorkspace.didDeactivateApplicationNotification, object: nil,
+                    queue: .main
+                ) { [weak self] notification in
+                    let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey]
+                    let bundleID = (app as? NSRunningApplication)?.bundleIdentifier
+                    Task { @MainActor [weak self] in self?.captureLeftBehind(by: bundleID) }
                 }, center: center)
         ]
     }
@@ -96,6 +105,12 @@ final class ClipboardManager {
     func prepareForTinycastPasteboardMutation() {
         guard isCapturing else { return }
         poll()
+    }
+
+    /// A copy is the app's that was in front when it was made, so it is read as that app leaves.
+    func captureLeftBehind(by bundleID: String?) {
+        guard timer != nil else { return }
+        poll(from: bundleID)
     }
 
     /// For a ⌘C Tinycast sends itself, whose copy is read and restored but never recorded.
@@ -153,7 +168,7 @@ final class ClipboardManager {
         return !roots.contains { path.hasPrefix($0) }
     }
 
-    private func poll() {
+    private func poll(from source: String? = nil) {
         let pb = pasteboard
         guard !isCapturePaused, pb.changeCount != lastChangeCount else { return }
         lastChangeCount = pb.changeCount
@@ -163,7 +178,7 @@ final class ClipboardManager {
         // Never record secrets: skip copies tagged sensitive by any of the marker owners.
         if let types = pb.types, !Set(types).isDisjoint(with: Self.sensitiveTypes) { return }
 
-        let sourceBundleID = sourceBundleID()
+        let sourceBundleID = source ?? sourceBundleID()
         if let sourceBundleID, settings.clipboardDisabledApps.contains(sourceBundleID) { return }
 
         // Ahead of the text branch: Finder puts the file's *name* on `.string` beside its URL.
@@ -210,8 +225,9 @@ final class ClipboardManager {
         if let rtf = pasteboard.data(forType: .rtf) {
             return NSAttributedString(rtf: rtf, documentAttributes: nil)?.string
         }
-        guard let html = pasteboard.data(forType: .html), html.count <= maxImportedHTMLBytes
+        guard let html = pasteboard.data(forType: .html), html.count <= maxImportedHTMLBytes,
+            let markup = String(data: html, encoding: .utf8) ?? String(data: html, encoding: .utf16)
         else { return nil }
-        return NSAttributedString(html: html, documentAttributes: nil)?.string
+        return HTMLText.text(from: markup)
     }
 }
