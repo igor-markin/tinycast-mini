@@ -29,7 +29,9 @@ struct FuzzTests {
             ("brew", "Brew", .exact), ("微信", "微信", .exact),
             ("xyz", "Safari", nil), ("safarix", "Safari", nil), ("", "Safari", nil),
             ("vs-code", "vscode", .scored(score: 14, skipped: 1)),
-            ("a--", "a---", .scored(score: 8, skipped: 0))
+            ("a--", "a---", .scored(score: 8, skipped: 0)),
+            ("quick-time", "quicktime player", .scored(score: 20, skipped: 1)),
+            ("quick time", "quicksand editor", nil)
         ] as [(String, String, LauncherMatch.Outcome?)])
     func alignmentDistinguishesExactNamesMissingLettersAndSeparators(
         _ query: String, _ title: String, _ expected: LauncherMatch.Outcome?
@@ -51,6 +53,8 @@ struct FuzzTests {
             ("vsc", "Visual Studio Code", .high, true), ("chrome", "Google Chrome", .high, true),
             ("stack", "OrbStack", .high, true), ("password", "1Password", .high, true),
             ("edit", "BBEdit", .high, true),
+            ("quick time", "QuickTime Player", .medium, true),
+            ("photo shop", "Adobe Photoshop 2026", .medium, true),
             ("s", "Clipboard History", .medium, false), ("s", "Clipboard History", .low, true),
             ("sfr", "Safari", .low, true), ("wx", "微信", .high, true), ("weixin", "微信", .high, true)
         ] as [(String, String, SearchSensitivity, Bool)])

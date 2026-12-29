@@ -184,19 +184,14 @@ final class FileIndexSnapshot: @unchecked Sendable {
     }
 
     func lookup(_ path: String) -> Int? {
-        for root in 0..<rootCount {
-            let rootPath = nameString(root)
-            guard FileSearchScope.contains(rootPath, path) else { continue }
-            var current = root
-            for component in path.dropFirst(rootPath.count).split(separator: "/") {
-                guard let child = child(named: component, in: children(of: current)) else {
-                    return nil
-                }
-                current = child
-            }
-            return current
+        let roots = roots
+        guard let root = FileSearchScope.root(of: path, in: roots) else { return nil }
+        var current = root
+        for component in path.dropFirst(roots[root].count).split(separator: "/") {
+            guard let child = child(named: component, in: children(of: current)) else { return nil }
+            current = child
         }
-        return nil
+        return current
     }
 
     private func folder(of index: Int) -> Int? {

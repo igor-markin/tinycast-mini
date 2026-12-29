@@ -37,11 +37,28 @@ struct PaletteNavigationTests {
         #expect(state.query == "clipboard")
         #expect(state.selection == 3)
         #expect(!state.canGoBack, "the restored screen is the root again")
-        #expect(state.restoredSelection == nil, "a back step restores no row of its own")
+        #expect(state.restoredSelection == 3, "the view lands on the row it was left at")
 
         #expect(!state.pop(), "a root has nowhere left to go")
         #expect(state.mode == .launcher, "a refused back step leaves the screen untouched")
         #expect(state.query == "clipboard")
+    }
+
+    @Test func returningToSearchFollowsTheCommandWhenItsVisitChangesTheOrder() throws {
+        let settings = LauncherScreen.Row.entry(CommandCatalog.makeEntry(.settings))
+        let clipboard = LauncherScreen.Row.entry(CommandCatalog.makeEntry(.clipboardHistory))
+        let state = PaletteState()
+        state.query = "s"
+        state.selection = 1
+        state.launchingEntryID = clipboard.id
+        state.push(mode: .clipboard)
+        state.launchingEntryID = nil
+
+        try #require(state.pop())
+        #expect(state.restoredLauncherSelection(in: [clipboard, settings]) == 0)
+        #expect(state.restoredLauncherSelection(in: [settings]) == nil)
+        state.query = "se"
+        #expect(state.restoredLauncherSelection(in: [clipboard, settings]) == nil)
     }
 
     /// A list snapped to the top would throw away the very selection being restored.

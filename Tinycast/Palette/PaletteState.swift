@@ -5,23 +5,28 @@ struct PaletteFrame: Equatable {
     let mode: PaletteMode
     let query: String
     let selection: Int
+    /// The launched row, found again by id: recording its visit can move it.
+    var launcherRowID: String?
 }
 
 @MainActor
 @Observable
 final class PaletteState {
-    var mode: PaletteMode = .launcher { didSet { restoredSelection = nil } }
+    var mode: PaletteMode = .launcher { didSet { restoredRow = nil } }
     /// The screens below `mode`, innermost last: a summon starts a new one, navigating pushes on.
     private(set) var backStack: [PaletteFrame] = []
-    var query: String = "" { didSet { restoredSelection = nil } }
-    @ObservationIgnored private(set) var restoredSelection: Int?
+    var query: String = "" { didSet { restoredRow = nil } }
+    /// The entry being launched, so a screen it pushes remembers the row to come back to.
+    @ObservationIgnored var launchingEntryID: String?
+    @ObservationIgnored private var restoredRow: (index: Int, launcherRowID: String?)?
+    var restoredSelection: Int? { restoredRow?.index }
     var selection: Int = 0 { didSet { selectionAnchor = nil } }
     /// The fixed end of a ⇧ range; every plain write to `selection` drops it.
     private(set) var selectionAnchor: Int?
     /// True while an IME holds marked text, which leaves `query` empty. The panel publishes it.
     var isComposing = false
     var clipboardFilter: ClipboardFilter = .all {
-        didSet { if oldValue != clipboardFilter { restoredSelection = nil } }
+        didSet { if oldValue != clipboardFilter { restoredRow = nil } }
     }
     var fileSearchFilter: FileSearchFilter = .all
     /// Ordering out leaves the SwiftUI tree mounted, so a media preview needs this to stop playing.
@@ -84,7 +89,10 @@ final class PaletteState {
     }
 
     func push(mode: PaletteMode) {
-        backStack.append(PaletteFrame(mode: self.mode, query: query, selection: selection))
+        backStack.append(
+            PaletteFrame(
+                mode: self.mode, query: query, selection: selection,
+                launcherRowID: self.mode == .launcher ? launchingEntryID : nil))
         replace(mode: mode)
     }
 
@@ -93,6 +101,7 @@ final class PaletteState {
         openScreen(frame.mode)
         query = frame.query
         selection = frame.selection
+        if frame.mode == .launcher { restoredRow = (frame.selection, frame.launcherRowID) }
         // Not `resetToken`: landing the list again would throw away the selection restored here.
         followToken = UUID()
         return true
@@ -164,7 +173,13 @@ final class PaletteState {
     }
 
     func preserveSelection() {
-        restoredSelection = selection
+        restoredRow = (selection, nil)
+    }
+
+    /// Nil when the launched row is gone, so the launcher lands where it usually does.
+    func restoredLauncherSelection<Row: Identifiable>(in rows: [Row]) -> Int? where Row.ID == String {
+        guard let id = restoredRow?.launcherRowID else { return restoredSelection }
+        return rows.firstIndex { $0.id == id }
     }
 
     func noteFavoriteSlot(_ index: Int) {

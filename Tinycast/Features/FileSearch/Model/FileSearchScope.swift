@@ -31,13 +31,21 @@ enum FileSearchScope {
         }
     }
 
-    static func roots(for scopes: [String], homeDirectory: URL) -> [String] {
+    /// `reaches` says whether a crawl of the outer scope gets to the inner one, which then needs none.
+    static func roots(
+        for scopes: [String], homeDirectory: URL, reaches: (_ outer: String, _ inner: String) -> Bool
+    ) -> [String] {
         var seen = Set<String>()
         let paths = scopes.map { expand($0, homeDirectory: homeDirectory).path }
             .filter { seen.insert($0).inserted }
         return paths.filter { path in
-            !paths.contains { $0 != path && contains($0, path) }
+            !paths.contains { $0 != path && contains($0, path) && reaches($0, path) }
         }
+    }
+
+    /// The innermost of `roots` holding `path`: an ignored folder can be a scope of its own.
+    static func root(of path: String, in roots: [String]) -> Int? {
+        roots.indices.filter { contains(roots[$0], path) }.max { roots[$0].count < roots[$1].count }
     }
 
     static func contains(_ root: String, _ path: String) -> Bool {

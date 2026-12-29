@@ -36,6 +36,15 @@ final class DialogTests {
         #expect(presentation == [true, false])
     }
 
+    /// The ↵ that opened a Delete All dialog repeats while it is held.
+    @Test func aHeldReturnConfirmsNothing() async throws {
+        let answer = Task { await confirm() }
+        let panel = try await nextPanel()
+        panel.sendEvent(try Self.keyDown(kVK_Return, isRepeat: true))
+        panel.sendEvent(try Self.keyDown(kVK_Escape))
+        #expect(await answer.value == false)
+    }
+
     @Test func clickingAwayCancels() async throws {
         async let answer = confirm()
         let panel = try await nextPanel()
@@ -89,11 +98,13 @@ final class DialogTests {
         return try #require(panel)
     }
 
-    private static func keyDown(_ code: Int, modifiers: NSEvent.ModifierFlags = []) throws -> NSEvent {
+    private static func keyDown(_ code: Int, modifiers: NSEvent.ModifierFlags = [], isRepeat: Bool = false)
+        throws -> NSEvent
+    {
         try #require(
             NSEvent.keyEvent(
                 with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: 0, windowNumber: 0,
-                context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false,
+                context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: isRepeat,
                 keyCode: UInt16(code)))
     }
 }

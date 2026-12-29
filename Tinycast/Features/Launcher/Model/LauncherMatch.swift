@@ -82,7 +82,13 @@ enum LauncherMatch {
         let letters = q.reduce(0) { isSeparator($1) ? $0 : $0 + 1 }
         guard letters <= t.count else { return nil }
         if letters > precheckThreshold, !isRoughSubsequence(q, of: t) { return nil }
-        return align(q, t, humps: target.humps, letters: letters)
+        if let aligned = align(q, t, humps: target.humps, letters: letters) { return aligned }
+        // A split word: the space in `quick time` may have landed past the rest of `QuickTime Player`.
+        guard letters > 0, letters < q.count,
+            case .scored(let score, let skipped)? = align(
+                q.filter { !isSeparator($0) }, t, humps: target.humps, letters: letters)
+        else { return nil }
+        return .scored(score: score, skipped: skipped + q.count - letters)
     }
 
     static func isSeparator(_ unit: UInt16) -> Bool {

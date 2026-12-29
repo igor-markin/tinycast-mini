@@ -286,9 +286,9 @@ final class FileIndex: Sendable {
     private static func folderTerms(
         of path: String, roots: [String], query: FileSearchQuery.Prepared
     ) -> UInt8 {
-        guard let root = roots.first(where: { FileSearchScope.contains($0, path) }) else { return 0 }
+        guard let root = FileSearchScope.root(of: path, in: roots) else { return 0 }
         var terms: UInt8 = 0
-        for var folder in path.dropFirst(root.count).split(separator: "/").dropLast() {
+        for var folder in path.dropFirst(roots[root].count).split(separator: "/").dropLast() {
             terms |= folder.withUTF8 { name in
                 FileSearchQuery.hits(query, name: name, mask: FileSearchQuery.nameMask(name)).startingWords
             }

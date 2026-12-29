@@ -33,23 +33,45 @@ final class LauncherCoordinator {
         let term = searchQuery.flatMap {
             AppEntry.Kind.matching(by: LauncherOrder.CategoryQuery($0)).contains(app.kind) ? nil : $0
         }
-        ranking.visit(itemKey: app.preferenceKey, query: term)
         // Commands dispatch before the palette hides: mode-switching commands keep it open.
         if app.kind == .command {
             guard let id = CommandCatalog.command(for: app) else { return }
+            // The visit can move this row before the user comes back to the launcher.
+            core.palette.launchingEntryID = app.id
+            defer { core.palette.launchingEntryID = nil }
+            ranking.visit(itemKey: app.preferenceKey, query: term)
             runCommand(id)
             return
         }
         paletteCoordinator.hidePalette(restoreFocus: false)
         switch app.kind {
         case .application:
-            AppLauncher.launch(app.url, allowsRunningApplicationSubstitution: false)
+            Task {
+                do {
+                    try await AppLauncher.launch(app.url)
+                    ranking.visit(itemKey: app.preferenceKey, query: term)
+                } catch {
+                    await reportFailedLaunch(of: app, error)
+                }
+            }
         case .systemSettings:
             guard let bundleID = app.bundleID else { return }
-            AppLauncher.openSettingsPane(bundleID: bundleID)
+            guard AppLauncher.openSettingsPane(bundleID: bundleID) else {
+                Task { await reportFailedLaunch(of: app, CocoaError(.fileNoSuchFile)) }
+                return
+            }
+            ranking.visit(itemKey: app.preferenceKey, query: term)
         case .command:
             break  // handled above
         }
+    }
+
+    /// Refusing macOS's own question about an app is an answer, not a failure.
+    private func reportFailedLaunch(of app: AppEntry, _ error: any Error) async {
+        guard (error as? CocoaError)?.code != .userCancelled else { return }
+        await core.showNotice(
+            title: String(localized: "Couldn’t Open \(app.name)"), message: error.localizedDescription,
+            symbol: "app.dashed", tone: .danger)
     }
 
     /// The one funnel a built-in command runs through, from a palette row or its global shortcut.
@@ -93,7 +115,13 @@ final class LauncherCoordinator {
     func restart(_ app: AppEntry) {
         guard app.kind == .application, let bundleID = app.bundleID else { return }
         paletteCoordinator.hidePalette(restoreFocus: false)
-        Task { await AppLauncher.restart(bundleID: bundleID, url: app.url) }
+        Task {
+            do {
+                try await AppLauncher.restart(bundleID: bundleID, url: app.url)
+            } catch {
+                await reportFailedLaunch(of: app, error)
+            }
+        }
     }
 
     /// Quits the app behind an entry; a no-op (palette stays put) when it isn't running.

@@ -14,7 +14,8 @@ design follows [fsearch](https://github.com/noahdunnagan/fsearch).
 - **Full Disk Access is required, and nothing is indexed without it.** `Permissions.hasFullDiskAccess()`
   probes a TCC-guarded file, which never prompts. The pane and the palette both say how to grant it.
 - **Scopes are the crawl roots.** Only what lies under a scope appears in indexed results. A scope inside
-  another stays listed but folds into it at crawl time, and a cleared list indexes nothing. The default
+  another stays listed and folds into it at crawl time, unless the outer crawl skips it (a hidden or
+  ignored folder, another disk): then it is a root of its own. A cleared list indexes nothing. The default
   is home (`~`): the rest of the disk is the system's, and apps are the launcher's.
 - **A matching ignore pattern skips a folder and everything in it at crawl time.** Changing either list
   rebuilds the index after a one-second debounce. Changing the crawl roots withdraws old results,
@@ -251,7 +252,10 @@ it. `FileSearchPreviewKind` picks what draws the file, and `FileSearchSurface` m
 | text QuickLook shows as an icon | `PlainTextSurface`              | it draws many declared text types (`.yml`, `.css`) and every undeclared one as an icon   |
 | everything else                 | `QuickLookSurface`              | -                                                                                        |
 
-The extension decides without touching the disk, except where it cannot: an undeclared extension
+A file still in the cloud (`SF_DATALESS`) is never read: highlighting it would download all of it, so the
+stage says Not downloaded instead. The check and a PDF's own load run off the main actor.
+
+For a file on disk the extension decides without reading it, except where it cannot: an undeclared extension
 (`.jsx`, `.vue`) or `.ts`, which the system declares as MPEG-TS video. Those read their first 256 KB
 off the main actor once per selection: no NUL and valid UTF-8 is text, anything else falls back to
 what the extension declares. `PlainTextSurface` copies QuickLook's own text preview (fixed-pitch 11pt,
