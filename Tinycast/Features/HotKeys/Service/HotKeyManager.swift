@@ -72,6 +72,9 @@ final class HotKeyManager {
     private let encoder = JSONEncoder()
     private let boundKey = "boundAppBundleIDs"
     private let boundPaneKey = "boundPaneBundleIDs"
+    private let missingAppsKey = "missingBoundAppsSince"
+    /// An unmounted disk or an app being replaced looks deleted too, so a binding outlives a week.
+    private static let missingAppGrace: TimeInterval = 7 * 24 * 60 * 60
 
     init(
         defaults: UserDefaults = .standard, center: any HotKeyRegistering = HotKeyCenter(),
@@ -111,12 +114,20 @@ final class HotKeyManager {
     }
 
     /// A deleted app takes its Settings row with it, so nothing else could ever clear its binding.
-    func removeAppBindings(where isUninstalled: (String) -> Bool) {
+    func removeAppBindings(now: Date = .now, where isUninstalled: (String) -> Bool) {
+        let known = defaults.dictionary(forKey: missingAppsKey) as? [String: Date] ?? [:]
+        var missing: [String: Date] = [:]
         for bundleID in boundBundleIDs where isUninstalled(bundleID) {
+            let since = known[bundleID] ?? now
+            guard now.timeIntervalSince(since) >= Self.missingAppGrace else {
+                missing[bundleID] = since
+                continue
+            }
             let action = HotKeyAction.app(bundleID: bundleID)
             if recordingAction == action { recordingAction = nil }
             setBinding(nil, for: action)
         }
+        if missing != known { defaults.set(missing, forKey: missingAppsKey) }
     }
 
     func binding(for action: HotKeyAction) -> HotKeyBinding? { bindings[action] }
