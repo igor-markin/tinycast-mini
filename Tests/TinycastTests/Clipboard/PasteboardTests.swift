@@ -39,6 +39,23 @@ struct PasteboardTests {
         #expect(board.string(forType: .string) == "staged")
     }
 
+    /// The reported bug: a single paste passes no completion, and its keystroke was never sent.
+    @Test(.timeLimit(.minutes(1)))
+    func aPasteNobodyWaitsForStillSendsTheKeystroke() async throws {
+        let board = boards.make()
+        try #require(Paster.copyPlainText("staged", to: board))
+        let target = NSRunningApplication.current
+        let pid: pid_t = await withCheckedContinuation { continuation in
+            Paster.pasteContents(
+                into: target, delivery: .inPlace, on: board,
+                post: { pid in
+                    continuation.resume(returning: pid)
+                    return true
+                })
+        }
+        #expect(pid == target.processIdentifier)
+    }
+
     @Test(arguments: [true, false])
     func aDirectPasteNeedsBothTheOriginalCopyAndATarget(_ hasTarget: Bool) async throws {
         let board = boards.make()
