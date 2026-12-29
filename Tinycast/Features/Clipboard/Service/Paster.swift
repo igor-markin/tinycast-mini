@@ -11,6 +11,10 @@ enum Paster {
     /// Covers the gap between `activate()` returning and the target app accepting a keystroke.
     private static let activationDelay: TimeInterval = 0.08
 
+    /// How often, and how many times, a slow app is given another moment to come forward.
+    private static let activationRetryInterval: TimeInterval = 0.05
+    private static let activationRetries = 10
+
     /// Shorter: no activation to wait on, only the pasteboard write reaching the target's process.
     private static let directPostDelay: TimeInterval = 0.05
 
@@ -21,22 +25,36 @@ enum Paster {
         case inPlace
     }
 
+    typealias Completion = @MainActor (_ posted: Bool, _ changeCount: Int) -> Void
+
+    /// How the target app is brought forward and recognized, injected so a suite moves no window.
+    @MainActor
+    struct TargetFocus {
+        var activate: @MainActor (NSRunningApplication) -> Void = { $0.activate() }
+        var isInFront: @MainActor (NSRunningApplication) -> Bool = {
+            NSWorkspace.shared.frontmostApplication == $0
+        }
+    }
+
     @MainActor @discardableResult
     static func paste(
-        _ item: ClipboardItem, store: ClipboardStore, into target: NSRunningApplication?
+        _ item: ClipboardItem, store: ClipboardStore, into target: NSRunningApplication?,
+        completion: Completion? = nil
     ) -> Bool {
         guard copy(item, store: store) else { return false }
-        pasteContents(into: target)
+        pasteContents(into: target, completion: completion)
         return true
     }
 
     /// Paste only the item's text, so a file arrives as its path and the receiver's style applies.
     @MainActor @discardableResult
     static func pastePlainText(
-        _ item: ClipboardItem, store: ClipboardStore, into target: NSRunningApplication?
+        _ item: ClipboardItem, store: ClipboardStore, into target: NSRunningApplication?,
+        completion: Completion? = nil
     ) -> Bool {
         guard let text = item.plainText else { return false }
-        pasteString(text, into: target)
+        writeString(text)
+        pasteContents(into: target, completion: completion)
         store.promote(item)
         return true
     }
@@ -60,15 +78,11 @@ enum Paster {
     }
 
     @MainActor
-    static func pasteString(_ text: String, into target: NSRunningApplication?) {
-        writeString(text)
-        pasteContents(into: target)
-    }
-
-    @MainActor
-    static func pasteFile(_ url: URL, into target: NSRunningApplication?) {
+    static func pasteFile(
+        _ url: URL, into target: NSRunningApplication?, completion: Completion? = nil
+    ) {
         PasteboardFiles.write(url, to: .general)
-        pasteContents(into: target)
+        pasteContents(into: target, completion: completion)
     }
 
     @MainActor
@@ -84,9 +98,9 @@ enum Paster {
     @MainActor
     static func pasteContents(
         into app: NSRunningApplication?, delivery: Delivery = .activate,
-        on board: NSPasteboard = .general,
+        on board: NSPasteboard = .general, focus: TargetFocus? = nil,
         post: @escaping @MainActor (pid_t) -> Bool = postCommandV,
-        completion: (@MainActor (Bool, Int) -> Void)? = nil
+        completion: Completion? = nil
     ) {
         let count = board.changeCount
         guard let app, !app.isTerminated else {
@@ -94,25 +108,50 @@ enum Paster {
             completion?(false, count)
             return
         }
-        let pid = app.processIdentifier
-        if delivery == .activate { app.activate() }
-        let delay = delivery == .activate ? activationDelay : directPostDelay
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-            guard board.changeCount == count, !app.isTerminated,
-                NSRunningApplication(processIdentifier: pid) == app
-            else {
-                logger.error("Paste skipped: the clipboard or the target app changed")
-                completion?(false, count)
-                return
+        let focus = focus ?? TargetFocus()
+        let paste = PendingPaste(
+            app: app, pid: app.processIdentifier, delivery: delivery, board: board, count: count,
+            focus: focus, post: post, completion: completion)
+        if delivery == .activate {
+            focus.activate(app)
+            paste.deliver(after: activationDelay, retries: activationRetries)
+        } else {
+            paste.deliver(after: directPostDelay, retries: 0)
+        }
+    }
+
+    @MainActor
+    private struct PendingPaste {
+        let app: NSRunningApplication
+        let pid: pid_t
+        let delivery: Delivery
+        let board: NSPasteboard
+        let count: Int
+        let focus: TargetFocus
+        let post: @MainActor (pid_t) -> Bool
+        let completion: Completion?
+
+        func deliver(after delay: TimeInterval, retries: Int) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                guard board.changeCount == count, !app.isTerminated,
+                    NSRunningApplication(processIdentifier: pid) == app
+                else {
+                    logger.error("Paste skipped: the clipboard or the target app changed")
+                    completion?(false, count)
+                    return
+                }
+                if delivery != .inPlace, !focus.isInFront(app) {
+                    guard retries == 0 else {
+                        return deliver(after: activationRetryInterval, retries: retries - 1)
+                    }
+                    logger.error("Paste skipped: the target app is not in front")
+                    completion?(false, count)
+                    return
+                }
+                // Outside the optional call, which skips its arguments when there is no completion.
+                let posted = post(pid)
+                completion?(posted, count)
             }
-            if delivery != .inPlace, NSWorkspace.shared.frontmostApplication != app {
-                logger.error("Paste skipped: the target app is not in front")
-                completion?(false, count)
-                return
-            }
-            // Outside the optional call, which skips its arguments when there is no completion.
-            let posted = post(pid)
-            completion?(posted, count)
         }
     }
 
@@ -194,16 +233,16 @@ enum Paster {
         }
     }
 
-    /// One ⌘V per run. A copy made meanwhile, or another app coming forward, ends the rest.
-    @MainActor
+    /// One ⌘V per run; false only when one was refused with its entry still on the board.
+    @MainActor @discardableResult
     static func paste(
         _ runs: [ClipboardRun], store: ClipboardStore, into app: NSRunningApplication?,
         delivery: Delivery, on board: NSPasteboard = .general,
         post: @escaping @MainActor (pid_t) -> Bool = postCommandV
-    ) async throws {
+    ) async throws -> Bool {
         var lastWrite: Int?
         for run in runs {
-            if let lastWrite, board.changeCount != lastWrite { return }
+            if let lastWrite, board.changeCount != lastWrite { return true }
             guard write([run], store: store, to: board) else { continue }
             // Activating again would pull back an app the reader has since left.
             let step: Delivery = delivery == .activate && lastWrite != nil ? .whileFrontmost : delivery
@@ -213,9 +252,10 @@ enum Paster {
                     into: app, delivery: step, on: board, post: post,
                     completion: { posted, _ in continuation.resume(returning: posted) })
             }
-            guard delivered else { return }
+            guard delivered else { return board.changeCount != lastWrite }
             try await Task.sleep(for: .seconds(PasteSequence.settleInterval))
         }
+        return true
     }
 
     /// Only Accessibility gates the post, as upstream does. The post-event and Input Monitoring

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SQLite3
 import Testing
 
 @testable import Tinycast
@@ -327,6 +328,71 @@ struct ClipboardTests {
         #expect(rebuilt.isOpen)
         #expect(rebuilt.wasRebuilt)
         #expect(!ClipboardStore(directory: scratch.url).wasRebuilt)
+    }
+
+    @Test func aDamagedDatabaseIsKeptAsideUntilHistoryIsCleared() throws {
+        let scratch = try ScratchDirectory("clipboard-aside")
+        try Data("not a database".utf8).write(to: scratch.url.appending(path: "clipboard.sqlite3"))
+        let aside = scratch.url.appending(path: "clipboard.sqlite3.damaged")
+
+        let rebuilt = ClipboardStore(directory: scratch.url)
+        #expect(try Data(contentsOf: aside) == Data("not a database".utf8))
+
+        #expect(rebuilt.clearAll())
+        #expect(!FileManager.default.fileExists(atPath: aside.path))
+    }
+
+    /// The reported risk: a full disk or a lock at launch erased every entry, pins included.
+    @Test func aDatabaseThatCannotBeOpenedNowIsLeftAlone() throws {
+        let scratch = try ScratchDirectory("clipboard-unavailable")
+        let first = ClipboardStore(directory: scratch.url)
+        first.addText("kept", sourceBundleID: nil)
+        first.close()
+        try setPermissions(0o000, of: first.dbURL)
+
+        let blocked = ClipboardStore(directory: scratch.url)
+        #expect(!blocked.isOpen)
+        #expect(!blocked.wasRebuilt)
+        #expect(!blocked.clearAll())
+
+        try setPermissions(0o600, of: first.dbURL)
+        blocked.open()
+        blocked.load()
+        #expect(blocked.items.compactMap(\.text) == ["kept"])
+    }
+
+    @Test func aRefusedDeleteKeepsItsRowsAndIsReportedOnce() throws {
+        let scratch = try ScratchDirectory("clipboard-refused")
+        let store = ClipboardStore(directory: scratch.url)
+        store.addText("first", sourceBundleID: nil)
+        store.addText("second", sourceBundleID: nil)
+        var reports = 0
+        store.onWriteFailure = { reports += 1 }
+        try execute(
+            "CREATE TRIGGER refuse BEFORE DELETE ON items BEGIN SELECT RAISE(ABORT, 'refused'); END",
+            in: store.dbURL)
+
+        #expect(!store.clearAll())
+        #expect(store.items.compactMap(\.text) == ["second", "first"])
+        for item in store.items { store.remove(item) }
+        #expect(store.items.count == 2)
+        #expect(reports == 1)
+
+        try execute("DROP TRIGGER refuse", in: store.dbURL)
+        #expect(store.clearAll())
+        #expect(store.items.isEmpty)
+    }
+
+    private func setPermissions(_ mode: Int, of url: URL) throws {
+        try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: url.path)
+    }
+
+    private func execute(_ sql: String, in url: URL) throws {
+        var db: OpaquePointer?
+        let opened = sqlite3_open(url.path, &db)
+        defer { sqlite3_close(db) }
+        try #require(opened == SQLITE_OK)
+        try #require(sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK)
     }
 
     enum ImageRemoval: Sendable {

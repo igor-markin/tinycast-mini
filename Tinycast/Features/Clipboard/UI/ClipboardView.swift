@@ -279,7 +279,9 @@ private struct AsyncThumbnail<Content: View, Placeholder: View>: View {
                 return
             }
             image = nil  // show the placeholder while a new image decodes
-            image = await source.loadAsync(url, maxPixel: maxPixel)
+            let loaded = await source.loadAsync(url, maxPixel: maxPixel)
+            guard !Task.isCancelled else { return }
+            image = loaded
         }
     }
 }
@@ -475,7 +477,7 @@ private struct ClipboardInfoSection: View {
         let text = item.kind == .text ? item.text : nil
         let url = imageURL
         let filePath = item.filePath
-        details = await Task.detached(priority: .userInitiated) {
+        let read = await Task.detached(priority: .userInitiated) {
             var details = Details()
             if let text {
                 details.characters = text.count
@@ -493,6 +495,8 @@ private struct ClipboardInfoSection: View {
             }
             return details
         }.value
+        guard !Task.isCancelled else { return }
+        details = read
     }
 
     /// Single pass: `split(whereSeparator:)` allocates per word, which a multi-MB copy feels.

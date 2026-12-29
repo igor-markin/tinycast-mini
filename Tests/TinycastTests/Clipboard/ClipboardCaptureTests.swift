@@ -100,6 +100,21 @@ final class ClipboardCaptureTests {
         #expect(texts.isEmpty)
     }
 
+    /// ⌘C in a password manager and a quick ⌘Tab: the poll runs with the next app in front.
+    @Test func aCopyIsReadAsItsOwnAppLeavesTheFront() {
+        settings.clipboardDisabledApps = ["com.example.vault"]
+        copy("hunter2")
+        manager.captureLeftBehind(by: "com.example.vault")
+        capture()
+        #expect(texts.isEmpty)
+
+        copy("ordinary")
+        manager.captureLeftBehind(by: "com.example.notes")
+        capture()
+        #expect(texts == ["ordinary"])
+        #expect(store.items.first?.sourceBundleID == "com.example.notes")
+    }
+
     @Test func tinycastsOwnWriteIsNotRecorded() {
         copy("pasted from history", marked: ClipboardManager.internalType)
         capture()

@@ -209,8 +209,11 @@ final class ClipboardStore {
     @ObservationIgnored private var textSearchMatches: [ClipboardItem] = []
 
     var maxAge: TimeInterval = ClipboardRetention.threeMonths.maxAge
-    /// Set when `open` discarded an unreadable file and started an empty history.
-    var wasRebuilt = false
+    /// Set when `open` set a damaged file aside and started an empty history.
+    private(set) var wasRebuilt = false
+    /// Called when saving starts to fail, once until a write succeeds again.
+    @ObservationIgnored var onWriteFailure: (() -> Void)?
+    @ObservationIgnored private var isFailingToWrite = false
 
     /// One-entry memo so repeated renders reuse the FTS result; cleared when `items` changes.
     @ObservationIgnored private var searchCache:
@@ -312,14 +315,43 @@ final class ClipboardStore {
     func open() {
         guard db == nil else { return }
         try? FileManager.default.createDirectory(at: imagesDir, withIntermediateDirectories: true)
-        if openDatabase() { return }
-        // Captured, not authored: discard a corrupt or outdated database and start over.
+        let status = openDatabase()
+        guard status != SQLITE_OK else { return }
         closeDatabase()
-        for suffix in ["", "-wal", "-shm"] {
-            try? FileManager.default.removeItem(atPath: dbURL.path + suffix)
-        }
+        // A full disk or a lock passes, so only a file that cannot be read is replaced.
+        guard Self.isDamaged(status) else { return }
+        setDatabaseAside()
         wasRebuilt = true
-        if !openDatabase() { closeDatabase() }
+        if openDatabase() != SQLITE_OK { closeDatabase() }
+    }
+
+    /// `SQLITE_ERROR` is a schema this build cannot use.
+    nonisolated private static func isDamaged(_ status: Int32) -> Bool {
+        [SQLITE_CORRUPT, SQLITE_NOTADB, SQLITE_ERROR].contains(status & 0xFF)
+    }
+
+    private static let databaseSuffixes = ["", "-wal", "-shm"]
+
+    private var asideURL: URL { dbURL.appendingPathExtension("damaged") }
+
+    private func setDatabaseAside() {
+        removeAsideDatabase()
+        for suffix in Self.databaseSuffixes {
+            try? FileManager.default.moveItem(atPath: dbURL.path + suffix, toPath: asideURL.path + suffix)
+        }
+    }
+
+    private func removeAsideDatabase() {
+        for suffix in Self.databaseSuffixes {
+            try? FileManager.default.removeItem(atPath: asideURL.path + suffix)
+        }
+    }
+
+    @discardableResult
+    private func noteWrite(_ succeeded: Bool) -> Bool {
+        if !succeeded, !isFailingToWrite { onWriteFailure?() }
+        isFailingToWrite = !succeeded
+        return succeeded
     }
 
     var isOpen: Bool { db != nil }
@@ -390,7 +422,7 @@ final class ClipboardStore {
         if paths.count == 1, items.first?.kind == .file, items.first?.text == paths[0] { return }
         for path in paths {
             let item = ClipboardItem(filePath: path, sourceBundleID: sourceBundleID)
-            if let stmt = insertStmt { Self.bindAndInsert(stmt, item) }
+            if let stmt = insertStmt { noteWrite(Self.bindAndInsert(stmt, item)) }
             items.insert(item, at: 0)
             trimWindow()
         }
@@ -506,39 +538,46 @@ final class ClipboardStore {
     }
 
     func remove(_ item: ClipboardItem) {
-        textSearchMatches.removeAll { $0.id == item.id }
         if let stmt = deleteByIDStmt {
             sqlite3_bind_text(stmt, 1, item.id.uuidString, -1, SQLITE_TRANSIENT)
-            sqlite3_step(stmt)
+            let deleted = sqlite3_step(stmt) == SQLITE_DONE
             sqlite3_reset(stmt)
             sqlite3_clear_bindings(stmt)
+            // Still on disk, so dropping the row would only bring it back at the next launch.
+            guard noteWrite(deleted) else { return }
         }
+        textSearchMatches.removeAll { $0.id == item.id }
         items.removeAll { $0.id == item.id }
         deleteBlob(item)
     }
 
     /// A pin is a deliberate keep, so it outlives the bulk clear; `remove` is the way to drop one.
-    func clearAll() {
+    @discardableResult
+    func clearAll() -> Bool {
         invalidateSearch()
         extractionGeneration = UUID()
         captureGeneration = UUID()
         // RETURNING hands back the deleted blobs in the same pass, so no separate SELECT is needed.
-        if db != nil,
+        guard db != nil,
             let stmt = prepare("DELETE FROM items WHERE pinned_at IS NULL RETURNING image_path")
-        {
-            var orphaned: [String] = []
-            while sqlite3_step(stmt) == SQLITE_ROW {
-                if let path = Self.columnString(stmt, 0), owns(path) { orphaned.append(path) }
-            }
-            sqlite3_finalize(stmt)
-            if !orphaned.isEmpty {
-                Task.detached(priority: .utility) {
-                    for path in orphaned { Self.removeBlob(atPath: path) }
-                }
+        else { return false }
+        var orphaned: [String] = []
+        var status = sqlite3_step(stmt)
+        while status == SQLITE_ROW {
+            if let path = Self.columnString(stmt, 0), owns(path) { orphaned.append(path) }
+            status = sqlite3_step(stmt)
+        }
+        sqlite3_finalize(stmt)
+        guard status == SQLITE_DONE else { return false }
+        removeAsideDatabase()
+        if !orphaned.isEmpty {
+            Task.detached(priority: .utility) {
+                for path in orphaned { Self.removeBlob(atPath: path) }
             }
         }
         // Every pinned row is resident however old, so the window stays whole without a reload.
         items = items.filter(\.isPinned)
+        return true
     }
 
     @discardableResult
@@ -873,7 +912,7 @@ final class ClipboardStore {
         if let stmt = pinStmt {
             sqlite3_bind_double(stmt, 1, stamp.timeIntervalSince1970)
             sqlite3_bind_text(stmt, 2, item.id.uuidString, -1, SQLITE_TRANSIENT)
-            sqlite3_step(stmt)
+            noteWrite(sqlite3_step(stmt) == SQLITE_DONE)
             sqlite3_reset(stmt)
             sqlite3_clear_bindings(stmt)
         }
@@ -905,7 +944,7 @@ final class ClipboardStore {
                 sqlite3_bind_null(stmt, 2)
             }
             sqlite3_bind_text(stmt, 3, updated.id.uuidString, -1, SQLITE_TRANSIENT)
-            sqlite3_step(stmt)
+            noteWrite(sqlite3_step(stmt) == SQLITE_DONE)
             sqlite3_finalize(stmt)
         }
         // Array ops also cover items surfaced by FTS from beyond the in-memory window.
@@ -922,7 +961,7 @@ final class ClipboardStore {
     }
 
     private func insert(_ item: ClipboardItem) {
-        if let stmt = insertStmt { Self.bindAndInsert(stmt, item) }
+        if let stmt = insertStmt { noteWrite(Self.bindAndInsert(stmt, item)) }
         items.insert(item, at: 0)
         trimWindow()
         prune()
@@ -983,15 +1022,15 @@ final class ClipboardStore {
             sqlite3_reset(imagesStmt)
             sqlite3_clear_bindings(imagesStmt)
             sqlite3_bind_double(deleteStmt, 1, cutoff.timeIntervalSince1970)
-            sqlite3_step(deleteStmt)
-            if sqlite3_changes(db) > 0 {
+            let deleted = sqlite3_step(deleteStmt) == SQLITE_DONE
+            if deleted, sqlite3_changes(db) > 0 {
                 invalidateSearch(preservingMatches: true)
                 searchRevision += 1
             }
             sqlite3_reset(deleteStmt)
             sqlite3_clear_bindings(deleteStmt)
             // A retention cut can strand hundreds of files, so delete them off the main actor.
-            if !staleOwnedPaths.isEmpty {
+            if deleted, !staleOwnedPaths.isEmpty {
                 Task.detached(priority: .utility) {
                     for path in staleOwnedPaths { Self.removeBlob(atPath: path) }
                 }
@@ -1014,15 +1053,22 @@ final class ClipboardStore {
         ImageDerivative.removeCopies(of: url)
     }
 
-    private func openDatabase() -> Bool {
-        guard
-            sqlite3_open_v2(dbURL.path, &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nil)
-                == SQLITE_OK,
-            sqlite3_exec(db, "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;", nil, nil, nil)
-                == SQLITE_OK,
-            sqlite3_exec(db, Self.schema, nil, nil, nil) == SQLITE_OK
-        else { return false }
+    private func openDatabase() -> Int32 {
+        var status = sqlite3_open_v2(
+            dbURL.path, &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nil)
+        guard status == SQLITE_OK else { return status }
+        // Before the first statement: a lock held at launch has to be waited out, not failed on.
         sqlite3_busy_timeout(db, Self.busyTimeout)
+        for sql in ["PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;", Self.schema] {
+            status = sqlite3_exec(db, sql, nil, nil, nil)
+            guard status == SQLITE_OK else { return status }
+        }
+        func prepare(_ sql: String) -> OpaquePointer? {
+            var stmt: OpaquePointer?
+            let prepared = sqlite3_prepare_v2(db, sql, -1, &stmt, nil)
+            if status == SQLITE_OK { status = prepared }
+            return stmt
+        }
         insertStmt = prepare(Self.insertSQL)
         // Two indexed branches, deliberately not one OR. See docs/features/clipboard.md#store.
         loadStmt = prepare(
@@ -1052,9 +1098,7 @@ final class ClipboardStore {
             WHERE created_at < ? AND pinned_at IS NULL AND image_path IS NOT NULL
             """)
         deleteStaleStmt = prepare("DELETE FROM items WHERE created_at < ? AND pinned_at IS NULL")
-        return insertStmt != nil && loadStmt != nil && windowFloorStmt != nil && searchStmt != nil
-            && deleteByIDStmt != nil && pinStmt != nil && staleImagesStmt != nil
-            && deleteStaleStmt != nil
+        return status
     }
 
     private func prepare(_ sql: String) -> OpaquePointer? {
