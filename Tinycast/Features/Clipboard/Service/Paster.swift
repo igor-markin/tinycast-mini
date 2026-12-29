@@ -110,7 +110,9 @@ enum Paster {
                 completion?(false, count)
                 return
             }
-            completion?(post(pid), count)
+            // Outside the optional call, which skips its arguments when there is no completion.
+            let posted = post(pid)
+            completion?(posted, count)
         }
     }
 
