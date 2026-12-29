@@ -4,17 +4,18 @@ enum OnboardingSetupPages {
     struct Pasting: View {
         let trusted: Bool
         let compact: Bool
+        private let grantName = Permissions.accessibilityName.resolved()
 
         var body: some View {
             VStack(spacing: compact ? Theme.Spacing.xl : Theme.Spacing.xxl) {
                 Icon(symbol: "accessibility", compact: compact)
                 Header(title: "Paste in Active App") {
-                    Text("System & App Protection Override lets Tinycast Mini paste clipboard items into the app you were using.")
+                    Text("\(grantName) lets Tinycast Mini paste clipboard items into the app you were using.")
                         .foregroundStyle(.secondary)
                 }
                 VStack(spacing: Theme.Spacing.lg) {
                     HStack(spacing: Theme.Spacing.md) {
-                        Text("System & App Protection Override").fontWeight(.medium)
+                        Text(verbatim: grantName).fontWeight(.medium)
                         Text(verbatim: "·").accessibilityHidden(true)
                         Label {
                             Text(trusted ? "Granted" : "Not granted")

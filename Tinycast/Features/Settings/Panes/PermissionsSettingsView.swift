@@ -7,7 +7,6 @@ struct PermissionsSettingsView: View {
     @State private var accessibilityTrusted = Permissions.isAccessibilityTrusted()
     @State private var fullDiskAccess = Permissions.hasFullDiskAccess()
     @State private var inputMonitoring = Permissions.hasInputMonitoring()
-    @State private var postEvents = Permissions.canPostEvents()
     private let refreshTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -21,27 +20,25 @@ struct PermissionsSettingsView: View {
                             Text(accessibilityStatus.title)
                         }
                         .foregroundStyle(accessibilityStatus.tint)
-                        Button(accessibilityGranted ? "Open…" : "Grant Access…") {
+                        Button(accessibilityTrusted ? "Open…" : "Grant Access…") {
                             // Asking first puts Tinycast Mini on the list, so there is a switch to turn on.
                             let trusted = Permissions.ensureAccessibility()
                             let posting = Permissions.ensurePostEvents()
-                            if accessibilityGranted || !(trusted && posting) {
+                            if accessibilityTrusted || !(trusted && posting) {
                                 Permissions.openAccessibilitySettings()
                             }
                             refresh()
                         }
-                        .help("Opens Privacy & Security › System & App Protection Override.")
+                        .help("Opens Privacy & Security › \(Permissions.accessibilityName.resolved()).")
                     }
                 } label: {
                     HStack(spacing: Theme.Spacing.lg) {
                         SettingsSymbolTile(
                             symbol: "accessibility.fill", tint: SettingsTab.permissions.tint, scale: .feature)
                         VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                            SettingsRowTitle(.permissionsAccessibility, "System & App Protection Override")
-                            Text(
-                                "Allows pasting with Enter. Formerly Accessibility; macOS lists it as “Control your entire Mac”."
-                            )
-                            .foregroundStyle(.secondary)
+                            SettingsRowTitle(.permissionsAccessibility, Permissions.accessibilityName)
+                            Text("Allows pasting, the Hyper Key and shortcuts made only of modifier keys.")
+                                .foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -100,7 +97,7 @@ struct PermissionsSettingsView: View {
                         SettingsSymbolTile(symbol: "internaldrive.fill", tint: .gray, scale: .feature)
                         VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                             SettingsRowTitle(.permissionsFullDiskAccess, "Full Disk Access")
-                            Text("Allows File Search and finding protected app leftovers.")
+                            Text("Allows File Search to read protected folders.")
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -115,11 +112,8 @@ struct PermissionsSettingsView: View {
         .onReceive(refreshTimer) { _ in refresh() }
     }
 
-    /// One switch on macOS 27.3, but two checks: Accessibility and posting keys.
-    private var accessibilityGranted: Bool { accessibilityTrusted && postEvents }
-
     private var accessibilityStatus: (title: String, symbol: String, tint: Color) {
-        grantStatus(accessibilityGranted)
+        grantStatus(accessibilityTrusted)
     }
 
     private var inputMonitoringStatus: (title: String, symbol: String, tint: Color) {
@@ -146,7 +140,5 @@ struct PermissionsSettingsView: View {
         }
         let monitoring = Permissions.hasInputMonitoring()
         if monitoring != inputMonitoring { inputMonitoring = monitoring }
-        let posting = Permissions.canPostEvents()
-        if posting != postEvents { postEvents = posting }
     }
 }

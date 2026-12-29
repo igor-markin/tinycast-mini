@@ -64,6 +64,7 @@ final class ModifierTapMonitor: HealthCheckable {
     }
 
     private let installer: Installer
+    @ObservationIgnored private let isSecureInputActive: () -> Bool
     private var bound: Set<HotKeyBinding> = []
     @ObservationIgnored private var doubleTapDetector = DoubleTapDetector()
     @ObservationIgnored private var modifierDetector = ModifierKeyDetector()
@@ -78,8 +79,12 @@ final class ModifierTapMonitor: HealthCheckable {
 
     @ObservationIgnored weak var healthTicker: HealthTicker?
 
-    init(installer: Installer = .session) {
+    init(
+        installer: Installer = .session,
+        isSecureInputActive: @escaping () -> Bool = { IsSecureEventInputEnabled() }
+    ) {
         self.installer = installer
+        self.isSecureInputActive = isSecureInputActive
     }
 
     // The tap holds an unretained `self`, so it must not outlive it.
@@ -107,8 +112,10 @@ final class ModifierTapMonitor: HealthCheckable {
 
     // MARK: - Detection
 
-    fileprivate func process(isFlagsChanged: Bool, flagsRaw: UInt64, keyCode: Int) {
+    func process(isFlagsChanged: Bool, flagsRaw: UInt64, keyCode: Int) {
         guard !isPaused else { return }
+        // Secure Input hides the letters, so a capital in a password would read as a lone Shift tap.
+        guard !isSecureInputActive() else { return resetDetectors() }
         // `systemUptime` is monotonic, so a wall-clock adjustment can't turn a tap into a hold.
         let now = ProcessInfo.processInfo.systemUptime
         let input: DoubleTapDetector.Input
@@ -160,6 +167,7 @@ final class ModifierTapMonitor: HealthCheckable {
                     guard !Task.isCancelled, let self else { return }
                     pendingSingle = nil
                     pendingBinding = nil
+                    guard !isSecureInputActive() else { return }
                     onTrigger?(key.singleBinding)
                 }
             }

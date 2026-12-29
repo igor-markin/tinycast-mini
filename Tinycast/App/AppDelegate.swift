@@ -1,13 +1,30 @@
 import AppKit
 
+private nonisolated func leaveToSignalSource(_ number: Int32) {}
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var signalSources: [any DispatchSourceSignal] = []
+
     /// Must land before the first scroll view exists, or the scroller switch shows as a flash.
     func applicationWillFinishLaunching(_ notification: Notification) {
         UserDefaults.standard.set("WhenScrolling", forKey: "AppleShowScrollBars")
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        quitOnTerminationSignals()
         AppCore.shared.start(launchedByUser: isUserLaunch)
+    }
+
+    /// `kill` and `killall` skip `applicationWillTerminate`, which would leave Caps Lock remapped.
+    private func quitOnTerminationSignals() {
+        signalSources = [SIGTERM, SIGINT, SIGHUP].map { number in
+            // An empty handler, not SIG_IGN: child processes would inherit an ignored signal.
+            signal(number, leaveToSignalSource)
+            let source = DispatchSource.makeSignalSource(signal: number, queue: .main)
+            source.setEventHandler { Task { @MainActor in AppCore.shared.terminate() } }
+            source.resume()
+            return source
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {

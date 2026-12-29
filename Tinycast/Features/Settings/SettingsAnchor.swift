@@ -40,9 +40,8 @@ extension SettingsAnchor {
     static let clipboardDisabledApplications = Self(
         tab: .clipboard, title: "Excluded Applications")
 
-    /// macOS 27.3 renamed the Accessibility grant to System & App Protection Override.
     static let permissionsAccessibility = Self(
-        tab: .permissions, title: "System & App Protection Override")
+        tab: .permissions, title: Permissions.accessibilityName)
     static let permissionsFullDiskAccess = Self(tab: .permissions, title: "Full Disk Access")
     static let permissionsInputMonitoring = Self(tab: .permissions, title: "Input Monitoring")
 
